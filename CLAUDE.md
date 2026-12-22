@@ -45,8 +45,10 @@ julia --project -e 'using Pkg; Pkg.test()'
 
 ## Dependencies
 
-BrewQuiver and BrewQuiverUICore come from GitHub through `[sources]` in `Project.toml` (`rev = "main"`) while
-they are unregistered; their own unregistered dependencies resolve through their `[sources]`. Do not add a
+BrewQuiver, BrewQuiverUICore and the unregistered packages they need (BeerJSON, BrewingFormulas,
+UnitfulBrewing) come from GitHub through `[sources]` in `Project.toml` (`rev = "main"`) while they are
+unregistered. They are all listed here because Julia 1.12 does not apply the `[sources]` of a dependency (1.13
+does): check changes to `Project.toml` with Julia 1.12 as well as the latest. Do not add a
 dependency beyond Strata and the BrewQuiver packages without asking.
 
 ## Versions and releases
