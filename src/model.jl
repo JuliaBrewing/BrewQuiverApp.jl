@@ -6,6 +6,11 @@
 # the quantities already formatted by UICore's `format`. The views never touch UICore's view
 # types; they read these.
 
+# types of the layers below, reached through UICore (they are not dependencies of the app)
+const Remaining = BrewQuiverUICore.Remaining
+const At = BrewQuiverUICore.At
+const AbstractIngredient = BrewQuiverUICore.AbstractIngredient
+
 const KIND_LOT = Int8(1)
 const KIND_STAGE = Int8(2)
 const KIND_PRODUCT = Int8(3)
@@ -61,6 +66,13 @@ struct VesselInfo
     nodes::Vector{Int}
 end
 
+"A field the inspector lets the user edit: the `name` of the field (`:amount` for a lot), its text."
+struct EditField
+    name::Symbol
+    label::String
+    text::String
+end
+
 "What the inspector shows."
 struct DetailInfo
     kind::Int8                # DETAIL_NONE, DETAIL_NODE or DETAIL_ARROW
@@ -71,6 +83,8 @@ struct DetailInfo
     outgoing::Vector{KV}
     contents::Vector{KV}
     warnings::Vector{String}
+    edits::Vector{EditField}  # what can be typed: the amount of a lot, the fields of an arrow
+    ingredient::String        # the ingredient of a lot of one; "" otherwise
 end
 
 "What the status bar shows."
@@ -81,8 +95,16 @@ struct StatusInfo
     warning_count::Int
     changed_count::Int
     undo::String              # what Undo would undo; "" when nothing
+    redo::String              # what Redo would redo; "" when nothing
     dirty::Bool
     file::String              # the file name; "" when the quiver has none
+end
+
+"One step of the history, newest last."
+struct HistoryInfo
+    description::String
+    done::Bool                # false for a step undone, that Redo would redo
+    saved::Bool               # the step the file was saved at
 end
 
 struct ViewModel
@@ -91,11 +113,12 @@ struct ViewModel
     vessels::Vector{VesselInfo}
     detail::DetailInfo
     status::StatusInfo
+    history::Vector{HistoryInfo}
 end
 
-const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[])
-const NO_STATUS = StatusInfo(false, 0, 0, 0, 0, "", false, "")
-const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS)
+const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[], EditField[], "")
+const NO_STATUS = StatusInfo(false, 0, 0, 0, 0, "", "", false, "")
+const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS, HistoryInfo[])
 
 const DASH = "–"
 
@@ -121,12 +144,12 @@ quantity_text(x::Missing) = DASH
 quantity_text(x) = format(x)
 
 """
-The text of the value of a field of an arrow. UICore's `format` covers quantities, numbers, symbols
-and texts; any other value (an ingredient, say) is shown by the name of its type until UICore
-formats it. A closed set tested with `isa`, as the web build needs.
+The text of the value of a field of an arrow. UICore's `format` covers quantities, numbers, symbols,
+texts and ingredients; a closed set tested with `isa`, as the web build needs.
 """
 function field_text(v)::String
-    if v isa Number || v isa Missing || v isa Nothing || v isa AbstractString || v isa Symbol
+    if v isa Number || v isa Missing || v isa Nothing || v isa AbstractString || v isa Symbol ||
+       v isa Remaining || v isa At || v isa AbstractIngredient
         return format(v)
     end
     return String(nameof(typeof(v)))
@@ -186,14 +209,37 @@ function node_contents(c)::Vector{KV}
     return rows
 end
 
+"""
+The amount of a lot of one ingredient (its mass or count) or of a liquor (its volume), and the name
+of the ingredient (`""` for a liquor); `nothing` for a lot of anything else.
+"""
+function lot_amount(d)
+    rows = d.initial === nothing ? () : solid_rows(d.initial)
+    if length(rows) == 1 && rows[1].kind == "Portion"
+        return (amount = rows[1].amount, ingredient = rows[1].name)
+    end
+    isempty(rows) && d.summary.volume !== missing && return (amount = d.summary.volume, ingredient = "")
+    return nothing
+end
+
 function node_detail_info(s::Session, label::Symbol)::DetailInfo
     d = node_detail(s, label)
     x = d.summary
     sub = x.vessel === nothing ? string(x.kind) : string(x.kind, "  ·  ", x.vessel)
     inc = KV[KV(string(a.source, " →"), arrow_text(a)) for a in d.incoming]
     out = KV[KV(string("→ ", a.destination), arrow_text(a)) for a in d.outgoing]
-    return DetailInfo(DETAIL_NODE, string(label), sub, node_results(x), inc, out,
-                      node_contents(d.contents), copy(x.warnings))
+    edits = EditField[]
+    ingredient = ""
+    if x.kind === :lot
+        la = lot_amount(d)
+        if la !== nothing
+            push!(edits, EditField(:amount, "Amount", quantity_text(la.amount)))
+            ingredient = la.ingredient
+        end
+    end
+    # a lot has no results (its contents are what it holds), a stage and a product have
+    return DetailInfo(DETAIL_NODE, string(label), sub, x.kind === :lot ? KV[] : node_results(x), inc, out,
+                      node_contents(d.contents), copy(x.warnings), edits, ingredient)
 end
 
 "An arrow in one line, for the lists of the inspector."
@@ -205,8 +251,15 @@ end
 function arrow_detail_info(s::Session, r::ArrowRef)::DetailInfo
     a = arrow_summary(s, r.source, r.destination, r.index)
     rows = KV[]
+    edits = EditField[]
     for f in fields(quiver(s)[r.source => r.destination][r.index])
-        push!(rows, KV(f.label, field_text(f.value)))
+        v = f.value
+        # what a number, a quantity or a timing can be retyped as; an ingredient is shown only
+        if v isa Number || v isa Remaining || v isa At || (v isa Nothing && f.optional)
+            push!(edits, EditField(f.name, f.label, v isa Nothing ? "" : field_text(v)))
+        else
+            push!(rows, KV(f.label, field_text(v)))
+        end
     end
     push!(rows, KV("Duration", quantity_text(a.duration)))
     a.moved_volume === missing || push!(rows, KV("Moved volume", quantity_text(a.moved_volume)))
@@ -214,7 +267,7 @@ function arrow_detail_info(s::Session, r::ArrowRef)::DetailInfo
     a.released_water === missing || push!(rows, KV("Released water", quantity_text(a.released_water)))
     a.released_co2 === missing || push!(rows, KV("Released CO₂", quantity_text(a.released_co2)))
     return DetailInfo(DETAIL_ARROW, a.kind, string(r.source, " → ", r.destination),
-                      rows, KV[], KV[], KV[], String[])
+                      rows, KV[], KV[], KV[], String[], edits, "")
 end
 
 function detail_info(s::Session)::DetailInfo
@@ -247,9 +300,11 @@ function build_model(s::Session)::ViewModel
     isempty(lots) || push!(vessels, VesselInfo("", lots))
     path = filepath(s)
     # the pH warnings of the nodes are not in `warnings(s)`: count what the nodes show
-    nwarn = max(length(warnings(s)), sum(length(n.warnings) for n in nodes; init = 0))
+    nwarn = length(warnings(s))
     status = StatusInfo(isbrewed(s), length(nodes), length(arrows), nwarn,
-                        length(changed(s)), canundo(s) ? undo_description(s) : "", isdirty(s),
+                        length(changed(s)), canundo(s) ? undo_description(s) : "",
+                        canredo(s) ? redo_description(s) : "", isdirty(s),
                         path === nothing ? "" : basename(path))
-    return ViewModel(nodes, arrows, vessels, detail_info(s), status)
+    hist = HistoryInfo[HistoryInfo(h.description, h.done, h.saved) for h in history(s)]
+    return ViewModel(nodes, arrows, vessels, detail_info(s), status, hist)
 end

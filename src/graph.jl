@@ -179,10 +179,34 @@ end
 
 # ---- the pointer ------------------------------------------------------------------------------------
 
+const PORT_R = 6.0f0
+
+"Whether (`px`, `py`) is on the output port of the card `c` (its right edge, in the middle)."
+function on_port(c::Rect, z::Float32, px::Float32, py::Float32)::Bool
+    dx = px - (c.x + c.w); dy = py - (c.y + c.h / 2.0f0)
+    r = (PORT_R + 3.0f0) * max(z, 0.85f0)
+    return dx * dx + dy * dy <= r * r
+end
+
+"The world point under the screen point (`px`, `py`)."
+function to_world(st::AppState, r::Rect, px::Float32, py::Float32)::Vec2
+    return Vec2(st.cx + (px - (r.x + r.w / 2.0f0)) / st.zoom, st.cy + (py - (r.y + r.h / 2.0f0)) / st.zoom)
+end
+
+"Drops what the pointer was doing on the graph (the key Escape), undoing a move in progress."
+function cancel_pointer!(st::AppState)::Nothing
+    st.dragging && end_drag!(st; keep = false)
+    st.pressing = false
+    st.press_node = 0
+    st.press_port = false
+    return nothing
+end
+
 """
-Handles the pointer on the graph in `r`: the wheel zooms around the pointer, dragging pans, a click
-selects the node or the arrow under it, or clears the selection. Returns whether the selection
-changed.
+Handles the pointer on the graph in `r`: the wheel zooms around the pointer; dragging empty space pans;
+dragging a card moves it (the frames of the drag are one step of the history); dragging from the port
+on the right of a card to another connects them; a click selects the node or the arrow under it, or
+clears the selection. Returns whether the selection changed.
 """
 function graph_input!(st::AppState, ui::UIContext, r::Rect, can_interact::Bool)::Bool
     inp = ui.input
@@ -199,6 +223,15 @@ function graph_input!(st::AppState, ui::UIContext, r::Rect, can_interact::Bool):
         st.pressing = true; st.moved = false
         st.press_x = mx; st.press_y = my
         st.last_x = mx; st.last_y = my
+        i = node_at(st, r, mx, my)
+        st.press_node = i
+        st.press_port = i != 0 && on_port(card_rect(st, r, st.model.nodes[i]), st.zoom, mx, my)
+        if i != 0 && !st.press_port
+            n = st.model.nodes[i]
+            w = to_world(st, r, mx, my)
+            st.grab_x = w.x - n.x * LAYER_DX
+            st.grab_y = w.y - n.y * SLOT_DY
+        end
         return false
     end
     st.pressing || return false
@@ -207,15 +240,36 @@ function graph_input!(st::AppState, ui::UIContext, r::Rect, can_interact::Bool):
             st.moved = true
         end
         if st.moved
-            st.cx -= (mx - st.last_x) / st.zoom
-            st.cy -= (my - st.last_y) / st.zoom
+            if st.press_node != 0 && st.press_port
+                st.connect_x = mx; st.connect_y = my
+            elseif st.press_node != 0
+                st.dragging || begin_drag!(st, st.press_node)
+                w = to_world(st, r, mx, my)
+                drag_to!(st, st.press_node, w.x - st.grab_x, w.y - st.grab_y)
+            else
+                st.cx -= (mx - st.last_x) / st.zoom
+                st.cy -= (my - st.last_y) / st.zoom
+            end
         end
         st.last_x = mx; st.last_y = my
         return false
     end
     # released
     st.pressing = false
-    st.moved && return false
+    node = st.press_node; port = st.press_port
+    st.press_node = 0; st.press_port = false
+    if st.moved
+        if st.dragging
+            end_drag!(st)
+            select_node!(st, node)
+            return true
+        elseif port && node != 0
+            target = node_at(st, r, mx, my)
+            target != 0 && target != node && connect_nodes!(st, node, target)
+            return true
+        end
+        return false
+    end
     i = node_at(st, r, st.press_x, st.press_y)
     if i != 0
         select_node!(st, i)
@@ -291,8 +345,24 @@ function draw_cards!(list::DrawList, ui::UIContext, st::AppState, r::Rect)::Noth
             line2 = n.kind == KIND_LOT ? n.contents : string(n.volume, "  ", n.gravity)
             draw_sdf_text!(list, ui.atlas, tx, c.y + 6.0f0 * z + ts + 3.0f0, line2, ss, with_alpha(th.text, 0xb4))
         end
+        if n.selected && z >= TEXT_ZOOM
+            draw!(list, Circle(c.x + c.w, c.y + c.h / 2.0f0, PORT_R * max(z, 0.85f0)), Fill(th.accent))
+        end
         n.changed && draw!(list, Circle(c.x + c.w - 8.0f0 * z, c.y + 8.0f0 * z, 4.5f0 * z), Fill(rgba(255, 170, 40)))
         isempty(n.warnings) || draw!(list, Circle(c.x + c.w - 20.0f0 * z, c.y + 8.0f0 * z, 4.5f0 * z), Fill(th.danger))
+    end
+    return nothing
+end
+
+"The line from the card being connected from to the pointer."
+function draw_connecting!(list::DrawList, ui::UIContext, st::AppState, r::Rect)::Nothing
+    (st.pressing && st.press_port && st.moved && st.press_node != 0) || return nothing
+    c = card_rect(st, r, st.model.nodes[st.press_node])
+    draw!(list, Line(c.x + c.w, c.y + c.h / 2.0f0, st.connect_x, st.connect_y), Stroke(ui.theme.accent, 2.0f0))
+    t = node_at(st, r, st.connect_x, st.connect_y)
+    if t != 0 && t != st.press_node
+        d = card_rect(st, r, st.model.nodes[t])
+        draw!(list, RoundedRect(d.x, d.y, d.w, d.h, 7.0f0 * st.zoom), Stroke(ui.theme.accent, 3.0f0))
     end
     return nothing
 end
@@ -316,6 +386,7 @@ function graph_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetID):
         draw_vessel_bands!(list, ui, st, r)
         draw_arrows!(list, ui, st, r)
         draw_cards!(list, ui, st, r)
+        draw_connecting!(list, ui, st, r)
     end
     end_canvas!(ui, list)
     return changed

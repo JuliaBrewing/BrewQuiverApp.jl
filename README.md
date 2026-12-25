@@ -11,8 +11,8 @@ This package is **under development** and not registered. It takes BrewQuiver an
 | milestone | |
 |---|---|
 | 0 | setup, and the [design of the main window](docs/design.md) |
-| 1 | a read-only viewer of `.quiver.json` files (this one) |
-| 2 | editing, undo and redo |
+| 1 | a read-only viewer of `.quiver.json` files |
+| 2 | editing, undo and redo (this one) |
 | 3 | files, preferences, targets, timeline |
 | 4 | the web build |
 | 5 | a standalone desktop bundle |
@@ -39,6 +39,30 @@ or a row selects it, in the graph, the table and the inspector at once; dragging
 `0` fits the whole quiver, Esc clears the selection. Editing comes in milestone 2, and the file dialog with saving in
 milestone 3, so for now the file is the argument of `run`.
 
+## Editing (milestone 2)
+
+![Editing the amount of a lot: the changed nodes are marked](docs/images/editor-amount.png)
+
+Everything goes through the commands of BrewQuiverUICore, so every edit is undone and redone with the rest.
+
+- **Amounts and fields**: the amount of a lot, and the fields of an arrow, are text fields in the inspector. Enter
+  applies, Esc gives the old text back. A number without a unit is read in the unit shown (`5` in place of `4.8 kg` is
+  5 kg); `5 lb` works too. A refused edit (a negative amount, a fraction above 1, a number that is not one) leaves the
+  quiver as it was and says why in the status bar. The nodes whose results changed are marked `✱` in the graph and the table.
+- **Ingredients**: *Add lot* (the toolbar, the Edit menu, Ctrl+N) opens a picker with a search over the catalog, the starter
+  library and what the quiver already uses; so does *Change the ingredient…* for the selected lot. Water and an empty stage
+  are added from the same place.
+- **Moving**: dragging a card moves it, and the whole drag is one step of the history; Esc in the middle drops it. *Arrange*
+  lays the quiver out again, as one step.
+- **Connecting and deleting**: dragging from the dot on the right of the selected card to another card connects them with a
+  plain transfer; Delete removes the selected node or arrow (a node the quiver cannot brew without is refused, and says so).
+- **Undo and redo**: the toolbar, the Edit menu (which names the step), Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z. The *History* tab lists
+  the steps, the undone ones dimmed.
+
+![The ingredient picker](docs/images/editor-picker.png)
+
+Saving and the file dialog come in milestone 3.
+
 ## Repository layout
 
 Following [PhasePortraitApp.jl](https://github.com/rmsrosa/PhasePortraitApp.jl): the view code once, a desktop
@@ -51,9 +75,12 @@ src/
   model.jl              ViewModel: the one place that reads UICore's view types and turns them into concrete,
                         formatted ones the views draw
   state.jl              AppState: the session, the model, the camera of the graph; refresh!, select_node!, ...
-  graph.jl              the graph: camera, hit testing, pointer, drawing
+  edit.jl               the edits: what the user does, as UICore commands (the other boundary with UICore)
+  graph.jl              the graph: camera, hit testing, pointer (pan, move, connect), drawing
   table.jl              the table of the vessels
-  inspector.jl          the inspector
+  inspector.jl          the inspector, with the text fields
+  picker.jl             the ingredient picker
+  history_view.jl       the History tab
   view.jl               render!: the frame
   headless.jl           snapshot: a frame on the CPU, for tests and screenshots
   desktop.jl            run: the native window (not on the web path)

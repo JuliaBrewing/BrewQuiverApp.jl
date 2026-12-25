@@ -94,7 +94,8 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             for i in eachindex(st.model.nodes)
                 A.select_node!(st, i)
                 @test st.model.detail.kind == A.DETAIL_NODE && st.model.detail.title == st.model.nodes[i].name
-                @test !isempty(st.model.detail.results)
+                n = st.model.nodes[i]
+                @test !isempty(n.kind == A.KIND_LOT ? st.model.detail.contents : st.model.detail.results)
             end
             for i in eachindex(st.model.arrows)
                 A.select_arrow!(st, i)
@@ -152,10 +153,11 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test selected_labels(st) == [:rested]
     end
 
-    @testset "dragging pans without selecting; the wheel zooms" begin
+    @testset "dragging empty space pans without selecting; the wheel zooms" begin
         win = Window(A.AppState(SINGLE))
         st = win.st
-        x, y = card_center(win, :kettle)
+        r = A.graph_rect(win.ui)
+        x, y = r.x + 12, r.y + 12                          # empty space
         cx0, cy0 = st.cx, st.cy
         press!(win, x, y)
         move!(win, x + 60, y + 30)
@@ -183,7 +185,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         click!(win, p.x, p.y)
         @test st.model.arrows[i].selected
         @test st.model.detail.kind == A.DETAIL_ARROW && st.model.detail.title == "MashRest"
-        @test any(kv -> kv.key == "time" && kv.value == "60 min", st.model.detail.results)
+        @test any(e -> e.name === :time && e.text == "60 min", st.model.detail.edits)
     end
 
     @testset "zoom, fit and keys" begin
@@ -199,6 +201,159 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test st.zoom > z
         win.ui.input.last_key = Int32('0'); frames!(win)
         @test st.zoom ≈ z
+    end
+
+    @testset "dragging a card moves it, as one step of the history; Escape drops the move" begin
+        win = Window(A.AppState(SINGLE))
+        st = win.st; s = st.session
+        before = positions(s)[:kettle]
+        steps0 = length(history(s))
+        x, y = card_center(win, :kettle)
+        press!(win, x, y)
+        for k in 1:6
+            move!(win, x + 15k, y + 8k)
+        end
+        release!(win)
+        after = positions(s)[:kettle]
+        @test after != before && after[1] > before[1]
+        @test length(history(s)) == steps0 + 1            # six frames of drag, one step
+        @test undo_description(s) == "Move :kettle"
+        @test selected_labels(st) == [:kettle]
+        undo_edit = A.undo_edit!(st)
+        @test undo_edit && positions(s)[:kettle] == before
+        A.redo_edit!(st)
+        @test positions(s)[:kettle] == after
+        # Escape in the middle of a drag
+        pale = positions(s)[:pale]
+        x, y = card_center(win, :pale)
+        press!(win, x, y); move!(win, x + 40, y + 40); move!(win, x + 80, y + 60)
+        @test st.dragging && positions(s)[:pale] != pale
+        win.ui.input.last_key = KEY_ESCAPE; frames!(win)
+        release!(win)
+        @test !st.dragging
+        @test positions(s)[:pale] == pale
+        @test length(history(s)) == steps0 + 1
+    end
+
+    @testset "editing the amount of a lot, in the inspector's field" begin
+        win = Window(A.AppState(SINGLE))
+        st = win.st; s = st.session
+        A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+        frames!(win)
+        d = st.model.detail
+        @test [e.name for e in d.edits] == [:amount] && d.ingredient == "Pale ale malt"
+        @test d.edits[1].text == "4.50 kg"
+        # typed in the field and applied with Enter
+        st.edit_bufs[1] = TextBuffer("4.8 kg")
+        win.ui.focus.focused_id = A.edit_id(1)
+        win.ui.input.last_key = KEY_RETURN
+        frames!(win)
+        @test undo_description(s) == "Set :pale to 4.8 kg"
+        @test st.model.detail.edits[1].text == "4.80 kg"
+        @test st.model.status.changed_count > 0 && any(n -> n.changed, st.model.nodes)
+        @test st.model.status.dirty && st.message == ""
+        # a bare number is in the unit shown
+        @test A.commit_field!(st, :amount, "5")
+        @test st.model.detail.edits[1].text == "5.00 kg"
+        # refusals are answers: a message, and nothing in the history
+        n = length(history(s))
+        @test !A.commit_field!(st, :amount, "abc") && !isempty(st.message)
+        @test !A.commit_field!(st, :amount, "-1 kg") && occursin("negative", st.message)
+        @test length(history(s)) == n
+        # undo and redo, by keys
+        win.ui.focus.focused_id = WIDGET_ID_NONE
+        win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = KEY_Z; frames!(win)
+        # (consecutive edits of the same field are one step, UICore merges them)
+        @test st.model.detail.edits[1].text == "4.50 kg"
+        win.ui.input.key_mod = MOD_CTRL | MOD_SHIFT; win.ui.input.last_key = KEY_Z; frames!(win)
+        @test st.model.detail.edits[1].text == "5.00 kg"
+        win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = KEY_Z; frames!(win)
+        win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = KEY_Y; frames!(win)
+        @test st.model.detail.edits[1].text == "5.00 kg"
+        win.ui.input.key_mod = UInt16(0)
+        # the History tab lists the steps
+        @test last(st.model.history).description == "Set :pale to 5 kg" && last(st.model.history).done
+        st.tab = Int32(2); frames!(win)
+    end
+
+    @testset "editing the field of an arrow" begin
+        win = Window(A.AppState(SINGLE))
+        st = win.st; s = st.session
+        A.select_arrow!(st, findfirst(a -> a.kind == "MashRest", st.model.arrows))
+        @test A.commit_field!(st, :time, "70")
+        @test any(e -> e.name === :time && e.text == "70 min", st.model.detail.edits)
+        @test occursin("time", undo_description(s))
+        @test !A.commit_field!(st, :conversion, "2")      # a fraction above 1
+        @test !isempty(st.message)
+        A.undo_edit!(st)
+        @test any(e -> e.name === :time && e.text == "60 min", st.model.detail.edits)
+    end
+
+    @testset "adding, connecting and deleting" begin
+        win = Window(A.AppState(SINGLE))
+        st = win.st; s = st.session
+        n0 = length(st.model.nodes); a0 = length(st.model.arrows)
+        @test A.add_lot!(st, "Cascade")
+        @test length(st.model.nodes) == n0 + 1
+        new = st.model.nodes[end]
+        @test new.selected && new.kind == A.KIND_LOT && new.name == "cascade" && new.contents == "25 g Cascade"
+        frames!(win)
+        # drag from the port of the new card to the kettle: a connection
+        r = A.graph_rect(win.ui)
+        c = A.card_rect(st, r, new)
+        k = card_center(win, :kettle)
+        press!(win, c.x + c.w, c.y + c.h / 2)
+        move!(win, (c.x + k[1]) / 2, (c.y + k[2]) / 2); move!(win, k[1], k[2])
+        release!(win)
+        @test length(st.model.arrows) == a0 + 1
+        @test st.model.detail.kind == A.DETAIL_ARROW
+        @test occursin("cascade", undo_description(s)) && occursin("kettle", undo_description(s))
+        # delete the arrow, then the node
+        @test A.delete_selection!(st)
+        @test length(st.model.arrows) == a0
+        A.select_node!(st, length(st.model.nodes))
+        @test A.delete_selection!(st)
+        @test length(st.model.nodes) == n0
+        # the kettle cannot go: the quiver would not brew
+        A.select_node!(st, findfirst(n -> n.label === :kettle, st.model.nodes))
+        @test !A.delete_selection!(st) && occursin("brew", st.message)
+        @test length(st.model.nodes) == n0
+        # a stage, and water
+        @test A.add_stage!(st) && A.add_water!(st)
+        @test length(st.model.nodes) == n0 + 2
+    end
+
+    @testset "changing the ingredient; the picker" begin
+        win = Window(A.AppState(SINGLE))
+        st = win.st; s = st.session
+        A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+        @test A.change_ingredient!(st, "Maris Otter")
+        @test st.model.detail.ingredient == "Maris Otter"
+        # the picker: open, type, take the first hit with Enter
+        A.open_picker!(st, false)
+        frames!(win)
+        @test st.picker_open && !isempty(st.picker_hits)
+        st.picker_buf = TextBuffer("goldings")
+        frames!(win)
+        @test st.picker_query == "goldings" && any(h -> occursin("Goldings", h), st.picker_hits)
+        n0 = length(st.model.nodes)
+        win.ui.input.last_key = KEY_RETURN
+        frames!(win)
+        @test !st.picker_open && length(st.model.nodes) == n0 + 1
+        # and one frame of it open renders
+        A.open_picker!(st, true); frames!(win)
+        @test win.list.count > 100
+    end
+
+    @testset "arrange is one undoable step" begin
+        win = Window(A.AppState(SINGLE))
+        st = win.st; s = st.session
+        apply!(s, MoveNode(:kettle, [9.0, 5.0])); A.refresh!(st)
+        steps = length(history(s))
+        A.arrange!(st)
+        @test length(history(s)) == steps + 1 && positions(s)[:kettle] != [9.0, 5.0]
+        A.undo_edit!(st)
+        @test positions(s)[:kettle] == [9.0, 5.0]
     end
 
     @testset "the desktop entry runs headless with the CPU backend" begin

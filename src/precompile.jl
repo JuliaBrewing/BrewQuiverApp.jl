@@ -1,10 +1,13 @@
 # What is compiled when the package is: opening a quiver, brewing it, building the view model,
-# selecting and drawing frames. Without it the first use of each of these costs seconds (the
+# selecting, editing, undoing, moving, adding and deleting, and drawing frames, on both fixtures
+# (their arrows and nodes differ). Without it the first use of each of these costs seconds (the
 # first `open_session` alone, nearly ten), and the window freezes on them.
 
 @setup_workload begin
-    fixture = joinpath(pkgdir(@__MODULE__), "test", "data", "single_batch.quiver.json")
-    if isfile(fixture)
+    dir = joinpath(pkgdir(@__MODULE__), "test", "data")
+    for name in ("single_batch.quiver.json", "fullers_partigyle.quiver.json")
+        fixture = joinpath(dir, name)
+        isfile(fixture) || continue
         @compile_workload begin
             st = AppState(fixture)
             # every kind of node and of arrow, so each kind of detail is compiled
@@ -15,6 +18,40 @@
                 select_arrow!(st, i)
             end
             select_node!(st, 0)
+            # the edits and their undo
+            lot = findfirst(n -> n.kind == KIND_LOT, st.model.nodes)
+            if lot !== nothing
+                select_node!(st, lot)
+                commit_field!(st, :amount, "2")
+                commit_field!(st, :amount, "oops")          # a refusal
+                change_ingredient!(st, "Maris Otter")
+                begin_drag!(st, lot)
+                drag_to!(st, lot, 100.0f0, 100.0f0)
+                end_drag!(st)
+            end
+            a = findfirst(x -> x.kind == "MashRest", st.model.arrows)
+            if a !== nothing
+                select_arrow!(st, a)
+                commit_field!(st, :time, "70")
+            end
+            add_lot!(st, "Cascade")
+            connect_nodes!(st, length(st.model.nodes), 1)
+            delete_selection!(st)
+            delete_selection!(st)
+            add_water!(st)
+            add_stage!(st)
+            arrange!(st)
+            while canundo(st.session)
+                undo_edit!(st)
+            end
+            while canredo(st.session)
+                redo_edit!(st)
+            end
+            # frames: the table, the history, the picker
+            snapshot(st; width = 960, height = 600)
+            st.tab = Int32(2)
+            snapshot(st; width = 960, height = 600)
+            open_picker!(st, false)
             snapshot(st; width = 960, height = 600)
         end
     end
