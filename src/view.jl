@@ -84,6 +84,8 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
         end_menu!(ui)
     end
     if begin_menu!(ui, widget_id("menu_view"), "View")
+        ui_menu_item!(ui, widget_id("mi_prefs"), "Preferences…"; shortcut = "Ctrl+,") && (st.prefs_open = true)
+        ui_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_zoom_in"), "Zoom in"; shortcut = "+") && zoom_by!(st, r, ZOOM_STEP)
         ui_menu_item!(ui, widget_id("mi_zoom_out"), "Zoom out"; shortcut = "-") && zoom_by!(st, r, 1.0f0 / ZOOM_STEP)
         ui_menu_item!(ui, widget_id("mi_fit"), "Fit to window"; shortcut = "0") && fit!(st, r)
@@ -109,6 +111,8 @@ function keys!(ui::UIContext, st::AppState)::Nothing
         shift ? save_as_dialog!(st) : save_file!(st)
     elseif ctrl && k == KEY_O
         request!(st, :open)
+    elseif ctrl && k == Int32(',')
+        st.prefs_open = true
     elseif ctrl && k == KEY_Q
         request!(st, :quit)
     elseif ctrl && k == KEY_Z
@@ -178,6 +182,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     picker_view!(ui, st)
     files_view!(ui, st)
     solve_view!(ui, st)
+    preferences_view!(ui, st)
     end_base!(ui, list)
     end_overlays!(ui, list)
     return nothing

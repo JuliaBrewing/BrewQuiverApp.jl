@@ -523,6 +523,51 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test !st.solve_open
     end
 
+    @testset "preferences: the units and the models" begin
+        mktempdir() do dir
+            path = joinpath(dir, "brewquiver", "units.toml")
+            st = A.AppState(SINGLE); st.prefs_path = path
+            A.set_units!(st.session, st.prefs); win = Window(st)
+            pale() = st.model.nodes[findfirst(n -> n.label === :pale, st.model.nodes)].contents
+            @test startswith(pale(), "4.50 kg")
+            win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = Int32(','); frames!(win, 2)
+            @test st.prefs_open && win.list.count > 100
+            win.ui.input.key_mod = UInt16(0)
+            # a unit: the quiver shows in it, and the choice is saved for the next time
+            A.choose_unit!(st, :fermentable, findfirst(u -> u == BrewQuiverUICore.Unitful.u"lb", UNIT_CHOICES.fermentable))
+            @test startswith(pale(), "9.92 lb") && isfile(path)
+            st2 = A.AppState(SINGLE); st2.prefs_path = path
+            A.load_prefs!(st2)
+            @test startswith(st2.model.nodes[findfirst(n -> n.label === :pale, st2.model.nodes)].contents, "9.92 lb")
+            # a new quiver is in them too, and typing in them
+            A.new_from_template!(st, "single batch")
+            @test startswith(pale(), "9.92 lb")
+            A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+            @test A.commit_field!(st, :amount, "10")
+            @test startswith(pale(), "10 lb")
+            # a file that cannot be read: the defaults, and a message
+            write(path, "fermentable = \"furlong\"")
+            st3 = A.AppState(SINGLE); st3.prefs_path = path; A.load_prefs!(st3)
+            @test !isempty(st3.message) && st3.prefs == UnitPreferences()
+            # the models: a step of the history
+            st = A.AppState(SINGLE); st.prefs_path = joinpath(dir, "other.toml"); win = Window(st)
+            ibu() = node_summary(st.session, :wort).ibu
+            ibu0 = ibu()
+            @test A.current_model_index(st.session, :bitterness) == 1
+            @test A.choose_model!(st, :bitterness, 2)
+            @test A.current_model_index(st.session, :bitterness) == 2 && ibu() != ibu0
+            @test occursin("model", lowercase(undo_description(st.session)))
+            A.undo_edit!(st)
+            @test A.current_model_index(st.session, :bitterness) == 1 && ibu() == ibu0
+            @test A.choose_model!(st, :bitterness, 1)            # already so: nothing happens
+            @test !canundo(st.session) || undo_description(st.session) != "Use the default models"
+            # the window with a quiver and without
+            st.prefs_open = true; frames!(win, 2); @test win.list.count > 100
+            e = A.AppState(; prefs_path = joinpath(dir, "e.toml")); e.prefs_open = true
+            frames!(Window(e), 2)
+        end
+    end
+
     @testset "the desktop entry runs headless with the CPU backend" begin
         rc = BrewQuiverApp.run(SINGLE; backend = Strata.BACKEND_CPU,
                                args = ["--headless", "--backend=cpu", "--frames=3"])

@@ -77,7 +77,11 @@ function commit_field!(st::AppState, name::Symbol, text::String)::Bool
     for r in selection(s)
         if r isa NodeRef && name === :amount
             return attempt!(st) do
-                apply!(s, SetAmount(r.label, parse_value(s, text, current_value(s, name))))
+                cur = current_value(s, name)
+                # a bare number is in the unit of the ingredient's role (lb for a malt, oz for a hop, ...)
+                ing = lot_ingredient(s, r.label)
+                v = ing === nothing ? parse_value(s, text, cur) : parse_value(s, text, cur; role = unit_role(ing))
+                apply!(s, SetAmount(r.label, v))
             end
         elseif r isa ArrowRef
             return attempt!(st) do
