@@ -55,8 +55,10 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 - **Each dial** is a 270° gauge: the grey track is the scale, the colored arc is the style's range, the marker is the
   beer. Green inside, amber within 10% of the range's width outside, red beyond; the number and the range are written
   out, so color is never the only signal. The line under the title says which are out of range, in words.
-- **The glass** is a few filled shapes (a pint with a head) in UICore's `color` of the product (`#rrggbb`), so it needs
-  nothing beyond what the node summary gives.
+- **The glass** is the shape of the one in the reference image from the review: a tulip, with a belly, a rim that
+  narrows, a stem and a foot, a cream head over the beer. It is a handful of filled strips and lines (a bowl whose
+  half-width is a smooth curve of the height), in UICore's `color` of the product (`#rrggbb`), so it needs nothing
+  beyond what the node summary gives.
 - **What the spike showed:**
   - It reads well, and the glass next to it makes the color dial almost redundant for a first look.
   - A fixed scale squeezes narrow ranges: the IBU and color arcs are slivers, and their markers sit on the track's
