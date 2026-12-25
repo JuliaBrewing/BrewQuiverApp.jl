@@ -59,6 +59,7 @@ Base.@kwdef mutable struct AppState
     prefs_path::String = ""           # where they are saved; "" is UICore's units_path()
     last_dir::String = "."            # where the file dialog opens
     prefs_open::Bool = false          # the preferences window
+    help_open::Bool = false           # the keyboard shortcuts
     # the solver window: a target at a node, and what to change to meet it
     solve_open::Bool = false
     solve_node::Int32 = Int32(1)      # the node of the target (index in `model.nodes`)

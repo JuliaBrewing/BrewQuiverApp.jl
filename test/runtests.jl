@@ -398,6 +398,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             # the dialog scans the directory it opens in
             A.open_dialog!(st2); frames!(Window(st2))
             @test st2.dialog.is_open && st2.dialog.entry_count > 0
+            @test st2.dialog.filtered_count > 0                 # (the filter shows the .json files)
         end
     end
 
@@ -487,7 +488,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
     @testset "solving for a target" begin
         st = A.AppState(SINGLE); win = Window(st)
         opts = A.solve_options(st)
-        @test any(o -> startswith(o.text, "the grain bill"), opts) && any(o -> o.text == "the amount of pale", opts)
+        @test any(o -> startswith(o.text, "all the fermentables"), opts) && any(o -> o.text == "the amount of pale", opts)
         @test any(o -> occursin("time of", o.text), opts)
         # the window opens on the selected node
         A.select_node!(st, findfirst(n -> n.label === :chilled, st.model.nodes))
@@ -496,7 +497,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test win.list.count > 100
         # original gravity 1.060 by the grain bill
         st.solve_measure = Int32(1); st.solve_unit = Int32(1)
-        st.solve_vary = Int32(findfirst(o -> startswith(o.text, "the grain bill"), opts))
+        st.solve_vary = Int32(findfirst(o -> startswith(o.text, "all the fermentables"), opts))
         st.solve_goal = TextBuffer("1.060")
         @test A.run_solve!(st)
         @test any(l -> startswith(l, "Solved in"), st.solve_report)
@@ -566,6 +567,34 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             e = A.AppState(; prefs_path = joinpath(dir, "e.toml")); e.prefs_open = true
             frames!(Window(e), 2)
         end
+    end
+
+    @testset "the timeline tab" begin
+        st = A.AppState(PARTI); win = Window(st)
+        tl = st.model.timeline
+        @test length(tl.rows) > 3 && tl.makespan > 60 * 24
+        @test all(r -> !isempty(r.bars) && all(b -> b.to >= b.from, r.bars), tl.rows)
+        @test A.duration_text(0.0f0) == "0" && A.duration_text(90.0f0) == "1 h 30 min" &&
+              A.duration_text(60.0f0 * 24 * 3) == "3 d" && A.duration_text(45.0f0) == "45 min"
+        @test A.axis_step(100.0f0) == 15.0f0 && A.axis_step(60.0f0 * 24 * 14) == 2880.0f0
+        st.tab = Int32(3); frames!(win, 3)
+        @test win.list.count > 100
+        # a click on a bar selects its node
+        r = widget_rect(win.ui, A.TIMELINE_ID)
+        @test r.w > 0
+        row = findfirst(rw -> any(b -> b.label == "fermentor1", rw.bars), tl.rows)
+        bar = tl.rows[row].bars[findfirst(b -> b.label == "fermentor1", tl.rows[row].bars)]
+        scale = (r.w - A.TL_LABEL_W - 16.0f0) / tl.makespan
+        x = r.x + A.TL_LABEL_W + (bar.from + bar.to) / 2 * scale
+        y = r.y + A.TL_AXIS_H + (row - 1) * A.TL_ROW_H + 10
+        click!(win, x, y); frames!(win)
+        @test selected_labels(st) == [:fermentor1]
+        # a quiver that does not brew has no timeline, and the tab says so
+        e = A.AppState(; prefs_path = "none.toml"); e.tab = Int32(3); frames!(Window(e), 2)
+        @test isempty(e.model.timeline.rows)
+        # the shortcuts window
+        win.ui.input.last_key = A.KEY_F1; frames!(win, 2)
+        @test st.help_open && win.list.count > 100
     end
 
     @testset "the desktop entry runs headless with the CPU backend" begin

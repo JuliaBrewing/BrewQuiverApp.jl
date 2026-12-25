@@ -95,21 +95,21 @@ function save_as_dialog!(st::AppState)::Nothing
     open_file_dialog!(st.dialog; mode = FILE_DIALOG_SAVE, title = "Save the quiver",
                       start_dir = p === nothing ? st.last_dir : dirname(abspath(p)),
                       default_name = p === nothing ? string("quiver", QUIVER_EXT) : basename(p),
-                      filter_ext = ".json")
+                      filter_ext = "json")
     st.dialog_action = :save
     return nothing
 end
 
 function open_dialog!(st::AppState)::Nothing
     open_file_dialog!(st.dialog; mode = FILE_DIALOG_OPEN, title = "Open a quiver",
-                      start_dir = st.last_dir, filter_ext = ".json")
+                      start_dir = st.last_dir, filter_ext = "json")
     st.dialog_action = :open
     return nothing
 end
 
 function import_dialog!(st::AppState)::Nothing
     open_file_dialog!(st.dialog; mode = FILE_DIALOG_OPEN, title = "Import a BeerJSON recipe",
-                      start_dir = st.last_dir, filter_ext = ".json")
+                      start_dir = st.last_dir, filter_ext = "json")
     st.dialog_action = :import
     return nothing
 end

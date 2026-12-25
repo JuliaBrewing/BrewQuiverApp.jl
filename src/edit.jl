@@ -6,7 +6,6 @@
 # model after, and puts what a command refused (a `CommandError`, an `ArgumentError` of the
 # parser) in `st.message` instead of throwing: a refused edit is an answer, not a crash.
 
-const U = BrewQuiverUICore.Unitful
 
 "The text of what a command or the parser refused."
 function refusal_text(e)::String

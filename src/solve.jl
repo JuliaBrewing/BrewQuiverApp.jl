@@ -28,7 +28,7 @@ end
 """
     solve_options(state) -> Vector{SolveOption}
 
-The parameters to choose from: the grain bill (every fermentable lot, scaled together), each lot's
+The parameters to choose from: all the fermentables (every fermentable lot, scaled together), each lot's
 amount, and each arrow's numeric fields.
 """
 function solve_options(st::AppState)::Vector{SolveOption}
@@ -41,7 +41,7 @@ function solve_options(st::AppState)::Vector{SolveOption}
         ing = lot_ingredient(s, n.label)
         ing !== nothing && unit_role(ing) === :fermentable && push!(lots, n.label)
     end
-    length(lots) > 1 && push!(out, SolveOption("the grain bill (" * join(string.(lots), ", ") * ")", Amount(lots)))
+    length(lots) > 1 && push!(out, SolveOption("all the fermentables, together", Amount(lots)))
     for n in st.model.nodes
         n.kind == KIND_LOT && push!(out, SolveOption(string("the amount of ", n.label), Amount(n.label)))
     end
@@ -106,14 +106,30 @@ function run_solve!(st::AppState)::Bool
     push!(st.solve_report, rows.converged ? string("Solved in ", rows.iterations, " iterations.") :
                            string("Did not converge after ", rows.iterations, " iterations; the quiver keeps the last values."))
     for p in rows.parameters
-        push!(st.solve_report, string(p.name, " is now ", p.value isa U.Quantity ? format(s, p.value) : format(p.value)))
+        push!(st.solve_report, p.value isa U.Quantity ? string(p.name, " is now ", format(s, p.value)) :
+                               string(p.name, ": all by a factor of ", fixed(p.value, 3)))
     end
     for t in rows.targets
-        push!(st.solve_report, string(t.quantity, " of ", t.node, ": wanted ", t.goal, ", reached ", t.reached))
+        push!(st.solve_report, string(t.node, " ", t.quantity, ": wanted ", fixed_value(t.goal, 4),
+                                      ", reached ", fixed_value(t.reached, 4)))
     end
     rows.converged || (st.message = "the solver did not converge")
     return rows.converged
 end
+
+"`x` with `n` decimals, by integer arithmetic (the values here are small)."
+function fixed(x::Float64, n::Int)::String
+    isfinite(x) || return "–"
+    scale = 1
+    for _ in 1:n
+        scale *= 10
+    end
+    k = round(Int, abs(x) * scale)
+    frac = string(k % scale)
+    return string(x < 0 ? "-" : "", k ÷ scale, ".", "0" ^ (n - length(frac)), frac)
+end
+fixed_value(x::U.Quantity, n::Int)::String = string(fixed(Float64(U.ustrip(x)), n), " ", U.unit(x))
+fixed_value(x::Real, n::Int)::String = fixed(Float64(x), n)
 
 function open_solve!(st::AppState)::Nothing
     st.session === nothing && return nothing
@@ -130,13 +146,13 @@ const SOLVE_ID = widget_id("solve_window")
 function solve_view!(ui::UIContext, st::AppState)::Nothing
     st.solve_open || return nothing
     s = st.session
-    if s === nothing || begin_modal!(ui, SOLVE_ID, "Solve for a target"; width = 560.0f0, height = 470.0f0)
+    if s === nothing || begin_modal!(ui, SOLVE_ID, "Solve for a target"; width = 620.0f0, height = 470.0f0)
         s === nothing || end_modal!(ui)
         st.solve_open = false
         return nothing
     end
     labels = String[string(n.label) for n in st.model.nodes]
-    ui_label!(ui, "Reach this value at a node by changing one thing; undo takes it back.";
+    ui_label!(ui, "Reach a value at a node by changing one thing. Undo takes it back.";
               color = with_alpha(ui.theme.text, 0xb0))
     begin_hstack!(ui; gap = 8.0f0, height = 36.0f0)
     ui_label!(ui, "At"; weight = 0.0f0)

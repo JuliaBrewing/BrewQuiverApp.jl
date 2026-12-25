@@ -12,8 +12,8 @@ This package is **under development** and not registered. It takes BrewQuiver an
 |---|---|
 | 0 | setup, and the [design of the main window](docs/design.md) |
 | 1 | a read-only viewer of `.quiver.json` files |
-| 2 | editing, undo and redo (this one) |
-| 3 | files, preferences, targets, timeline |
+| 2 | editing, undo and redo |
+| 3 | files, preferences, targets, timeline (this one) |
 | 4 | the web build |
 | 5 | a standalone desktop bundle |
 
@@ -61,7 +61,26 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
 
 ![The ingredient picker](docs/images/editor-picker.png)
 
-Saving and the file dialog come in milestone 3.
+## Files, preferences, targets and the timeline (milestone 3)
+
+![The timeline of the parti-gyle](docs/images/timeline.png)
+
+- **Files** (File menu; Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+Q): new from one of UICore's templates, open, save, save as,
+  and import of a BeerJSON recipe (a document with several recipes asks which one). Strata's file dialog lists
+  `.json` files; a file that is missing, not a quiver or not writable is a message in the status bar and the open quiver
+  stays. Starting a new quiver, opening, importing, quitting or closing the window with unsaved changes asks to save,
+  discard or cancel.
+- **Preferences** (View menu, Ctrl+,): the units quantities are shown and typed in, kept in UICore's configuration file
+  (`units_path()`, shared with the other frontends), and the models the quiver is brewed with (bitterness, color,
+  alcohol, gravity), each change a step of the history. A bare number typed in a field is read in the unit of its role:
+  `10` over `9.92 lb` of malt is 10 lb.
+- **Solve for a target** (Edit menu): reach an original gravity, volume, bitterness, color, ... at a node by changing all
+  the fermentables together, one lot, or a field of an arrow; one undoable step, and the report says what was reached.
+- **Timeline** (the third tab): when each vessel is busy, a bar per node on a time axis; clashes in red; clicking a bar
+  selects the node.
+- **Help** (F1): the keyboard shortcuts.
+
+![Solving for a gravity](docs/images/solve.png)
 
 ## Repository layout
 
@@ -81,9 +100,13 @@ src/
   inspector.jl          the inspector, with the text fields
   picker.jl             the ingredient picker
   history_view.jl       the History tab
+  timeline_view.jl      the Timeline tab
+  files_view.jl         the windows of the files: unsaved changes, which recipe, the file dialog
+  solve.jl, preferences.jl, help_view.jl   the windows of the solver, the units and models, the shortcuts
   view.jl               render!: the frame
   headless.jl           snapshot: a frame on the CPU, for tests and screenshots
-  desktop.jl            run: the native window (not on the web path)
+  desktop.jl            the file system (open, save, import, the units file) and run: the native window (not on the
+                        web path)
   precompile.jl         the workload compiled with the package
 test/                   headless tests; fixtures in test/data
 docs/                   design.md and its images
@@ -93,7 +116,8 @@ wasm/                   (milestone 4) its own environment: WasmTarget, Strata pi
 ```
 
 The view code is the package itself (`src/`), so that the tests and the web environment `using BrewQuiverApp`.
-Only `desktop.jl` is native-only; the web entry (milestone 4) will export a state and a frame function that call
+Only `desktop.jl` is native-only (the menus and windows of the files call it; the web build will put the host's
+files behind the same functions); the web entry (milestone 4) will export a state and a frame function that call
 the same `render!`, and a JavaScript host will own the canvas, the files and the browser storage.
 
 ## Use

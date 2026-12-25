@@ -49,14 +49,14 @@ const PREFS_ID = widget_id("preferences")
 
 function preferences_view!(ui::UIContext, st::AppState)::Nothing
     st.prefs_open || return nothing
-    if begin_modal!(ui, PREFS_ID, "Preferences"; width = 520.0f0, height = 600.0f0)
+    if begin_modal!(ui, PREFS_ID, "Preferences"; width = 540.0f0, height = 640.0f0)
         st.prefs_open = false
         end_modal!(ui)
         return nothing
     end
     begin_scroll!(ui, widget_id("prefs_scroll"); weight = 1.0f0)
     ui_label!(ui, "Units"; bold = true)
-    ui_label!(ui, "Shown and typed in these. Saved for all the frontends of BrewQuiver.";
+    ui_label!(ui, "Shown and typed in these, for every frontend of BrewQuiver.";
               color = with_alpha(ui.theme.text, 0x99))
     for role in keys(UNIT_CHOICES)
         opts = role_options(role)

@@ -91,6 +91,10 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
         ui_menu_item!(ui, widget_id("mi_fit"), "Fit to window"; shortcut = "0") && fit!(st, r)
         end_menu!(ui)
     end
+    if begin_menu!(ui, widget_id("menu_help"), "Help")
+        ui_menu_item!(ui, widget_id("mi_shortcuts"), "Keyboard shortcuts"; shortcut = "F1") && (st.help_open = true)
+        end_menu!(ui)
+    end
     end_menu_bar!(ui)
     return nothing
 end
@@ -111,6 +115,8 @@ function keys!(ui::UIContext, st::AppState)::Nothing
         shift ? save_as_dialog!(st) : save_file!(st)
     elseif ctrl && k == KEY_O
         request!(st, :open)
+    elseif k == KEY_F1
+        st.help_open = true
     elseif ctrl && k == Int32(',')
         st.prefs_open = true
     elseif ctrl && k == KEY_Q
@@ -162,14 +168,21 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     # transparent): so that the popover of the picker, a widget, is above it, as a canvas drawn after
     # the base layer would be above every widget.
     graph_view!(list, ui, st, GRAPH_ID)
+    timeline_view!(list, ui, st, TIMELINE_ID)
     begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
     menu_view!(ui, st)
     toolbar_view!(ui, st)
     begin_hstack!(ui; gap = 0.0f0, weight = 1.0f0)
     begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
     ui_canvas!(ui, GRAPH_ID; weight = 1.0f0)
-    st.tab = ui_tab_bar!(ui, widget_id("dock_tabs"), st.tab, ["Vessels", "History"]; height = 32.0f0)
-    st.tab == Int32(2) ? history_view!(ui, st.model.history) : table_view!(ui, st)
+    st.tab = ui_tab_bar!(ui, widget_id("dock_tabs"), st.tab, ["Vessels", "History", "Timeline"]; height = 32.0f0)
+    if st.tab == Int32(2)
+        history_view!(ui, st.model.history)
+    elseif st.tab == Int32(3)
+        ui_canvas!(ui, TIMELINE_ID; height = 290.0f0)
+    else
+        table_view!(ui, st)
+    end
     end_container!(ui)
     begin_panel!(ui, "Inspector"; width = 330.0f0)
     begin_scroll!(ui, widget_id("inspector_scroll"); weight = 1.0f0)
@@ -183,6 +196,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     files_view!(ui, st)
     solve_view!(ui, st)
     preferences_view!(ui, st)
+    help_view!(ui, st)
     end_base!(ui, list)
     end_overlays!(ui, list)
     return nothing

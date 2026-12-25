@@ -47,12 +47,40 @@
             while canredo(st.session)
                 redo_edit!(st)
             end
-            # frames: the table, the history, the picker
+            # the files, the solver, the preferences (in a temporary directory, never the user's)
+            mktempdir() do dir
+                st.prefs_path = joinpath(dir, "units.toml")
+                save_to!(st, joinpath(dir, "q"))
+                open_path!(st, joinpath(dir, "q.quiver.json"))
+                import_beerjson!(st, joinpath(dir, "..", "nothing.json"))      # a refusal
+                new_from_template!(st, "single batch")
+                set_prefs!(st, with_unit(st.prefs, :fermentable, UNIT_CHOICES.fermentable[4]))
+                load_prefs!(st)
+                choose_model!(st, :bitterness, 2)
+                undo_edit!(st)
+                st.solve_goal = TextBuffer("1.050")
+                st.solve_vary = Int32(1)
+                run_solve!(st)
+                undo_edit!(st)
+            end
+            # frames: the table, the history, the timeline, the picker and the windows
             snapshot(st; width = 960, height = 600)
             st.tab = Int32(2)
             snapshot(st; width = 960, height = 600)
+            st.tab = Int32(3)
+            snapshot(st; width = 960, height = 600)
+            st.tab = Int32(1)
             open_picker!(st, false)
             snapshot(st; width = 960, height = 600)
+            st.picker_open = false
+            for w in (:solve_open, :prefs_open, :help_open)
+                setproperty!(st, w, true)
+                snapshot(st; width = 960, height = 600)
+                setproperty!(st, w, false)
+            end
+            st.confirm_action = :new
+            snapshot(st; width = 960, height = 600)
+            st.confirm_action = :none
         end
     end
 end
