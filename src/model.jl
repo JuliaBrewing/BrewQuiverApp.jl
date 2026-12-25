@@ -10,6 +10,12 @@
 const Remaining = BrewQuiverUICore.Remaining
 const At = BrewQuiverUICore.At
 const AbstractIngredient = BrewQuiverUICore.AbstractIngredient
+const Amount = BrewQuiverUICore.Amount
+const Setting = BrewQuiverUICore.Setting
+const Target = BrewQuiverUICore.Target
+const Portion = BrewQuiverUICore.Portion
+const Contents = BrewQuiverUICore.Contents
+const AbstractParameter = BrewQuiverUICore.AbstractParameter
 
 const KIND_LOT = Int8(1)
 const KIND_STAGE = Int8(2)

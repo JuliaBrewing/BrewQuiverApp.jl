@@ -4,6 +4,7 @@ using BrewQuiverApp
 using BrewQuiverUICore
 
 const A = BrewQuiverApp
+const ustrip = BrewQuiverUICore.Unitful.ustrip
 const DATA = joinpath(@__DIR__, "data")
 const SINGLE = joinpath(DATA, "single_batch.quiver.json")
 const PARTI = joinpath(DATA, "fullers_partigyle.quiver.json")
@@ -481,6 +482,45 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             @test !st.dialog.is_open
             win.ui.input.key_mod = UInt16(0)
         end
+    end
+
+    @testset "solving for a target" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        opts = A.solve_options(st)
+        @test any(o -> startswith(o.text, "the grain bill"), opts) && any(o -> o.text == "the amount of pale", opts)
+        @test any(o -> occursin("time of", o.text), opts)
+        # the window opens on the selected node
+        A.select_node!(st, findfirst(n -> n.label === :chilled, st.model.nodes))
+        A.open_solve!(st); frames!(win, 2)
+        @test st.solve_open && st.model.nodes[st.solve_node].label === :chilled
+        @test win.list.count > 100
+        # original gravity 1.060 by the grain bill
+        st.solve_measure = Int32(1); st.solve_unit = Int32(1)
+        st.solve_vary = Int32(findfirst(o -> startswith(o.text, "the grain bill"), opts))
+        st.solve_goal = TextBuffer("1.060")
+        @test A.run_solve!(st)
+        @test any(l -> startswith(l, "Solved in"), st.solve_report)
+        sm = node_summary(st.session, :chilled)
+        @test abs(ustrip(sm.original_gravity) - 1.060) < 1e-4
+        @test undo_description(st.session) == "Solve for the original_gravity of :chilled"
+        A.undo_edit!(st)
+        @test abs(ustrip(node_summary(st.session, :chilled).original_gravity) - 1.060) > 1e-3
+        # in plato, and a refusal for a goal that is not a number or not one the solver can reach
+        st.solve_unit = Int32(2); st.solve_goal = TextBuffer("12.5")
+        @test A.run_solve!(st)
+        st.solve_goal = TextBuffer("abc")
+        @test !A.run_solve!(st) && occursin("not a number", st.message)
+        st.solve_goal = TextBuffer("")
+        @test !A.run_solve!(st) && !isempty(st.solve_report)
+        # the buttons
+        st.solve_goal = TextBuffer("1.050"); st.solve_unit = Int32(1); st.message = ""
+        frames!(win, 2)
+        r = widget_rect(win.ui, widget_id("sv_run")); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+        @test any(l -> startswith(l, "Solved"), st.solve_report)
+        r = widget_rect(win.ui, widget_id("sv_close"))
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+        @test !st.solve_open
     end
 
     @testset "the desktop entry runs headless with the CPU backend" begin

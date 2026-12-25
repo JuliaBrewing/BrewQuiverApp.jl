@@ -59,6 +59,14 @@ Base.@kwdef mutable struct AppState
     prefs_path::String = ""           # where they are saved; "" is UICore's units_path()
     last_dir::String = "."            # where the file dialog opens
     prefs_open::Bool = false          # the preferences window
+    # the solver window: a target at a node, and what to change to meet it
+    solve_open::Bool = false
+    solve_node::Int32 = Int32(1)      # the node of the target (index in `model.nodes`)
+    solve_measure::Int32 = Int32(1)   # index in SOLVE_MEASURES
+    solve_unit::Int32 = Int32(1)      # index in the units of that measure
+    solve_goal::TextBuffer = TextBuffer("")
+    solve_vary::Int32 = Int32(1)      # index in the options of `solve_options`
+    solve_report::Vector{String} = String[]   # what the last run did, line by line
     quit::Bool = false                # set when the user confirmed leaving
 end
 

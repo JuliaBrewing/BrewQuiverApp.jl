@@ -79,6 +79,8 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
                       disabled = st.model.detail.kind == DETAIL_NONE) && delete_selection!(st)
         ui_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_arrange"), "Arrange the nodes") && arrange!(st)
+        ui_separator!(ui)
+        ui_menu_item!(ui, widget_id("mi_solve"), "Solve for a target…"; disabled = !open_quiver) && open_solve!(st)
         end_menu!(ui)
     end
     if begin_menu!(ui, widget_id("menu_view"), "View")
@@ -175,6 +177,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     end_container!(ui)
     picker_view!(ui, st)
     files_view!(ui, st)
+    solve_view!(ui, st)
     end_base!(ui, list)
     end_overlays!(ui, list)
     return nothing
