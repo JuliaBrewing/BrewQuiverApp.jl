@@ -2,6 +2,7 @@
 # library and what the user added), to add a lot or to change the ingredient of the selected one.
 
 const KEY_N = Int32('n')
+const KEY_Q = Int32('q')
 const PICKER_FIELD = widget_id("picker_search")
 
 function picker_view!(ui::UIContext, st::AppState)::Nothing

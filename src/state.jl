@@ -48,9 +48,26 @@ Base.@kwdef mutable struct AppState
     picker_buf::TextBuffer = TextBuffer("")
     picker_query::String = ""
     picker_hits::Vector{String} = String[]
+    # the files (see desktop.jl)
+    dialog::FileDialogState = FileDialogState()
+    dialog_action::Symbol = :none     # what the file dialog is for: :open, :save or :import
+    confirm_action::Symbol = :none    # what waits for the answer about unsaved changes: :new, :open, :import, :quit
+    confirm_arg::String = ""          # ... and its argument (the template)
+    import_path::String = ""          # the BeerJSON document being imported, and the names of its recipes
+    import_names::Vector{String} = String[]
+    prefs::UnitPreferences = UnitPreferences()   # the units shown and typed, given to every session
+    prefs_path::String = ""           # where they are saved; "" is UICore's units_path()
+    last_dir::String = "."            # where the file dialog opens
+    prefs_open::Bool = false          # the preferences window
+    quit::Bool = false                # set when the user confirmed leaving
 end
 
-AppState(session::Union{Nothing, Session}) = (st = AppState(; session); refresh!(st); st)
+function AppState(session::Union{Nothing, Session})
+    st = AppState(; session)
+    session === nothing || set_units!(session, st.prefs)
+    refresh!(st)
+    return st
+end
 AppState(path::AbstractString) = AppState(open_session(path))
 
 """

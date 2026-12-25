@@ -171,12 +171,12 @@ end
 
 "What the graph writes on an arrow: its kind and its time or amount; nothing for a plain transfer."
 function arrow_label(a::ArrowSummary)::String
-    p = a.parameters
     extra = ""
-    if haskey(p, :time) && p.time !== nothing
-        extra = format(p.time)
-    elseif haskey(p, :amount) && p.amount !== nothing
-        extra = format(p.amount)
+    for p in a.parameters
+        if p.name === :time || p.name === :amount
+            extra = p.text
+            p.name === :time && break
+        end
     end
     a.kind == "Transfer" && return extra
     return isempty(extra) ? a.kind : string(a.kind, " ", extra)

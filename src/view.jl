@@ -24,6 +24,8 @@ function toolbar_view!(ui::UIContext, st::AppState)::Nothing
     stat = st.model.status
     open_quiver = st.session !== nothing
     begin_hstack!(ui; gap = 4.0f0, padding = Edges(6.0f0, 8.0f0, 6.0f0, 8.0f0), height = 46.0f0)
+    ui_icon_button!(ui, widget_id("tb_save"), ICON_SAVE, "Save"; disabled = !open_quiver || !stat.dirty) && save_file!(st)
+    ui_separator!(ui; vertical = true)
     ui_icon_button!(ui, widget_id("tb_undo"), ICON_UNDO, "Undo"; disabled = isempty(stat.undo)) && undo_edit!(st)
     ui_icon_button!(ui, widget_id("tb_redo"), ICON_REDO, "Redo"; disabled = isempty(stat.redo)) && redo_edit!(st)
     ui_separator!(ui; vertical = true)
@@ -44,7 +46,26 @@ end
 function menu_view!(ui::UIContext, st::AppState)::Nothing
     r = graph_rect(ui)
     stat = st.model.status
+    open_quiver = st.session !== nothing
     begin_menu_bar!(ui)
+    if begin_menu!(ui, widget_id("menu_file"), "File")
+        if begin_submenu!(ui, widget_id("mi_new"), "New from a template")
+            for (i, t) in enumerate(TEMPLATES)
+                ui_menu_item!(ui, widget_id(string("mi_template_", i)), first(t)) && request!(st, :new, first(t))
+            end
+            end_submenu!(ui)
+        end
+        ui_menu_item!(ui, widget_id("mi_open"), "Open…"; shortcut = "Ctrl+O") && request!(st, :open)
+        ui_separator!(ui)
+        ui_menu_item!(ui, widget_id("mi_save"), "Save"; shortcut = "Ctrl+S", disabled = !open_quiver) && save_file!(st)
+        ui_menu_item!(ui, widget_id("mi_save_as"), "Save as…"; shortcut = "Ctrl+Shift+S",
+                      disabled = !open_quiver) && save_as_dialog!(st)
+        ui_separator!(ui)
+        ui_menu_item!(ui, widget_id("mi_import"), "Import a BeerJSON recipe…") && request!(st, :import)
+        ui_separator!(ui)
+        ui_menu_item!(ui, widget_id("mi_quit"), "Quit"; shortcut = "Ctrl+Q") && request!(st, :quit)
+        end_menu!(ui)
+    end
     if begin_menu!(ui, widget_id("menu_edit"), "Edit")
         ui_menu_item!(ui, widget_id("mi_undo"), isempty(stat.undo) ? "Undo" : string("Undo ", stat.undo);
                       shortcut = "Ctrl+Z", disabled = isempty(stat.undo)) && undo_edit!(st)
@@ -71,7 +92,7 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
 end
 
 """
-The keys. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, Delete deletes the selection, Ctrl+N adds a lot;
+The keys. Ctrl+S saves (Ctrl+Shift+S: as), Ctrl+O opens, Ctrl+Q quits, Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, Delete deletes the selection, Ctrl+N adds a lot;
 + and - zoom, 0 fits; Escape drops a drag in progress, else clears the selection. None of them while
 a text field has the keyboard (Enter and Escape are the field's then).
 """
@@ -82,7 +103,13 @@ function keys!(ui::UIContext, st::AppState)::Nothing
     r = graph_rect(ui)
     ctrl = (ui.input.key_mod & MOD_CTRL) != UInt16(0)
     shift = (ui.input.key_mod & MOD_SHIFT) != UInt16(0)
-    if ctrl && k == KEY_Z
+    if ctrl && k == KEY_S
+        shift ? save_as_dialog!(st) : save_file!(st)
+    elseif ctrl && k == KEY_O
+        request!(st, :open)
+    elseif ctrl && k == KEY_Q
+        request!(st, :quit)
+    elseif ctrl && k == KEY_Z
         shift ? redo_edit!(st) : undo_edit!(st)
     elseif ctrl && k == KEY_Y
         redo_edit!(st)
@@ -118,6 +145,12 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     reset!(list)
     set_density!(ui, DENSITY_COMPACT)
     begin_frame!(ui, Rect(0.0f0, 0.0f0, w, h), 0.016f0)
+    # the window being closed with unsaved changes: ask first
+    if ui.input.close_requested && st.confirm_action === :none
+        ui.input.close_requested = false
+        request!(st, :quit)
+    end
+    st.quit && (ui.input.quit = true)
     keys!(ui, st)
     # The graph is drawn first, in the rectangle of the last frame, under the widgets (its own is
     # transparent): so that the popover of the picker, a widget, is above it, as a canvas drawn after
@@ -141,6 +174,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     status_view!(ui, st.model.status, st.message)
     end_container!(ui)
     picker_view!(ui, st)
+    files_view!(ui, st)
     end_base!(ui, list)
     end_overlays!(ui, list)
     return nothing

@@ -356,6 +356,133 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test positions(s)[:kettle] == [9.0, 5.0]
     end
 
+    @testset "files: new from a template, save, save as, open" begin
+        mktempdir() do dir
+            st = A.AppState(; prefs_path = joinpath(dir, "units.toml"))
+            win = Window(st)
+            @test st.session === nothing && !A.unsaved(st)
+            for (name, _) in TEMPLATES
+                @test A.new_from_template!(st, name) && !isempty(st.model.nodes) && st.model.status.brewed
+            end
+            @test !A.new_from_template!(st, "no such template") && !isempty(st.message)
+            A.new_from_template!(st, "single batch")
+            @test st.message == "" && !A.unsaved(st)         # nothing edited yet
+            frames!(win)
+            # Save with no file asks for one: the dialog opens, then a path saves
+            A.add_water!(st)
+            @test A.unsaved(st)
+            @test A.save_file!(st) == false && st.dialog.is_open && st.dialog_action === :save
+            frames!(win, 2)
+            @test win.list.count > 100
+            path = joinpath(dir, "mine")
+            st.dialog.result_path = path; st.dialog.is_open = false
+            A.finish_dialog!(st)
+            @test isfile(path * ".quiver.json") && !A.unsaved(st)
+            @test endswith(st.model.status.file, "mine.quiver.json") && !st.model.status.dirty
+            n = length(st.model.nodes)
+            # edit, save in place, reopen
+            A.add_stage!(st)
+            @test A.unsaved(st) && st.model.status.dirty
+            @test A.save_file!(st) && !A.unsaved(st)
+            st2 = A.AppState(; prefs_path = st.prefs_path)
+            @test A.open_path!(st2, path * ".quiver.json") && length(st2.model.nodes) == n + 1
+            # a file that is not there, or not a quiver: a message, and the quiver stays
+            @test !A.open_path!(st2, joinpath(dir, "nothing.quiver.json")) && !isempty(st2.message)
+            write(joinpath(dir, "bad.quiver.json"), "this is not json")
+            st2.message = ""
+            @test !A.open_path!(st2, joinpath(dir, "bad.quiver.json")) && !isempty(st2.message)
+            @test length(st2.model.nodes) == n + 1
+            # saving where it cannot
+            @test !A.save_to!(st2, joinpath(dir, "no", "such", "dir", "x"))
+            # the dialog scans the directory it opens in
+            A.open_dialog!(st2); frames!(Window(st2))
+            @test st2.dialog.is_open && st2.dialog.entry_count > 0
+        end
+    end
+
+    @testset "unsaved changes: ask before leaving" begin
+        mktempdir() do dir
+            st = A.AppState(SINGLE); win = Window(st)
+            @test !A.unsaved(st)
+            A.request!(st, :new, "parti-gyle")                # nothing to lose: it just happens
+            @test st.confirm_action === :none && st.model.status.file == ""
+            st = A.AppState(SINGLE); win = Window(st)
+            A.commit_field!(st, :amount, "1")                 # (nothing selected: refused) ...
+            A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+            @test A.commit_field!(st, :amount, "5 kg") && A.unsaved(st)
+            n0 = length(st.model.nodes)
+            # Cancel: nothing happens
+            A.request!(st, :new, "parti-gyle")
+            @test st.confirm_action === :new
+            frames!(win, 2)
+            @test win.list.count > 100
+            A.answer!(st, :cancel)
+            @test st.confirm_action === :none && length(st.model.nodes) == n0 && A.unsaved(st)
+            # Discard: goes on
+            A.request!(st, :new, "parti-gyle"); A.answer!(st, :discard)
+            @test length(st.model.nodes) != n0 && !A.unsaved(st)
+            # Save: saves (to the file it has), then goes on
+            st = A.AppState(SINGLE); win = Window(st)
+            copy = joinpath(dir, "copy.quiver.json"); cp(SINGLE, copy)
+            A.open_path!(st, copy)
+            A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+            A.commit_field!(st, :amount, "5 kg")
+            A.request!(st, :new, "single batch"); A.answer!(st, :save)
+            @test st.model.status.file == "" && A.open_path!(st, copy)
+            @test startswith(st.model.nodes[findfirst(n -> n.label === :pale, st.model.nodes)].contents, "5.00 kg")
+            # Save with no file yet: the dialog asks for one, and nothing else happens
+            A.new_from_template!(st, "single batch"); A.add_water!(st)
+            A.request!(st, :open); A.answer!(st, :save)
+            @test st.dialog.is_open && st.dialog_action === :save
+            # buttons: Cancel, Discard and Save are all there to click
+            Strata.close_file_dialog!(st.dialog)
+            A.request!(st, :quit); frames!(win, 2)
+            for id in ("cf_cancel", "cf_discard", "cf_save")
+                @test widget_rect(win.ui, widget_id(id)).w > 0
+            end
+            r = widget_rect(win.ui, widget_id("cf_discard"))
+            click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+            @test st.quit && win.ui.input.quit
+            # closing the window asks too
+            st = A.AppState(SINGLE); win = Window(st)
+            A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+            A.commit_field!(st, :amount, "5 kg")
+            win.ui.input.close_requested = true; frames!(win)
+            @test st.confirm_action === :quit && !win.ui.input.close_requested && !st.quit
+        end
+    end
+
+    @testset "importing a BeerJSON recipe" begin
+        bj = joinpath(DATA, "bitter.beerjson.json")
+        st = A.AppState(SINGLE); win = Window(st)
+        @test A.import_beerjson!(st, bj)                      # one recipe: imported at once
+        @test st.model.status.file == "" && st.model.status.dirty && !isempty(st.model.nodes)
+        @test !A.import_beerjson!(st, joinpath(DATA, "single_batch.quiver.json")) && !isempty(st.message)
+        # several recipes: the user chooses
+        st = A.AppState(SINGLE); win = Window(st)
+        st.import_path = bj; st.import_names = ["first", "second"]
+        frames!(win, 2)
+        r = widget_rect(win.ui, widget_id("import_1"))
+        @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+        @test isempty(st.import_names) && st.model.status.file == "" && st.model.status.dirty
+    end
+
+    @testset "the shortcuts of the files" begin
+        mktempdir() do dir
+            st = A.AppState(SINGLE); win = Window(st)
+            win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = KEY_O; frames!(win, 2)
+            @test st.dialog.is_open && st.dialog_action === :open
+            Strata.close_file_dialog!(st.dialog); frames!(win)
+            A.add_water!(st)
+            win.ui.input.key_mod = MOD_CTRL | MOD_SHIFT; win.ui.input.last_key = KEY_S; frames!(win)
+            @test st.dialog.is_open && st.dialog_action === :save
+            Strata.close_file_dialog!(st.dialog); frames!(win)
+            @test !st.dialog.is_open
+            win.ui.input.key_mod = UInt16(0)
+        end
+    end
+
     @testset "the desktop entry runs headless with the CPU backend" begin
         rc = BrewQuiverApp.run(SINGLE; backend = Strata.BACKEND_CPU,
                                args = ["--headless", "--backend=cpu", "--frames=3"])

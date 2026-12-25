@@ -25,6 +25,8 @@ edit_id(i::Int) = widget_id(string("edit_", i))
 
 "Whether a text field of the inspector or of the picker has the keyboard."
 function typing(ui::UIContext, st::AppState)::Bool
+    # a window over the main one has the keyboard
+    (st.dialog.is_open || st.confirm_action !== :none || !isempty(st.import_names)) && return true
     f = ui.focus.focused_id
     f == WIDGET_ID_NONE && return false
     st.picker_open && return true
