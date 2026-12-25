@@ -144,13 +144,12 @@ quantity_text(x::Missing) = DASH
 quantity_text(x) = format(x)
 
 """
-The text of the value of a field of an arrow. UICore's `format` covers quantities, numbers, symbols
-and texts; any other value (an ingredient, say) is shown by the name of its type until UICore
-formats it. A closed set tested with `isa`, as the web build needs.
+The text of the value of a field of an arrow. UICore's `format` covers quantities, numbers, symbols,
+texts and ingredients; a closed set tested with `isa`, as the web build needs.
 """
 function field_text(v)::String
     if v isa Number || v isa Missing || v isa Nothing || v isa AbstractString || v isa Symbol ||
-       v isa Remaining || v isa At
+       v isa Remaining || v isa At || v isa AbstractIngredient
         return format(v)
     end
     return String(nameof(typeof(v)))
@@ -301,7 +300,7 @@ function build_model(s::Session)::ViewModel
     isempty(lots) || push!(vessels, VesselInfo("", lots))
     path = filepath(s)
     # the pH warnings of the nodes are not in `warnings(s)`: count what the nodes show
-    nwarn = max(length(warnings(s)), sum(length(n.warnings) for n in nodes; init = 0))
+    nwarn = length(warnings(s))
     status = StatusInfo(isbrewed(s), length(nodes), length(arrows), nwarn,
                         length(changed(s)), canundo(s) ? undo_description(s) : "",
                         canredo(s) ? redo_description(s) : "", isdirty(s),

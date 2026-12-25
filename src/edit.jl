@@ -91,44 +91,6 @@ end
 
 # ---- adding, deleting, connecting ---------------------------------------------------------------------
 
-"`base` in lowercase letters and digits, the rest each run of other characters a `_`; \"node\" if nothing is left."
-function label_text(base::String)::String
-    out = Char[]
-    for c in lowercase(base)
-        if ('a' <= c <= 'z') || ('0' <= c <= '9')
-            push!(out, c)
-        elseif !isempty(out) && out[end] != '_'
-            push!(out, '_')
-        end
-    end
-    while !isempty(out) && out[end] == '_'
-        pop!(out)
-    end
-    return isempty(out) ? "node" : String(out)
-end
-
-"A label for a new node, from `base`: `:cascade`, then `:cascade_2`, ..."
-function fresh_label(st::AppState, base::String)::Symbol
-    taken = Set{Symbol}(n.label for n in st.model.nodes)
-    clean = label_text(base)
-    cand = Symbol(clean)
-    k = 2
-    while cand in taken
-        cand = Symbol(clean, "_", k)
-        k += 1
-    end
-    return cand
-end
-
-"A typical amount to start a lot of `ingredient` at, by its role."
-function default_amount(ingredient)
-    role = unit_role(ingredient)
-    role === :hop && return 25 * U.u"g"
-    role === :culture && return 1
-    role === :agent && return 1 * U.u"g"
-    return 1 * U.u"kg"
-end
-
 """
     add_lot!(state, name) -> Bool
 
@@ -137,10 +99,10 @@ Adds a lot of the ingredient `name` of the catalog (at a typical amount) and sel
 function add_lot!(st::AppState, name::String)::Bool
     s = st.session
     s === nothing && return false
-    label = fresh_label(st, name)
+    label = fresh_label(s, name)
     ok = attempt!(st) do
         ing = find_ingredient(s, name)
-        apply!(s, AddNode(label, ing => default_amount(ing)))
+        apply!(s, AddNode(label, ing => default_amount(s, ing)))
         select!(s, NodeRef(label))
     end
     ok && (st.reveal = true; refresh!(st))
@@ -151,7 +113,7 @@ end
 function add_water!(st::AppState)::Bool
     s = st.session
     s === nothing && return false
-    label = fresh_label(st, "water")
+    label = fresh_label(s, "water")
     ok = attempt!(st) do
         apply!(s, AddNode(label, BrewQuiverUICore.water(10 * U.u"L")))
         select!(s, NodeRef(label))
@@ -164,7 +126,7 @@ end
 function add_stage!(st::AppState)::Bool
     s = st.session
     s === nothing && return false
-    label = fresh_label(st, "stage")
+    label = fresh_label(s, "stage")
     ok = attempt!(st) do
         apply!(s, AddNode(label))
         select!(s, NodeRef(label))
