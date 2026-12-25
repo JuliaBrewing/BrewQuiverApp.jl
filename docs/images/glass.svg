@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   id="svg3829"
+   sodipodi:version="0.32"
+   inkscape:version="0.47 r22583"
+   width="30.263739"
+   height="38.619019"
+   version="1.0"
+   sodipodi:docname="copo-calcularte.svg"
+   style="display:inline"
+   inkscape:output_extension="org.inkscape.output.svg.inkscape"
+   inkscape:export-filename="/Volumes/rmsrosa/Documents/diversos/cerveja/calcularte/calcularte-tktcl/copo-calcularte.png"
+   inkscape:export-xdpi="300.62909"
+   inkscape:export-ydpi="300.62909">
+  <metadata
+     id="metadata3834">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+        <dc:title />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <defs
+     id="defs3832">
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3836" />
+  </defs>
+  <sodipodi:namedview
+     inkscape:window-height="713"
+     inkscape:window-width="1013"
+     inkscape:pageshadow="2"
+     inkscape:pageopacity="0.0"
+     guidetolerance="10.0"
+     gridtolerance="10.0"
+     objecttolerance="10.0"
+     borderopacity="1.0"
+     bordercolor="#666666"
+     pagecolor="#ffffff"
+     id="base"
+     showgrid="false"
+     inkscape:snap-global="false"
+     showguides="false"
+     inkscape:zoom="16"
+     inkscape:cx="18.794299"
+     inkscape:cy="28.553065"
+     inkscape:window-x="305"
+     inkscape:window-y="18"
+     inkscape:current-layer="layer4"
+     inkscape:window-maximized="0"
+     units="in">
+    <inkscape:grid
+       type="xygrid"
+       id="grid3859"
+       visible="true"
+       enabled="true"
+       empspacing="5"
+       snapvisiblegridlinesonly="true" />
+  </sodipodi:namedview>
+  <g
+     inkscape:groupmode="layer"
+     id="layer3"
+     inkscape:label="contorno antigo do copo obtido do gimp"
+     style="display:inline"
+     transform="translate(-372.64034,-379.7319)" />
+  <g
+     inkscape:groupmode="layer"
+     id="layer4"
+     inkscape:label="copo"
+     style="display:inline"
+     transform="translate(-372.64034,-379.7319)">
+    <path
+       style="fill:#707080;fill-opacity:1;fill-rule:evenodd;stroke:none;display:inline"
+       d="m 387.62055,379.7319 12.6506,-0.0447 c -1.44491,2.73778 -1.90355,5.95278 -1.22832,9.44775 1.15165,5.77477 3.98189,7.11251 3.8554,10.75354 0.34493,7.40033 -14.66921,10.91653 -15.1004,10.87093 0.58444,0.18414 -15.23506,-3.1383 -15.1572,-10.94722 0.22563,-4.25498 2.87547,-4.69269 3.91222,-10.60811 0.34817,-2.83169 1.01623,-5.60147 -1.26162,-9.45439 l 12.32932,-0.0178 z"
+       id="path3857"
+       sodipodi:nodetypes="ccccccccz" />
+    <path
+       style="fill:#707080;fill-opacity:1;fill-rule:evenodd;stroke:none;display:inline"
+       d="m 385.13836,410.0589 0.51116,4.34615 c -1.61849,1.26098 -8.2164,2.02058 -12.3246,3.03087 -0.3199,0.22924 -0.24476,0.55791 -0.28398,0.8578 l 29.5336,0.0572 c -0.031,-0.2989 0.031,-0.75902 -0.28397,-0.91498 -4.12713,-1.01029 -9.96695,-1.69005 -12.3814,-3.03087 l 0.51116,-4.34615"
+       id="path3865"
+       sodipodi:nodetypes="cccccccc" />
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     id="layer7"
+     inkscape:label="cerveja ambar"
+     style="display:inline"
+     transform="translate(-372.64034,-379.7319)">
+    <path
+       style="fill:#e06020;fill-opacity:1;fill-rule:evenodd;stroke:none;display:inline"
+       d="m 377.89245,387.15717 c -0.22787,1.73249 -0.3615,3.1238 -0.99226,4.94665 -1.06864,2.53496 -3.1258,4.90518 -3.05221,7.63052 -0.27681,6.19465 9.03764,8.99615 13.95238,10.03529 5.35798,-1.13376 13.68656,-3.6669 13.99943,-9.79433 0.0524,-3.44341 -2.03566,-5.00248 -3.07086,-8.08405 -0.47352,-1.20401 -0.96965,-3.51977 -1.02552,-4.74383 l -19.81096,0.01 z"
+       id="path4430"
+       sodipodi:nodetypes="cccccccc" />
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     id="layer6"
+     inkscape:label="cerveja clara"
+     style="display:inline"
+     transform="translate(-372.64034,-379.7319)">
+    <path
+       style="fill:#ffa030;fill-opacity:1;fill-rule:evenodd;stroke:none;display:inline"
+       d="m 377.88991,387.15473 c -0.22787,1.73249 -0.3615,3.1238 -0.99225,4.94665 -1.06864,2.53497 -3.12581,4.90518 -3.05221,7.63052 -0.27681,6.19465 9.03764,8.99616 13.95238,10.03529 5.35797,-1.13375 13.68655,-3.6669 13.99943,-9.79432 0.0523,-3.44342 -2.03566,-5.00249 -3.07086,-8.08405 -0.5095,-1.37319 -0.99465,-3.50599 -1.02553,-4.74383 l -19.81096,0.01 z"
+       id="path3867"
+       sodipodi:nodetypes="cccccccc" />
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     id="layer5"
+     inkscape:label="espuma"
+     style="display:inline"
+     transform="translate(-372.64034,-379.7319)">
+    <path
+       style="fill:#ffffc0;fill-opacity:1;fill-rule:evenodd;stroke:none;display:inline"
+       d="m 376.81734,380.61544 c 0.97115,1.95978 1.20535,4.41295 1.08434,6.54618 l 19.79919,0 c 0.0315,-3.81205 0.59432,-4.70712 1.1245,-6.54618 l -22.00803,0 z"
+       id="path3889"
+       sodipodi:nodetypes="ccccc" />
+  </g>
+</svg>

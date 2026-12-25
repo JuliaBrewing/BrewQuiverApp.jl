@@ -55,10 +55,11 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 - **Each dial** is a 270° gauge: the grey track is the scale, the colored arc is the style's range, the marker is the
   beer. Green inside, amber within 10% of the range's width outside, red beyond; the number and the range are written
   out, so color is never the only signal. The line under the title says which are out of range, in words.
-- **The glass** is the shape of the one in the reference image from the review: a tulip, with a belly, a rim that
-  narrows, a stem and a foot, a cream head over the beer. It is a handful of filled strips and lines (a bowl whose
-  half-width is a smooth curve of the height), in UICore's `color` of the product (`#rrggbb`), so it needs nothing
-  beyond what the node summary gives.
+- **The glass** is the maintainer's own drawing ([`images/glass.svg`](images/glass.svg)): its four paths (the glass,
+  the foot, the beer, the foam) are flattened to polygons and filled by scanline, since the shapes are not convex
+  and Strata's path fill takes convex ones only. The beer is filled with UICore's `color` of the product
+  (`#rrggbb`), so the drawing's two fixed beers (amber and pale) are not needed, and nothing beyond the node summary
+  is required. The path data becomes constants in the code, so the web build needs no SVG parser.
 - **What the spike showed:**
   - It reads well, and the glass next to it makes the color dial almost redundant for a first look.
   - A fixed scale squeezes narrow ranges: the IBU and color arcs are slivers, and their markers sit on the track's
