@@ -28,9 +28,12 @@ using PrecompileTools: @setup_workload, @compile_workload
 
 include("model.jl")
 include("state.jl")
+include("edit.jl")
 include("table.jl")
 include("graph.jl")
 include("inspector.jl")
+include("picker.jl")
+include("history_view.jl")
 include("view.jl")
 include("headless.jl")
 include("desktop.jl")

@@ -10,41 +10,54 @@ The state of the application: the editing session of the quiver in `path` (or no
 
 The model is rebuilt by [`refresh!`](@ref) after anything that changes the session.
 """
-mutable struct AppState
-    session::Union{Nothing, Session}
-    model::ViewModel
-    table::RichTable
-    table_nodes::Vector{Int}      # the node (index in `model.nodes`) of each row of the table; 0 for a group
-    table_row::Int32              # the row of the table last seen selected
+Base.@kwdef mutable struct AppState
+    session::Union{Nothing, Session} = nothing
+    model::ViewModel = EMPTY_MODEL
+    table::RichTable = RichTable(TableColumn[], TableRow[])
+    table_nodes::Vector{Int} = Int[]  # the node (index in `model.nodes`) of each row of the table; 0 for a group
+    table_row::Int32 = Int32(0)       # the row of the table last seen selected
+    tab::Int32 = Int32(1)             # the tab of the dock
+    message::String = ""              # what the last command refused, for the status bar
     # the camera of the graph
-    zoom::Float32
-    cx::Float32                   # the point of the world at the center of the graph
-    cy::Float32
-    centered::Bool                # false until the camera has been placed for this quiver
-    reveal::Bool                  # bring the selection into view (set when it changed outside the graph)
+    zoom::Float32 = 1.0f0
+    cx::Float32 = 0.0f0               # the point of the world at the center of the graph
+    cy::Float32 = 0.0f0
+    centered::Bool = false            # false until the camera has been placed for this quiver
+    reveal::Bool = false              # bring the selection into view (set when it changed outside the graph)
     # the pointer on the graph
-    pressing::Bool
-    moved::Bool
-    press_x::Float32
-    press_y::Float32
-    last_x::Float32
-    last_y::Float32
+    pressing::Bool = false
+    moved::Bool = false
+    press_x::Float32 = 0.0f0
+    press_y::Float32 = 0.0f0
+    last_x::Float32 = 0.0f0
+    last_y::Float32 = 0.0f0
+    press_node::Int = 0               # the card the press began on, or 0
+    press_port::Bool = false          # ... on its output port: dragging from it connects
+    dragging::Bool = false            # a transaction of moves is open
+    grab_x::Float32 = 0.0f0           # where on the card the drag took hold, in world units
+    grab_y::Float32 = 0.0f0
+    connect_x::Float32 = 0.0f0        # where the pointer is, while connecting
+    connect_y::Float32 = 0.0f0
+    # the text fields of the inspector
+    edit_bufs::Vector{TextBuffer} = TextBuffer[]
+    edit_texts::Vector{String} = String[]
+    edit_item::String = ""            # what the buffers are of (the selection), to reset them on another
+    # the ingredient picker
+    picker_open::Bool = false
+    picker_change::Bool = false       # change the ingredient of the selected lot, rather than add a lot
+    picker_buf::TextBuffer = TextBuffer("")
+    picker_query::String = ""
+    picker_hits::Vector{String} = String[]
 end
 
-function AppState(session::Union{Nothing, Session})
-    st = AppState(session, EMPTY_MODEL, RichTable(TableColumn[], TableRow[]), Int[], Int32(0),
-                  1.0f0, 0.0f0, 0.0f0, false, false, false, false, 0.0f0, 0.0f0, 0.0f0, 0.0f0)
-    refresh!(st)
-    return st
-end
-AppState() = AppState(nothing)
+AppState(session::Union{Nothing, Session}) = (st = AppState(; session); refresh!(st); st)
 AppState(path::AbstractString) = AppState(open_session(path))
 
 """
     refresh!(state)
 
 Rebuilds the view model and the table from the session. Call it after anything that changes
-the session (a selection, and from milestone 2 the commands).
+the session (a selection, a command, an undo).
 """
 function refresh!(st::AppState)::Nothing
     s = st.session
