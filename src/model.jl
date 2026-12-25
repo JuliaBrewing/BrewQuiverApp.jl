@@ -1,0 +1,255 @@
+# The view model: what the views draw, built once from a UICore session.
+#
+# This file is the boundary with BrewQuiverUICore. Its view data has abstract field types
+# (`Union{Missing, Unitful.Quantity}`, `ArrowSummary{P <: NamedTuple}`), which the code that
+# compiles to WebAssembly cannot hold, so everything is turned here into concrete types, with
+# the quantities already formatted by UICore's `format`. The views never touch UICore's view
+# types; they read these.
+
+const KIND_LOT = Int8(1)
+const KIND_STAGE = Int8(2)
+const KIND_PRODUCT = Int8(3)
+
+const DETAIL_NONE = Int8(0)
+const DETAIL_NODE = Int8(1)
+const DETAIL_ARROW = Int8(2)
+
+"A pair of texts: a name and its value, formatted."
+struct KV
+    key::String
+    value::String
+end
+
+"One node of the quiver, as the views need it."
+struct NodeInfo
+    label::Symbol
+    name::String
+    vessel::String            # "" when the node is in no vessel
+    kind::Int8                # KIND_LOT, KIND_STAGE or KIND_PRODUCT
+    contents::String
+    volume::String
+    gravity::String
+    abv::String
+    ibu::String
+    srm::String
+    temperature::String
+    ph::String
+    has_color::Bool
+    color::ColorRGBA
+    warnings::Vector{String}
+    changed::Bool
+    selected::Bool
+    x::Float32                # the layer of the layout
+    y::Float32                # the slot of the layout
+end
+
+"One arrow, between two nodes (indices into `ViewModel.nodes`)."
+struct ArrowInfo
+    source::Int
+    destination::Int
+    source_label::Symbol
+    destination_label::Symbol
+    index::Int
+    kind::String
+    label::String             # what the graph writes on it; "" for a plain transfer
+    selected::Bool
+end
+
+"The nodes of a vessel, in the order of the table. `name` is empty for the lots."
+struct VesselInfo
+    name::String
+    nodes::Vector{Int}
+end
+
+"What the inspector shows."
+struct DetailInfo
+    kind::Int8                # DETAIL_NONE, DETAIL_NODE or DETAIL_ARROW
+    title::String
+    subtitle::String
+    results::Vector{KV}
+    incoming::Vector{KV}
+    outgoing::Vector{KV}
+    contents::Vector{KV}
+    warnings::Vector{String}
+end
+
+"What the status bar shows."
+struct StatusInfo
+    brewed::Bool
+    node_count::Int
+    arrow_count::Int
+    warning_count::Int
+    changed_count::Int
+    undo::String              # what Undo would undo; "" when nothing
+    dirty::Bool
+    file::String              # the file name; "" when the quiver has none
+end
+
+struct ViewModel
+    nodes::Vector{NodeInfo}
+    arrows::Vector{ArrowInfo}
+    vessels::Vector{VesselInfo}
+    detail::DetailInfo
+    status::StatusInfo
+end
+
+const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[])
+const NO_STATUS = StatusInfo(false, 0, 0, 0, 0, "", false, "")
+const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS)
+
+const DASH = "–"
+
+# ---- small wasm-safe helpers: no `parse`, no `round(; digits)`, no `repr` ------------------------
+
+hexdigit(c::UInt8) = c >= 0x61 ? c - 0x57 : (c >= 0x41 ? c - 0x37 : c - 0x30)
+
+"The color of `\"#rrggbb\"`."
+function hex_color(c::String)::ColorRGBA
+    b = codeunits(c)
+    length(b) == 7 || return rgba(120, 120, 120)
+    return rgba(hexdigit(b[2]) * 0x10 + hexdigit(b[3]), hexdigit(b[4]) * 0x10 + hexdigit(b[5]),
+                hexdigit(b[6]) * 0x10 + hexdigit(b[7]))
+end
+
+"`x` with two decimals, by integer arithmetic."
+function two_decimals(x::Float64)::String
+    n = round(Int, abs(x) * 100.0)
+    return string(x < 0 ? "-" : "", n ÷ 100, ".", n % 100 < 10 ? "0" : "", n % 100)
+end
+
+quantity_text(x::Missing) = DASH
+quantity_text(x) = format(x)
+
+"""
+The text of the value of a field of an arrow. UICore's `format` covers quantities, numbers, symbols
+and texts; any other value (an ingredient, say) is shown by the name of its type until UICore
+formats it. A closed set tested with `isa`, as the web build needs.
+"""
+function field_text(v)::String
+    if v isa Number || v isa Missing || v isa Nothing || v isa AbstractString || v isa Symbol
+        return format(v)
+    end
+    return String(nameof(typeof(v)))
+end
+
+# ---- the builders ----------------------------------------------------------------------------
+
+function node_info(sm::NodeSummary, pos::Vector{Float64})::NodeInfo
+    kind = sm.kind === :lot ? KIND_LOT : (sm.kind === :product ? KIND_PRODUCT : KIND_STAGE)
+    ph = sm.mash_ph === missing ? DASH : two_decimals(sm.mash_ph)
+    return NodeInfo(sm.label, string(sm.label), sm.vessel === nothing ? "" : string(sm.vessel), kind,
+                    sm.contents, quantity_text(sm.volume), quantity_text(sm.gravity),
+                    quantity_text(sm.abv), quantity_text(sm.ibu), quantity_text(sm.srm),
+                    quantity_text(sm.temperature), ph,
+                    sm.color !== nothing, sm.color === nothing ? rgba(0, 0, 0) : hex_color(sm.color),
+                    copy(sm.warnings), sm.changed, sm.selected,
+                    Float32(pos[1]), Float32(pos[2]))
+end
+
+"What the graph writes on an arrow: its kind and its time or amount; nothing for a plain transfer."
+function arrow_label(a::ArrowSummary)::String
+    p = a.parameters
+    extra = ""
+    if haskey(p, :time) && p.time !== nothing
+        extra = format(p.time)
+    elseif haskey(p, :amount) && p.amount !== nothing
+        extra = format(p.amount)
+    end
+    a.kind == "Transfer" && return extra
+    return isempty(extra) ? a.kind : string(a.kind, " ", extra)
+end
+
+function arrow_info(a::ArrowSummary, index_of::Dict{Symbol, Int})::ArrowInfo
+    return ArrowInfo(index_of[a.source], index_of[a.destination], a.source, a.destination, a.index,
+                     a.kind, arrow_label(a), a.selected)
+end
+
+function node_results(x::NodeSummary)::Vector{KV}
+    rows = KV[KV("Volume", quantity_text(x.volume)), KV("Gravity", quantity_text(x.gravity)),
+              KV("Original gravity", quantity_text(x.original_gravity)), KV("ABV", quantity_text(x.abv)),
+              KV("Bitterness", quantity_text(x.ibu)), KV("Color", quantity_text(x.srm)),
+              KV("Temperature", quantity_text(x.temperature))]
+    x.carbonation === missing || push!(rows, KV("Carbonation", quantity_text(x.carbonation)))
+    x.mash_ph === missing || push!(rows, KV("Mash pH", two_decimals(x.mash_ph)))
+    return rows
+end
+
+function node_contents(c)::Vector{KV}
+    rows = KV[]
+    c === nothing && return rows
+    for r in solid_rows(c)
+        push!(rows, KV(r.name, quantity_text(r.amount)))
+    end
+    for r in liquor_rows(c)
+        push!(rows, KV(r.name, quantity_text(r.value)))
+    end
+    return rows
+end
+
+function node_detail_info(s::Session, label::Symbol)::DetailInfo
+    d = node_detail(s, label)
+    x = d.summary
+    sub = x.vessel === nothing ? string(x.kind) : string(x.kind, "  ·  ", x.vessel)
+    inc = KV[KV(string(a.source, " →"), arrow_text(a)) for a in d.incoming]
+    out = KV[KV(string("→ ", a.destination), arrow_text(a)) for a in d.outgoing]
+    return DetailInfo(DETAIL_NODE, string(label), sub, node_results(x), inc, out,
+                      node_contents(d.contents), copy(x.warnings))
+end
+
+"An arrow in one line, for the lists of the inspector."
+function arrow_text(a::ArrowSummary)::String
+    l = arrow_label(a)
+    return isempty(l) ? a.kind : l
+end
+
+function arrow_detail_info(s::Session, r::ArrowRef)::DetailInfo
+    a = arrow_summary(s, r.source, r.destination, r.index)
+    rows = KV[]
+    for f in fields(quiver(s)[r.source => r.destination][r.index])
+        push!(rows, KV(f.label, field_text(f.value)))
+    end
+    push!(rows, KV("Duration", quantity_text(a.duration)))
+    a.moved_volume === missing || push!(rows, KV("Moved volume", quantity_text(a.moved_volume)))
+    a.moved_mass === missing || push!(rows, KV("Moved mass", quantity_text(a.moved_mass)))
+    a.released_water === missing || push!(rows, KV("Released water", quantity_text(a.released_water)))
+    a.released_co2 === missing || push!(rows, KV("Released CO₂", quantity_text(a.released_co2)))
+    return DetailInfo(DETAIL_ARROW, a.kind, string(r.source, " → ", r.destination),
+                      rows, KV[], KV[], KV[], String[])
+end
+
+function detail_info(s::Session)::DetailInfo
+    for r in selection(s)
+        r isa NodeRef && return node_detail_info(s, r.label)
+        r isa ArrowRef && return arrow_detail_info(s, r)
+    end
+    return NO_DETAIL
+end
+
+"""
+    build_model(session) -> ViewModel
+
+Reads the view data of `session` and turns it into the concrete, formatted `ViewModel` the
+views draw. The only function that touches the view types of BrewQuiverUICore.
+"""
+function build_model(s::Session)::ViewModel
+    pos = positions(s)
+    sums = node_summaries(s)
+    nodes = NodeInfo[node_info(x, pos[x.label]) for x in sums]
+    index_of = Dict{Symbol, Int}(n.label => i for (i, n) in enumerate(nodes))
+    arrows = ArrowInfo[arrow_info(a, index_of) for a in arrow_summaries(s)]
+    # the vessels in the order of the quiver's stages, with the lots (no vessel) last
+    vessels = VesselInfo[]
+    lots = Int[]
+    for (v, labels) in vessel_groups(s)
+        idx = Int[index_of[l] for l in labels]
+        v === nothing ? append!(lots, idx) : push!(vessels, VesselInfo(string(v), idx))
+    end
+    isempty(lots) || push!(vessels, VesselInfo("", lots))
+    path = filepath(s)
+    # the pH warnings of the nodes are not in `warnings(s)`: count what the nodes show
+    nwarn = max(length(warnings(s)), sum(length(n.warnings) for n in nodes; init = 0))
+    status = StatusInfo(isbrewed(s), length(nodes), length(arrows), nwarn,
+                        length(changed(s)), canundo(s) ? undo_description(s) : "", isdirty(s),
+                        path === nothing ? "" : basename(path))
+    return ViewModel(nodes, arrows, vessels, detail_info(s), status)
+end

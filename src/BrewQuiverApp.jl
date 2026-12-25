@@ -23,11 +23,17 @@ parts that are only for the desktop (`desktop.jl`) are not on those paths.
 module BrewQuiverApp
 
 using Strata
-using BrewQuiverUICore: Session, open_session
+using BrewQuiverUICore
+using PrecompileTools: @setup_workload, @compile_workload
 
+include("model.jl")
 include("state.jl")
+include("table.jl")
+include("graph.jl")
+include("inspector.jl")
 include("view.jl")
 include("headless.jl")
 include("desktop.jl")
+include("precompile.jl")
 
 end # module

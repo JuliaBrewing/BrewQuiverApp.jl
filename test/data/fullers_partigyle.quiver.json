@@ -1,0 +1,3525 @@
+{
+  "graph": {
+    "directed": true,
+    "edges": [
+      {
+        "metadata": {
+          "arrow": {
+            "amount": {
+              "unit": "kg",
+              "value": 1.1
+            },
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "timing": {
+              "time": {
+                "unit": "min",
+                "value": 90.0
+              },
+              "type": "Remaining"
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "goldings",
+        "target": "kettle1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "amount": {
+              "unit": "kg",
+              "value": 0.27
+            },
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "timing": {
+              "time": {
+                "unit": "min",
+                "value": 90.0
+              },
+              "type": "Remaining"
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "goldings",
+        "target": "kettle2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "amount": {
+              "unit": "kg",
+              "value": 0.13
+            },
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "timing": {
+              "time": {
+                "unit": "min",
+                "value": 90.0
+              },
+              "type": "Remaining"
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "goldings",
+        "target": "kettle3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "invert",
+        "target": "kettle1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "yeast1",
+        "target": "fermentor1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "yeast2",
+        "target": "fermentor2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "yeast3",
+        "target": "fermentor3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "grist1_1",
+        "target": "mash1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "grist1_2",
+        "target": "mash1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "strike1",
+        "target": "mash1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "conversion": 0.95,
+            "temperature": {
+              "unit": "C",
+              "value": 66.0
+            },
+            "time": {
+              "unit": "min",
+              "value": 60.0
+            },
+            "type": "MashRest"
+          }
+        },
+        "relation": "MashRest",
+        "source": "mash1",
+        "target": "bed1_1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "absorption": {
+              "unit": "l/kg",
+              "value": 1.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "bed1_1",
+        "target": "kettle1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bed1_1",
+        "target": "bed1_2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "sparge1_2",
+        "target": "bed1_2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "absorption": {
+              "unit": "l/kg",
+              "value": 1.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "bed1_2",
+        "target": "kettle2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bed1_2",
+        "target": "bed1_3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "sparge1_3",
+        "target": "bed1_3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "absorption": {
+              "unit": "l/kg",
+              "value": 1.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "bed1_3",
+        "target": "kettle3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "grist2_1",
+        "target": "mash2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "grist2_2",
+        "target": "mash2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "strike2",
+        "target": "mash2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "conversion": 0.95,
+            "temperature": {
+              "unit": "C",
+              "value": 66.0
+            },
+            "time": {
+              "unit": "min",
+              "value": 60.0
+            },
+            "type": "MashRest"
+          }
+        },
+        "relation": "MashRest",
+        "source": "mash2",
+        "target": "bed2_1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "absorption": {
+              "unit": "l/kg",
+              "value": 1.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "bed2_1",
+        "target": "kettle1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bed2_1",
+        "target": "bed2_2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "evaporation": {
+              "unit": "l/hr",
+              "value": 8.0
+            },
+            "stand": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "stand_temperature": {
+              "unit": "C",
+              "value": 80.0
+            },
+            "time": {
+              "unit": "min",
+              "value": 90.0
+            },
+            "type": "Boil"
+          }
+        },
+        "relation": "Boil",
+        "source": "kettle1",
+        "target": "wort1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "time": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Chill"
+          }
+        },
+        "relation": "Chill",
+        "source": "wort1",
+        "target": "chilled1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "retain": {
+              "unit": "l",
+              "value": 2.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "chilled1",
+        "target": "fermentor1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "time": {
+              "unit": "day",
+              "value": 7.0
+            },
+            "type": "Ferment"
+          }
+        },
+        "relation": "Ferment",
+        "source": "fermentor1",
+        "target": "beer1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "retain": {
+              "unit": "l",
+              "value": 2.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "beer1",
+        "target": "bright1"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bright1",
+        "target": "barley_wine"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "amount": 0.06,
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bright1",
+        "target": "esb"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "sparge2_2",
+        "target": "bed2_2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "absorption": {
+              "unit": "l/kg",
+              "value": 1.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "bed2_2",
+        "target": "kettle2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bed2_2",
+        "target": "bed2_3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "evaporation": {
+              "unit": "l/hr",
+              "value": 8.0
+            },
+            "stand": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "stand_temperature": {
+              "unit": "C",
+              "value": 80.0
+            },
+            "time": {
+              "unit": "min",
+              "value": 90.0
+            },
+            "type": "Boil"
+          }
+        },
+        "relation": "Boil",
+        "source": "kettle2",
+        "target": "wort2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "time": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Chill"
+          }
+        },
+        "relation": "Chill",
+        "source": "wort2",
+        "target": "chilled2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "retain": {
+              "unit": "l",
+              "value": 2.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "chilled2",
+        "target": "fermentor2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "time": {
+              "unit": "day",
+              "value": 7.0
+            },
+            "type": "Ferment"
+          }
+        },
+        "relation": "Ferment",
+        "source": "fermentor2",
+        "target": "beer2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "retain": {
+              "unit": "l",
+              "value": 2.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "beer2",
+        "target": "bright2"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "amount": 0.6,
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bright2",
+        "target": "esb"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bright2",
+        "target": "pale_ale"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "sparge2_3",
+        "target": "bed2_3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "absorption": {
+              "unit": "l/kg",
+              "value": 1.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "bed2_3",
+        "target": "kettle3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "evaporation": {
+              "unit": "l/hr",
+              "value": 8.0
+            },
+            "stand": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "stand_temperature": {
+              "unit": "C",
+              "value": 80.0
+            },
+            "time": {
+              "unit": "min",
+              "value": 90.0
+            },
+            "type": "Boil"
+          }
+        },
+        "relation": "Boil",
+        "source": "kettle3",
+        "target": "wort3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "time": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Chill"
+          }
+        },
+        "relation": "Chill",
+        "source": "wort3",
+        "target": "chilled3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "retain": {
+              "unit": "l",
+              "value": 2.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "chilled3",
+        "target": "fermentor3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "time": {
+              "unit": "day",
+              "value": 7.0
+            },
+            "type": "Ferment"
+          }
+        },
+        "relation": "Ferment",
+        "source": "fermentor3",
+        "target": "beer3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "retain": {
+              "unit": "l",
+              "value": 2.0
+            },
+            "type": "Drain"
+          }
+        },
+        "relation": "Drain",
+        "source": "beer3",
+        "target": "bright3"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "amount": 0.16,
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bright3",
+        "target": "pale_ale"
+      },
+      {
+        "metadata": {
+          "arrow": {
+            "duration": {
+              "unit": "min",
+              "value": 0.0
+            },
+            "type": "Transfer"
+          }
+        },
+        "relation": "Transfer",
+        "source": "bright3",
+        "target": "bitter"
+      }
+    ],
+    "metadata": {
+      "brewquiver_version": "0.0.16",
+      "computed": {
+        "brewquiver_version": "0.0.16",
+        "models": {
+          "abv": "Balling",
+          "bitterness": "Tinseth",
+          "color": "Morey",
+          "gravity": "SugarGravityQuad",
+          "refractometer": "TerrillCubic"
+        }
+      },
+      "equipment": {},
+      "format": "BrewQuiver",
+      "format_version": 3,
+      "ingredients": {
+        "cultures": [
+          {
+            "name": "English ale",
+            "type": "ale",
+            "form": "liquid",
+            "attenuation_range": {
+              "minimum": {
+                "unit": "%",
+                "value": 72
+              },
+              "maximum": {
+                "unit": "%",
+                "value": 72
+              }
+            }
+          }
+        ],
+        "fermentables": [
+          {
+            "name": "Crystal 60",
+            "type": "grain",
+            "yield": {
+              "fine_grind": {
+                "unit": "%",
+                "value": 74
+              }
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 80.516
+            },
+            "moisture": {
+              "unit": "%",
+              "value": 4
+            }
+          },
+          {
+            "name": "Invert sugar",
+            "type": "sugar",
+            "yield": {
+              "fine_grind": {
+                "unit": "%",
+                "value": 100
+              }
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 1
+            },
+            "moisture": {
+              "unit": "%",
+              "value": 0
+            }
+          },
+          {
+            "name": "Pale ale malt",
+            "type": "grain",
+            "yield": {
+              "fine_grind": {
+                "unit": "%",
+                "value": 80
+              }
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 3.3038
+            },
+            "moisture": {
+              "unit": "%",
+              "value": 4
+            }
+          }
+        ],
+        "hop_varieties": [
+          {
+            "name": "East Kent Goldings",
+            "form": "pellet",
+            "alpha_acid": {
+              "unit": "%",
+              "value": 5
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "barley_wine": {
+        "label": "barley_wine",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 9.232879100303151
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874525419999997
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 9.404984237367163
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0244766899318252
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.68456962239719
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 276.7290956862209
+            }
+          },
+          "rank": 42
+        }
+      },
+      "bed1_1": {
+        "label": "bed1_1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 10.250264575112492
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0912013473604414
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0912013473604414
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 66.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 226.20357889609645
+            }
+          },
+          "rank": 28,
+          "vessel": "mashtun1"
+        }
+      },
+      "bed1_2": {
+        "label": "bed1_2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 6.822053998850439
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0505596595867348
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0505596595867348
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 72.08722593376228
+            },
+            "volume": {
+              "unit": "l",
+              "value": 133.97516116318414
+            }
+          },
+          "rank": 29,
+          "vessel": "mashtun1"
+        }
+      },
+      "bed1_3": {
+        "label": "bed1_3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 5.072403425396637
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.032901380318455
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.032901380318455
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 74.73990590452286
+            },
+            "volume": {
+              "unit": "l",
+              "value": 113.99095504463105
+            }
+          },
+          "rank": 30,
+          "vessel": "mashtun1"
+        }
+      },
+      "bed2_1": {
+        "label": "bed2_1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 7.902156840326886
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.078633068968958
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.078633068968958
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 66.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 220.3635957347581
+            }
+          },
+          "rank": 37,
+          "vessel": "mashtun2"
+        }
+      },
+      "bed2_2": {
+        "label": "bed2_2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 4.967784934392394
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0401352534195105
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0401352534195105
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 72.68468245995558
+            },
+            "volume": {
+              "unit": "l",
+              "value": 121.97956934827944
+            }
+          },
+          "rank": 38,
+          "vessel": "mashtun2"
+        }
+      },
+      "bed2_3": {
+        "label": "bed2_3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 3.530878008009253
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0244555189068205
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0244555189068205
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 75.42688528277267
+            },
+            "volume": {
+              "unit": "l",
+              "value": 101.9940678571457
+            }
+          },
+          "rank": 39,
+          "vessel": "mashtun2"
+        }
+      },
+      "beer1": {
+        "label": "beer1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 9.23287910030315
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874525419999997
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 9.404984237367163
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0244766899318252
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.68456962239719
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 296.3926549853414
+            }
+          },
+          "rank": 8,
+          "vessel": "fv1"
+        }
+      },
+      "beer2": {
+        "label": "beer2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 4.878057283393979
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874525419999997
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 6.391170883039294
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0136839791668446
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.74878038296672
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0503573247405502
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 105.50982889593298
+            }
+          },
+          "rank": 15,
+          "vessel": "fv2"
+        }
+      },
+      "beer3": {
+        "label": "beer3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 3.2253698056525115
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874525419999997
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 4.853062570836416
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0092553922996677
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 30.808081232845968
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 65.81236605440026
+            }
+          },
+          "rank": 22,
+          "vessel": "fv3"
+        }
+      },
+      "bitter": {
+        "label": "bitter",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 3.2253698056525124
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874525419999997
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 4.853062570836416
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0092553922996677
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 30.808081232845975
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 53.60238748569621
+            }
+          },
+          "rank": 45
+        }
+      },
+      "bright1": {
+        "label": "bright1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 9.232879100303153
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874525419999999
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 9.404984237367163
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0244766899318252
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.6845696223972
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 294.3926549853413
+            }
+          },
+          "rank": 9,
+          "vessel": "tank1"
+        }
+      },
+      "bright2": {
+        "label": "bright2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 4.878057283393978
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874525419999997
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 6.391170883039294
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0136839791668446
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.74878038296672
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0503573247405502
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 103.50982889593298
+            }
+          },
+          "rank": 16,
+          "vessel": "tank2"
+        }
+      },
+      "bright3": {
+        "label": "bright3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 3.2253698056525124
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874525419999997
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 4.853062570836416
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0092553922996677
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 30.80808123284597
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 63.81236605440026
+            }
+          },
+          "rank": 23,
+          "vessel": "tank3"
+        }
+      },
+      "chilled1": {
+        "label": "chilled1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 9.34752792718143
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.376075725643894
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 301.05250847866125
+            }
+          },
+          "rank": 6,
+          "vessel": "copper1"
+        }
+      },
+      "chilled2": {
+        "label": "chilled2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 6.372621739558026
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0503573247405502
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.601842647925295
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0503573247405502
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 107.95787946480945
+            }
+          },
+          "rank": 13,
+          "vessel": "copper2"
+        }
+      },
+      "chilled3": {
+        "label": "chilled3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 4.8442693783500985
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 30.72673184919379
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 67.98660506691527
+            }
+          },
+          "rank": 20,
+          "vessel": "copper3"
+        }
+      },
+      "esb": {
+        "label": "esb",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 5.8420905141819235
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874120838718976
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 7.107109825372748
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0160275154713199
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.73297851033972
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0597431231463494
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 79.77309341710493
+            }
+          },
+          "rank": 43
+        }
+      },
+      "fermentor1": {
+        "label": "fermentor1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 9.34752792718143
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.376075725643894
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 299.05250847866125
+            }
+          },
+          "rank": 7,
+          "vessel": "fv1"
+        }
+      },
+      "fermentor2": {
+        "label": "fermentor2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 6.372621739558025
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0503573247405502
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.60184264792529
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0503573247405502
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 105.95787946480947
+            }
+          },
+          "rank": 14,
+          "vessel": "fv2"
+        }
+      },
+      "fermentor3": {
+        "label": "fermentor3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 4.8442693783500985
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 30.726731849193786
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 18.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 65.98660506691527
+            }
+          },
+          "rank": 21,
+          "vessel": "fv3"
+        }
+      },
+      "goldings": {
+        "label": "goldings",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": {
+                  "unit": "kg",
+                  "value": 1.5
+                },
+                "ingredient": "East Kent Goldings",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 1
+        }
+      },
+      "grist1_1": {
+        "label": "grist1_1",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": {
+                  "unit": "kg",
+                  "value": 70.0
+                },
+                "ingredient": "Pale ale malt",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 24
+        }
+      },
+      "grist1_2": {
+        "label": "grist1_2",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": {
+                  "unit": "kg",
+                  "value": 4.0
+                },
+                "ingredient": "Crystal 60",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 25
+        }
+      },
+      "grist2_1": {
+        "label": "grist2_1",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": {
+                  "unit": "kg",
+                  "value": 60.0
+                },
+                "ingredient": "Pale ale malt",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 33
+        }
+      },
+      "grist2_2": {
+        "label": "grist2_2",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": {
+                  "unit": "kg",
+                  "value": 2.0
+                },
+                "ingredient": "Crystal 60",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 34
+        }
+      },
+      "invert": {
+        "label": "invert",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": {
+                  "unit": "kg",
+                  "value": 4.0
+                },
+                "ingredient": "Invert sugar",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 2
+        }
+      },
+      "kettle1": {
+        "label": "kettle1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 9.087751089302927
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0847926262820509
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0847926262820509
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 65.6878950045201
+            },
+            "volume": {
+              "unit": "l",
+              "value": 310.5671567841644
+            }
+          },
+          "rank": 4,
+          "vessel": "copper1"
+        }
+      },
+      "kettle2": {
+        "label": "kettle2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 5.928298198858549
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0453499500346832
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0453499500346832
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 72.3385167687997
+            },
+            "volume": {
+              "unit": "l",
+              "value": 119.95442239716913
+            }
+          },
+          "rank": 11,
+          "vessel": "copper2"
+        }
+      },
+      "kettle3": {
+        "label": "kettle3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 4.333257814926721
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0286807495389436
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0286807495389436
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 75.04774734511591
+            },
+            "volume": {
+              "unit": "l",
+              "value": 79.98483129242673
+            }
+          },
+          "rank": 18,
+          "vessel": "copper3"
+        }
+      },
+      "mash1": {
+        "label": "mash1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 0.0
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "mash_ph": 5.7,
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 67.5749766588371
+            },
+            "volume": {
+              "unit": "l",
+              "value": 190.0
+            }
+          },
+          "rank": 27,
+          "vessel": "mashtun1"
+        }
+      },
+      "mash2": {
+        "label": "mash2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 0.0
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "mash_ph": 5.7,
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 68.63979718786709
+            },
+            "volume": {
+              "unit": "l",
+              "value": 190.0
+            }
+          },
+          "rank": 36,
+          "vessel": "mashtun2"
+        }
+      },
+      "pale_ale": {
+        "label": "pale_ale",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 4.551101580239156
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.8874466538398822
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 6.101423155907219
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.012801220696958
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 33.969027664195266
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0470742001715143
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 19.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 51.61425258255421
+            }
+          },
+          "rank": 44
+        }
+      },
+      "sparge1_2": {
+        "label": "sparge1_2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 0.0
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 80.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 60.0
+            }
+          },
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 15035.69222028
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 59.892179999999996
+              }
+            },
+            "solids": [],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 31
+        }
+      },
+      "sparge1_3": {
+        "label": "sparge1_3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 0.0
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 80.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 40.0
+            }
+          },
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 10023.79481352
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 39.92812
+              }
+            },
+            "solids": [],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 32
+        }
+      },
+      "sparge2_2": {
+        "label": "sparge2_2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 0.0
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 80.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 60.0
+            }
+          },
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 15035.69222028
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 59.892179999999996
+              }
+            },
+            "solids": [],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 40
+        }
+      },
+      "sparge2_3": {
+        "label": "sparge2_3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 0.0
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 80.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 40.0
+            }
+          },
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 10023.79481352
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 39.92812
+              }
+            },
+            "solids": [],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 41
+        }
+      },
+      "strike1": {
+        "label": "strike1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 0.0
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 75.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 190.0
+            }
+          },
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 43645.273250535
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 189.65857
+              }
+            },
+            "solids": [],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 26
+        }
+      },
+      "strike2": {
+        "label": "strike2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 0.0
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 0.0
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 75.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 190.0
+            }
+          },
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 43645.273250535
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 189.65857
+              }
+            },
+            "solids": [],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 35
+        }
+      },
+      "wort1": {
+        "label": "wort1",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 9.34752792718143
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.376075725643894
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.092527560215449
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 100.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 301.05250847866125
+            }
+          },
+          "rank": 5,
+          "vessel": "copper1"
+        }
+      },
+      "wort2": {
+        "label": "wort2",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 6.372621739558026
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.0503573247405502
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 34.601842647925295
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.0503573247405502
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 100.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 107.95787946480945
+            }
+          },
+          "rank": 12,
+          "vessel": "copper2"
+        }
+      },
+      "wort3": {
+        "label": "wort3",
+        "metadata": {
+          "computed": {
+            "abv": {
+              "unit": "%",
+              "value": 0.0
+            },
+            "carbonation": {
+              "unit": "vols",
+              "value": 0.0
+            },
+            "color": {
+              "unit": "SRM",
+              "value": 4.8442693783500985
+            },
+            "gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "ibu": {
+              "unit": "IBU",
+              "value": 30.72673184919379
+            },
+            "original_gravity": {
+              "unit": "sg",
+              "value": 1.033716217135244
+            },
+            "temperature": {
+              "unit": "C",
+              "value": 100.0
+            },
+            "volume": {
+              "unit": "l",
+              "value": 67.98660506691527
+            }
+          },
+          "rank": 19,
+          "vessel": "copper3"
+        }
+      },
+      "yeast1": {
+        "label": "yeast1",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": 1.0,
+                "ingredient": "English ale",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 3
+        }
+      },
+      "yeast2": {
+        "label": "yeast2",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": 1.0,
+                "ingredient": "English ale",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 10
+        }
+      },
+      "yeast3": {
+        "label": "yeast3",
+        "metadata": {
+          "initial": {
+            "liquid": {
+              "alcohol": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "co2": {
+                "unit": "g",
+                "value": 0.0
+              },
+              "color": 0.0,
+              "extract": {
+                "unit": "kg",
+                "value": 0.0
+              },
+              "heat": {
+                "unit": "kJ",
+                "value": 0.0
+              },
+              "isoalpha": {
+                "unit": "mg",
+                "value": 0.0
+              },
+              "minerals": {
+                "alkalinity": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "calcium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "chloride": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "magnesium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "other": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sodium": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "sulfate": {
+                  "unit": "mg",
+                  "value": 0.0
+                },
+                "type": "Minerals"
+              },
+              "type": "Liquid",
+              "water": {
+                "unit": "kg",
+                "value": 0.0
+              }
+            },
+            "solids": [
+              {
+                "amount": 1.0,
+                "ingredient": "English ale",
+                "timing": null,
+                "type": "Addition"
+              }
+            ],
+            "solids_heat": {
+              "unit": "kJ",
+              "value": 0.0
+            },
+            "type": "Contents"
+          },
+          "rank": 17
+        }
+      }
+    },
+    "type": "brewquiver"
+  }
+}

@@ -45,36 +45,34 @@ orange dots mark the nodes whose results changed in the last step; `⚠` marks a
 ## The style comparison (requested in review)
 
 For the end beer, the numbers set against a BJCP style: **OG, FG, ABV, IBU and color**, next to a **glass filled with
-the beer's color**.
+the beer's color**. Dials were asked for; this is a spike of them, drawn with Strata on the CPU from the real
+`bottles` node of the single batch against *illustrative* pale-ale ranges (not data to ship):
 
-- **Where:** a *Style* tab in the dock, for the selected product (the last product when none is selected), and a small
+![A glass of the beer and five dials: OG, FG, ABV and color inside the style, IBU below it](images/style-dials.png)
+
+- **Where:** a *Style* tab in the dock for the selected product (the last product when none is selected), and a small
   version (glass and a one-line verdict) at the top of the inspector when a product is selected.
-- **Horizontal range bars**, not dials. Five parameters in a row share one scale of reading, the labels and values fit
-  at the ends of each bar, and it is cheap to draw on the CPU and on the web. Each row is the style's range as a
-  band, with the beer's value as a marker: green inside, amber just outside (within 10% of the range's width), red
-  beyond; the number and the range are written out, so color is never the only signal. A dial wastes space and is
-  harder to compare across five rows.
-- **The glass** is a vector path (a pint shape with a head), filled with UICore's `color` of the product (`#rrggbb`),
-  so it needs nothing beyond what the node summary already gives. The color bar can also show the SRM scale as a gradient
-  behind the band.
+- **Each dial** is a 270° gauge: the grey track is the scale, the colored arc is the style's range, the marker is the
+  beer. Green inside, amber within 10% of the range's width outside, red beyond; the number and the range are written
+  out, so color is never the only signal. The line under the title says which are out of range, in words.
+- **The glass** is a few filled shapes (a pint with a head) in UICore's `color` of the product (`#rrggbb`), so it needs
+  nothing beyond what the node summary gives.
+- **What the spike showed:**
+  - It reads well, and the glass next to it makes the color dial almost redundant for a first look.
+  - A fixed scale squeezes narrow ranges: the IBU and color arcs are slivers, and their markers sit on the track's
+    end. Proposal: the scale of each dial is the style's range with half its width on each side, not an absolute axis
+    (the scale's ends are labeled anyway).
+  - Five dials need about 200 px of height, so the *Style* tab is taller than the Vessels table (a dock the user can
+    resize, or the tab opening as a panel over the graph). Horizontal range bars would need about 150 px and are the
+    fallback if that is too much.
 - **Choosing the style:** a drop-down in the tab (a style category and name), kept with the quiver in the nodeview
-  `"note"`/`app.` keys, so no change to the `.quiver.json` format is needed; to be confirmed when I build it.
-
-```
- ┌ Style: 21A American IPA ───────────────────────────────┐
- │   ___      OG   1.056 ├────▇▇▇▇▇▇▇▇──●───┤  1.056-1.070 │
- │  |~~~|     FG   1.010 ├────▇▇▇▇▇▇──●─────┤  1.008-1.014 │
- │  |###|     ABV  6.0 % ├──▇▇▇▇▇▇▇▇▇──●────┤  5.5-7.5 %   │
- │  |###|     IBU  52    ├──▇▇▇▇▇▇▇▇▇▇▇──●──┤  40-70       │
- │   \_/      SRM  6.8   ├─▇▇▇▇▇▇▇▇──●───────┤  6-14        │
- └─────────────────────────────────────────────────────────┘
-```
+  `app.` keys, so no change to the `.quiver.json` format is needed; to be confirmed when I build it.
 
 **What it needs from outside the app** (the app does not hold brewing data or the comparison rule): the BJCP style
 data (names, and ranges of OG, FG, ABV, IBU, SRM) and a way to ask whether a value is in range. BeerJSON has the schema
 for a style (`StyleType`), but none of these packages has the BJCP data. Proposal: UICore's catalog (or BrewQuiver) provides
-`styles()` and a `StyleCheck` for a product's summary, and the app only draws it. Until then the spike can use a small
-hard-coded table, never committed. *The BJCP guidelines' license needs checking before the data is bundled.*
+`styles()` and a `StyleCheck` for a product's summary, and the app only draws it. *The BJCP guidelines' license needs
+checking before the data is bundled.* This is not part of milestone 1.
 
 ## Alternatives considered
 
@@ -102,12 +100,11 @@ freezes the window for 4 s.
 
 ## Decisions
 
-Answered in review: the layout as proposed (fixed splits first, docking later); compact density by default; lots as a
+Answered in review: dials for the style comparison (tried above); the layout as proposed (fixed splits first, docking later); compact density by default; lots as a
 collapsed group; `PrecompileTools` as a dependency with a workload in M1; and the issues in UICore and BrewQuiver.
 
 Still open:
 
-- **Bars or dials** for the style comparison: bars proposed above; say if you prefer a dial.
 - **Where the BJCP data lives** (UICore's catalog, BrewQuiver, or a new package), and its license.
 - **Access to BrewQuiverUICore.jl and BrewQuiver.jl** for this session: the issues below still have to be opened,
   and this session reaches only this repository.
