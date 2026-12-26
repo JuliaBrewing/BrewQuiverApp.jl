@@ -58,6 +58,7 @@ Base.@kwdef mutable struct AppState
     prefs::UnitPreferences = UnitPreferences()   # the units shown and typed, given to every session
     prefs_path::String = ""           # where they are saved; "" is UICore's units_path()
     last_dir::String = "."            # where the file dialog opens
+    native::Bool = false              # ask for files with the operating system's dialog, if it has one (set by `run`)
     prefs_open::Bool = false          # the preferences window
     help_open::Bool = false           # the keyboard shortcuts
     # the solver window: a target at a node, and what to change to meet it

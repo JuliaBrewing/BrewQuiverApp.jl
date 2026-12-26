@@ -88,31 +88,54 @@ function save_file!(st::AppState)::Bool
     return save_to!(st)
 end
 
+"""
+Whether the operating system has a file dialog to ask: `osascript` on macOS, PowerShell on Windows, and on
+Linux `zenity` or `kdialog` (without one of them the dialog of the window is used).
+"""
+function native_available()::Bool
+    Sys.isapple() && return Sys.which("osascript") !== nothing
+    Sys.iswindows() && return Sys.which("powershell") !== nothing
+    return Sys.which("zenity") !== nothing || Sys.which("kdialog") !== nothing
+end
+
+"""
+    ask_file!(state, action; title, start_dir, default_name = "")
+
+Asks which file to open (`:open`, `:import`) or save to (`:save`): with the dialog of the operating system if
+`state.native` and there is one (it waits for the answer, and cancelling does nothing), else with the one in
+the window, which finishes on a later frame.
+"""
+function ask_file!(st::AppState, action::Symbol; title::String, start_dir::String, default_name::String = "")::Nothing
+    if st.native && native_available()
+        dir = isdir(start_dir) ? abspath(start_dir) : ""
+        path = action === :save ?
+            native_save_file(; title, start_dir = dir, filter_ext = "json", default_name) :
+            native_open_file(; title, start_dir = dir, filter_ext = "json")
+        isempty(path) && return nothing
+        st.dialog.result_path = path
+        st.dialog_action = action
+        finish_dialog!(st)
+        return nothing
+    end
+    open_file_dialog!(st.dialog; mode = action === :save ? FILE_DIALOG_SAVE : FILE_DIALOG_OPEN, title,
+                      start_dir, default_name, filter_ext = "json")
+    st.dialog_action = action
+    return nothing
+end
+
 function save_as_dialog!(st::AppState)::Nothing
     st.session === nothing && return nothing
-    s = st.session
-    p = filepath(s)
-    open_file_dialog!(st.dialog; mode = FILE_DIALOG_SAVE, title = "Save the quiver",
-                      start_dir = p === nothing ? st.last_dir : dirname(abspath(p)),
-                      default_name = p === nothing ? string("quiver", QUIVER_EXT) : basename(p),
-                      filter_ext = "json")
-    st.dialog_action = :save
+    p = filepath(st.session)
+    ask_file!(st, :save; title = "Save the quiver",
+              start_dir = p === nothing ? st.last_dir : dirname(abspath(p)),
+              default_name = p === nothing ? string("quiver", QUIVER_EXT) : basename(p))
     return nothing
 end
 
-function open_dialog!(st::AppState)::Nothing
-    open_file_dialog!(st.dialog; mode = FILE_DIALOG_OPEN, title = "Open a quiver",
-                      start_dir = st.last_dir, filter_ext = "json")
-    st.dialog_action = :open
-    return nothing
-end
+open_dialog!(st::AppState)::Nothing = ask_file!(st, :open; title = "Open a quiver", start_dir = st.last_dir)
 
-function import_dialog!(st::AppState)::Nothing
-    open_file_dialog!(st.dialog; mode = FILE_DIALOG_OPEN, title = "Import a BeerJSON recipe",
-                      start_dir = st.last_dir, filter_ext = "json")
-    st.dialog_action = :import
-    return nothing
-end
+import_dialog!(st::AppState)::Nothing =
+    ask_file!(st, :import; title = "Import a BeerJSON recipe", start_dir = st.last_dir)
 
 "Imports the recipe `which` (an index) of the BeerJSON document at `path`, as a new, unsaved quiver."
 function import_recipe!(st::AppState, path::String, which::Int)::Bool
@@ -231,7 +254,7 @@ those of Strata (`--backend=cpu`, `--headless`, `--frames=20`, ...).
 """
 function run(path::Union{Nothing, AbstractString} = nothing; backend::Integer = Strata.BACKEND_GL,
              args::Vector{String} = String[])
-    state = AppState(; )
+    state = AppState(; native = true)
     load_prefs!(state)
     path === nothing || open_path!(state, String(path))
     config = AppConfig(; title = "BrewQuiverApp", width = 1280, height = 800,

@@ -597,6 +597,45 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test st.help_open && win.list.count > 100
     end
 
+    @testset "the dialog of the operating system" begin
+        mktempdir() do dir
+            # no dialog to ask: the one in the window
+            st = A.AppState(SINGLE); st.native = true
+            withenv("PATH" => dir) do
+                @test !A.native_available()
+                A.open_dialog!(st)
+                @test st.dialog.is_open && st.dialog_action === :open
+            end
+            Strata.close_file_dialog!(st.dialog)
+            if Sys.islinux()
+                # a zenity that answers with a path, one that is cancelled
+                answer = joinpath(dir, "answer.txt")
+                write(joinpath(dir, "zenity"), "#!/bin/sh\ncat '$answer'\n")
+                chmod(joinpath(dir, "zenity"), 0o755)
+                withenv("PATH" => string(dir, ":", ENV["PATH"])) do
+                    @test A.native_available()
+                    copy = joinpath(dir, "copy.quiver.json"); cp(SINGLE, copy)
+                    write(answer, copy * "\n")
+                    st = A.AppState(; native = true)
+                    A.open_dialog!(st)                              # the file is opened at once, no window
+                    @test !st.dialog.is_open && st.model.status.file == "copy.quiver.json"
+                    A.add_water!(st)
+                    out = joinpath(dir, "saved")
+                    write(answer, out * "\n")
+                    A.save_as_dialog!(st)
+                    @test isfile(out * ".quiver.json") && !A.unsaved(st)
+                    n = length(st.model.nodes)
+                    write(answer, "")                               # cancelled: nothing happens
+                    A.open_dialog!(st); A.save_as_dialog!(st); A.import_dialog!(st)
+                    @test length(st.model.nodes) == n && st.message == "" && !st.dialog.is_open
+                    write(answer, joinpath(DATA, "bitter.beerjson.json") * "\n")
+                    A.import_dialog!(st)
+                    @test st.model.status.file == "" && st.model.status.dirty
+                end
+            end
+        end
+    end
+
     @testset "the desktop entry runs headless with the CPU backend" begin
         rc = BrewQuiverApp.run(SINGLE; backend = Strata.BACKEND_CPU,
                                args = ["--headless", "--backend=cpu", "--frames=3"])
