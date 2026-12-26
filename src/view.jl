@@ -176,16 +176,15 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     begin_hstack!(ui; gap = 0.0f0, weight = 1.0f0)
     begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
     ui_canvas!(ui, GRAPH_ID; weight = 1.0f0)
-    st.tab = ui_tab_bar!(ui, widget_id("dock_tabs"), st.tab, ["Vessels", "History", "Timeline", "Style"]; height = 32.0f0)
+    st.tab = ui_tab_bar!(ui, widget_id("dock_tabs"), st.tab, ["Vessels", "History", "Timeline"]; height = 32.0f0)
     if st.tab == Int32(2)
         history_view!(ui, st.model.history)
     elseif st.tab == Int32(3)
         ui_canvas!(ui, TIMELINE_ID; height = 290.0f0)
-    elseif st.tab == Int32(4)
-        style_tab!(ui, st)
     else
         table_view!(ui, st)
     end
+    style_panel!(ui, st)        # always shown, under the tabs of the dock
     end_container!(ui)
     begin_panel!(ui, "Inspector"; width = 330.0f0)
     begin_scroll!(ui, widget_id("inspector_scroll"); weight = 1.0f0)

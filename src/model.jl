@@ -147,7 +147,7 @@ struct StyleBar
 end
 
 """
-The end beer against a BJCP style, for the Style tab: the product the dials are about (the selected one, else
+The end beer against a BJCP style, for the Style panel: the product the dials are about (the selected one, else
 the last), the style chosen for it (kept in the file, `app.style` of the product's view), and the five bars.
 """
 struct StyleInfo
@@ -399,7 +399,7 @@ function bar_label(name::String)::String
     return name
 end
 
-"What the Style tab shows: the product (the selected one, else the last), its style and the comparison."
+"What the Style panel shows: the product (the selected one, else the last), its style and the comparison."
 function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
     final = 0; picked = 0
     for (i, x) in enumerate(nodes)

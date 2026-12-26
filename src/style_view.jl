@@ -1,4 +1,4 @@
-# The Style tab: the end beer against a BJCP style, as five dials (OG, FG, ABV, IBU, color) next to a glass
+# The style panel (under the tabs of the dock, always shown): the end beer against a BJCP style, as five dials (OG, FG, ABV, IBU, color) next to a glass
 # filled with the beer's color. Each dial is a 270° gauge: the track is the scale (the style's range with half
 # its width on each side, wider if the beer is further out), the arc is the style's range, the marker is the beer.
 # Green inside the range, amber within a tenth of its width outside, red beyond; the number and the range are
@@ -127,9 +127,8 @@ function glass!(list::DrawList, x::Float32, y::Float32, height::Float32, beer::C
     return GLASS_WIDTH * scale
 end
 
-"The canvas of the Style tab: the glass and the five dials. Drawn from the model, under the widgets, like the graph."
+"The canvas of the Style panel: the glass and the five dials. Drawn from the model, under the widgets, like the graph."
 function style_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetID)::Nothing
-    st.tab == Int32(4) || return nothing
     r, _ = begin_canvas!(ui, list, id)
     sy = st.model.style
     if r.w > 0.0f0 && sy.has_style
@@ -150,9 +149,10 @@ function style_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetID):
     return nothing
 end
 
-"The widgets of the tab: the style and its verdict, the chooser, and the canvas of the dials."
-function style_tab!(ui::UIContext, st::AppState)::Nothing
+"The widgets of the panel: the style and its verdict, the chooser, and the canvas of the dials."
+function style_panel!(ui::UIContext, st::AppState)::Nothing
     sy = st.model.style
+    ui_label!(ui, "STYLE"; size_px = 11.0f0, color = with_alpha(ui.theme.text, 0x99), bold = true)
     if !sy.has_product
         ui_label!(ui, "The quiver has no product to compare with a style."; color = with_alpha(ui.theme.text, 0x99))
         return nothing

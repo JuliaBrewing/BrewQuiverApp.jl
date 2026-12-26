@@ -238,7 +238,7 @@ end
 """
     choose_style!(state, id) -> Bool
 
-Sets the BJCP style (its id, e.g. `"18B"`) the product of the Style tab is compared with, kept in the file under
+Sets the BJCP style (its id, e.g. `"18B"`) the product of the Style panel is compared with, kept in the file under
 the `app.` prefix of its view (a step of the history); an empty `id` clears it.
 """
 function choose_style!(st::AppState, id::String)::Bool

@@ -640,7 +640,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         st = A.AppState(SINGLE); win = Window(st)
         sy = st.model.style
         @test sy.has_product && sy.product == "bottles" && !sy.has_style
-        st.tab = Int32(4); frames!(win, 2)
+        frames!(win, 2)
         @test win.list.count > 50                              # "choose a style"
         # a style: kept in the file, one step of the history
         @test A.choose_style!(st, "18B")
@@ -652,12 +652,11 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test !sy.fits && sy.summary == "Outside the style: IBU low."
         @test undo_description(st.session) == "Set the app.style of :bottles" && st.model.status.dirty
         frames!(win, 2); @test win.list.count > 500             # the glass and five dials
-        # the verdict in the inspector, and the way to the dials
-        st.tab = Int32(1)
-        A.select_node!(st, findfirst(n -> n.label === :bottles, st.model.nodes)); frames!(win, 2)
-        r = widget_rect(win.ui, widget_id("see_style")); @test r.w > 0
-        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
-        @test st.tab == Int32(4)
+        # the panel is there whatever the tab of the dock
+        for t in 1:3
+            st.tab = Int32(t); frames!(win, 2)
+            @test widget_rect(win.ui, widget_id("style_choose")).w > 0
+        end
         # saved with the quiver, and back
         mktempdir() do dir
             path = joinpath(dir, "q.quiver.json")
@@ -692,7 +691,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test st.model.style.product == string(last(products))            # none selected: the last
         A.select_node!(st, findfirst(n -> n.label === first(products), st.model.nodes))
         @test st.model.style.product == string(first(products))           # a selected product
-        st.tab = Int32(4); frames!(win, 2)
+        frames!(win, 2)
         # the chooser: open, search, take the first with Enter
         r = widget_rect(win.ui, widget_id("style_choose")); @test r.w > 0
         click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
@@ -707,7 +706,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
         @test !st.style_open && occursin("Porter", st.model.style.style_name)
         # the quiver with no product
-        e = A.AppState(; prefs_path = "none.toml"); e.tab = Int32(4); frames!(Window(e), 2)
+        e = A.AppState(; prefs_path = "none.toml"); frames!(Window(e), 2)
         @test !e.model.style.has_product && !A.choose_style!(e, "18B")
     end
 

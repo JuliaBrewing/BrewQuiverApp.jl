@@ -69,8 +69,6 @@
             snapshot(st; width = 960, height = 600)
             st.tab = Int32(3)
             snapshot(st; width = 960, height = 600)
-            st.tab = Int32(4)
-            snapshot(st; width = 960, height = 600)
             choose_style!(st, "18B")
             snapshot(st; width = 960, height = 600)
             open_style_chooser!(st)

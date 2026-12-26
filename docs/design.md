@@ -50,7 +50,7 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 
 ![A glass of the beer and five dials: OG, FG, ABV and color inside the style, IBU below it](images/style-dials.png)
 
-- **Where:** a *Style* tab in the dock for the selected product (the last product when none is selected), and a small
+- **Where:** a *Style* panel under the tabs of the dock (always shown; first drawn as a fourth tab, moved on review) for the selected product (the last product when none is selected), and a small
   version (glass and a one-line verdict) at the top of the inspector when a product is selected.
 - **Each dial** is a 270° gauge: the grey track is the scale, the colored arc is the style's range, the marker is the
   beer. Green inside, amber within 10% of the range's width outside, red beyond; the number and the range are written
@@ -71,7 +71,7 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 - **Choosing the style:** a drop-down in the tab (a style category and name), kept with the quiver in the nodeview
   `app.` keys, so no change to the `.quiver.json` format is needed; to be confirmed when I build it.
 
-**As built** (the Style tab, fourth of the dock; [screenshot](images/style-tab.png)):
+**As built** (the Style panel, always shown under the tabs of the dock; [screenshot](images/style-tab.png)):
 
 - The data and the rule come from UICore (`BJCP_STYLES`, 110 styles of the BJCP 2021 guidelines, and `style_check`); the app
   only draws. The style chosen for a product is kept in its view under `app.style` (the id, e.g. `"18B"`), the
@@ -81,11 +81,10 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
   it ("Outside the style: IBU low."). A style with no fixed ranges (the specialty ones, 28 to 34) shows the numbers and
   says so. The chooser is a popover with a search over names, categories and ids.
 - The dials are as proposed, with the scale of the style's range plus half its width on each side, stretched to hold the
-  beer; smaller than the spike (the glass 132 px, a dial about 165 px wide) so the tab is about as tall as the Vessels
-  table and the graph keeps its room. The name and the range are under each dial, not inside it. The glass is the
+  beer; smaller than the spike (the glass 132 px, a dial about 165 px wide) so the panel takes about 190 px and
+  the graph keeps its room. The name and the range are under each dial, not inside it. The glass is the
   maintainer's drawing, flattened to polygons by `tools/flatten_glass.jl` into `src/glass_data.jl` (so the code that
   draws it needs no SVG parser) and filled by scanline with the product's color.
-- The inspector of a selected product repeats the style and the verdict, with a button to the dials.
 - Values are shown in sg, %, IBU and SRM (what the style data is in), not in the unit preferences.
 
 ## Alternatives considered
