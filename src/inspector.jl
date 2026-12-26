@@ -30,7 +30,7 @@ function typing(ui::UIContext, st::AppState)::Bool
      st.prefs_open || st.help_open) && return true
     f = ui.focus.focused_id
     f == WIDGET_ID_NONE && return false
-    st.picker_open && return true
+    (st.picker_open || st.style_open) && return true
     for i in eachindex(st.edit_bufs)
         f == edit_id(i) && return true
     end
@@ -101,6 +101,14 @@ function inspector_view!(ui::UIContext, st::AppState)::Nothing
         ui_label!(ui, string("⚠ ", w); color = ui.theme.danger)
     end
     edit_rows!(ui, st, d)
+    sy = st.model.style
+    if d.kind == DETAIL_NODE && sy.has_style && sy.product == d.title
+        # a product with a style: the verdict, and the dials one click away
+        ui_label!(ui, string("Style ", sy.style_id, " ", sy.style_name); bold = true)
+        ui_label!(ui, sy.summary; color = sy.fits ? DIAL_GREEN : with_alpha(ui.theme.text, 0xd0))
+        ui_button!(ui, widget_id("see_style"), "Show the dials"; height = 26.0f0,
+                   variant = VARIANT_SECONDARY) && (st.tab = Int32(4))
+    end
     if d.kind == DETAIL_NODE
         kv_section!(ui, "sec_results", "Results", d.results)
         kv_section!(ui, "sec_in", "Arrows in", d.incoming)

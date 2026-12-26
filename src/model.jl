@@ -17,6 +17,7 @@ const Target = BrewQuiverUICore.Target
 const Portion = BrewQuiverUICore.Portion
 const Contents = BrewQuiverUICore.Contents
 const AbstractParameter = BrewQuiverUICore.AbstractParameter
+const nodeview = BrewQuiverUICore.nodeview
 
 const KIND_LOT = Int8(1)
 const KIND_STAGE = Int8(2)
@@ -133,6 +134,36 @@ struct TimelineInfo
     makespan::Float32
 end
 
+"One vital statistic of the product against the style: the value and the style's range (`NaN` where there is none)."
+struct StyleBar
+    name::String              # "OG", "FG", "ABV", "IBU", "SRM"
+    label::String             # how the dial is titled
+    value::Float64
+    lo::Float64
+    hi::Float64
+    value_text::String
+    range_text::String
+    inside::Bool
+end
+
+"""
+The end beer against a BJCP style, for the Style tab: the product the dials are about (the selected one, else
+the last), the style chosen for it (kept in the file, `app.style` of the product's view), and the five bars.
+"""
+struct StyleInfo
+    has_product::Bool
+    product::String
+    has_style::Bool
+    style_id::String
+    style_name::String
+    category::String
+    bars::Vector{StyleBar}
+    fits::Bool
+    has_color::Bool
+    color::ColorRGBA
+    summary::String           # "Fits the style." or what is outside it
+end
+
 struct ViewModel
     nodes::Vector{NodeInfo}
     arrows::Vector{ArrowInfo}
@@ -141,12 +172,14 @@ struct ViewModel
     status::StatusInfo
     history::Vector{HistoryInfo}
     timeline::TimelineInfo
+    style::StyleInfo
 end
 
 const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[], EditField[], "")
 const NO_STATUS = StatusInfo(false, 0, 0, 0, 0, "", "", false, "")
 const NO_TIMELINE = TimelineInfo(TimelineRow[], 0.0f0)
-const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS, HistoryInfo[], NO_TIMELINE)
+const NO_STYLE = StyleInfo(false, "", false, "", "", "", StyleBar[], false, false, rgba(0, 0, 0), "")
+const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS, HistoryInfo[], NO_TIMELINE, NO_STYLE)
 
 const DASH = "–"
 
@@ -168,6 +201,18 @@ function two_decimals(x::Float64)::String
     return string(x < 0 ? "-" : "", n ÷ 100, ".", n % 100 < 10 ? "0" : "", n % 100)
 end
 
+"`x` with `n` decimals, by integer arithmetic (the values here are small)."
+function fixed(x::Float64, n::Int)::String
+    isfinite(x) || return "–"
+    n <= 0 && return string(round(Int, x))
+    scale = 1
+    for _ in 1:n
+        scale *= 10
+    end
+    k = round(Int, abs(x) * scale)
+    frac = string(k % scale)
+    return string(x < 0 ? "-" : "", k ÷ scale, ".", "0" ^ (n - length(frac)), frac)
+end
 quantity_text(x::Missing) = DASH
 quantity_text(x) = format(x)
 
@@ -324,6 +369,84 @@ function timeline_info(s::Session)::TimelineInfo
     return TimelineInfo(rows, minutes(vb.makespan))
 end
 
+const STYLE_KEY = "app.style"      # in the view of the product: the id of its BJCP style
+
+"The id of the style chosen for the node `label`, or \"\"."
+function style_of(s::Session, label::Symbol)::String
+    v = get(nodeview(quiver(s), label), STYLE_KEY, nothing)
+    return v isa AbstractString ? String(v) : ""
+end
+
+"The decimals a statistic is written with."
+bar_decimals(name::String)::Int = name == "OG" || name == "FG" ? 3 : (name == "ABV" || name == "SRM" ? 1 : 0)
+
+function bar_texts(m)::Tuple{String, String}
+    name = m.name
+    dec = bar_decimals(name)
+    suffix = name == "ABV" ? "%" : ""
+    value = isnan(m.value) ? DASH : string(fixed(m.value, dec), suffix)
+    range = isnan(m.min) ? "no fixed range" : string(fixed(m.min, dec), "–", fixed(m.max, dec), suffix)
+    return value, range
+end
+
+const BAR_LABELS = ("OG" => "Original gravity", "FG" => "Final gravity", "ABV" => "ABV", "IBU" => "Bitterness (IBU)",
+                    "SRM" => "Color (SRM)")
+
+function bar_label(name::String)::String
+    for (k, v) in BAR_LABELS
+        k == name && return v
+    end
+    return name
+end
+
+"What the Style tab shows: the product (the selected one, else the last), its style and the comparison."
+function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
+    final = 0; picked = 0
+    for (i, x) in enumerate(nodes)
+        x.kind == KIND_PRODUCT || continue
+        final = i
+        x.selected && (picked = i)
+    end
+    p = picked != 0 ? picked : final
+    p == 0 && return NO_STYLE
+    n = nodes[p]
+    id = style_of(s, n.label)
+    st = nothing
+    if !isempty(id)
+        try
+            st = find_style(id)
+        catch e
+            e isa ArgumentError || rethrow()   # a style the guidelines do not have: none chosen
+        end
+    end
+    if st === nothing
+        return StyleInfo(true, string(n.label), false, "", "", "", StyleBar[], false, n.has_color, n.color, "")
+    end
+    chk = style_check(s, n.label, st)
+    bars = StyleBar[]
+    for m in chk.measures
+        vt, rt = bar_texts(m)
+        push!(bars, StyleBar(m.name, bar_label(m.name), m.value, m.min, m.max, vt, rt, m.inside))
+    end
+    return StyleInfo(true, string(n.label), true, st.id, st.name, st.category, bars, chk.fits,
+                     n.has_color, n.color, style_summary(bars, chk.fits))
+end
+
+"A sentence: that the beer fits, or which of its numbers are outside the style and on which side."
+function style_summary(bars::Vector{StyleBar}, fits::Bool)::String
+    fits && return "Fits the style: all five inside."
+    out = String[]
+    ranged = 0
+    for b in bars
+        isnan(b.lo) || (ranged += 1)
+        (b.inside || isnan(b.lo) || isnan(b.value)) && continue
+        push!(out, string(b.name, b.value < b.lo ? " low" : " high"))
+    end
+    ranged == 0 && return "This style has no fixed ranges (they depend on its base style)."
+    isempty(out) && return "Some numbers are not known: the quiver does not brew."
+    return string("Outside the style: ", join(out, ", "), ".")
+end
+
 """
     build_model(session) -> ViewModel
 
@@ -351,5 +474,6 @@ function build_model(s::Session)::ViewModel
                         canredo(s) ? redo_description(s) : "", isdirty(s),
                         path === nothing ? "" : basename(path))
     hist = HistoryInfo[HistoryInfo(h.description, h.done, h.saved) for h in history(s)]
-    return ViewModel(nodes, arrows, vessels, detail_info(s), status, hist, timeline_info(s))
+    return ViewModel(nodes, arrows, vessels, detail_info(s), status, hist, timeline_info(s),
+                     style_info(s, nodes))
 end
