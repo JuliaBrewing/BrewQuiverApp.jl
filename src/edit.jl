@@ -232,3 +232,41 @@ function open_picker!(st::AppState, change::Bool)::Nothing
     st.picker_hits = ingredient_hits(st, "")
     return nothing
 end
+
+# ---- the style of the product -----------------------------------------------------------------------
+
+"""
+    choose_style!(state, id) -> Bool
+
+Sets the BJCP style (its id, e.g. `"18B"`) the product of the Style panel is compared with, kept in the file under
+the `app.` prefix of its view (a step of the history); an empty `id` clears it.
+"""
+function choose_style!(st::AppState, id::String)::Bool
+    s = st.session
+    sy = st.model.style
+    (s === nothing || !sy.has_product) && return false
+    return attempt!(st) do
+        isempty(id) || find_style(id)                  # refuses what is not a style
+        apply!(s, SetView(Symbol(sy.product), STYLE_KEY, isempty(id) ? nothing : id))
+    end
+end
+
+"The styles that match `text`, at most `limit`: for the chooser."
+function style_search!(st::AppState, text::String; limit::Int = 14)::Nothing
+    empty!(st.style_hits); empty!(st.style_hit_ids)
+    for x in search_styles(text)
+        length(st.style_hits) >= limit && break
+        push!(st.style_hits, string(x.id, "  ", x.name))
+        push!(st.style_hit_ids, x.id)
+    end
+    return nothing
+end
+
+function open_style_chooser!(st::AppState)::Nothing
+    st.model.style.has_product || return nothing
+    st.style_buf = TextBuffer("")
+    st.style_query = ""
+    style_search!(st, "")
+    st.style_open = true
+    return nothing
+end

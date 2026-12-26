@@ -169,6 +169,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     # the base layer would be above every widget.
     graph_view!(list, ui, st, GRAPH_ID)
     timeline_view!(list, ui, st, TIMELINE_ID)
+    style_view!(list, ui, st, STYLE_ID)
     begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
     menu_view!(ui, st)
     toolbar_view!(ui, st)
@@ -183,6 +184,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     else
         table_view!(ui, st)
     end
+    style_panel!(ui, st)        # always shown, under the tabs of the dock
     end_container!(ui)
     begin_panel!(ui, "Inspector"; width = 330.0f0)
     begin_scroll!(ui, widget_id("inspector_scroll"); weight = 1.0f0)
@@ -193,6 +195,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     status_view!(ui, st.model.status, st.message)
     end_container!(ui)
     picker_view!(ui, st)
+    style_chooser_view!(ui, st)
     files_view!(ui, st)
     solve_view!(ui, st)
     preferences_view!(ui, st)

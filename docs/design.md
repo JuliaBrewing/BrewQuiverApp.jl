@@ -1,6 +1,6 @@
 # The main window: a proposal
 
-**Status: reviewed; layout approved, with one addition (the style comparison below).** Nothing of this is built. The screenshots come from a throwaway spike (a
+**Status: reviewed; layout approved, with one addition (the style comparison below), built after milestone 3.** The screenshots come from a throwaway spike (a
 real session of BrewQuiverUICore, drawn with Strata on the CPU) that is not in the repository.
 
 ![The single batch of BrewQuiver, with :pale edited to 4.8 kg and :kettle selected](images/main-window-single-batch.png)
@@ -50,7 +50,7 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 
 ![A glass of the beer and five dials: OG, FG, ABV and color inside the style, IBU below it](images/style-dials.png)
 
-- **Where:** a *Style* tab in the dock for the selected product (the last product when none is selected), and a small
+- **Where:** a *Style* panel under the tabs of the dock (always shown; first drawn as a fourth tab, moved on review) for the selected product (the last product when none is selected), and a small
   version (glass and a one-line verdict) at the top of the inspector when a product is selected.
 - **Each dial** is a 270° gauge: the grey track is the scale, the colored arc is the style's range, the marker is the
   beer. Green inside, amber within 10% of the range's width outside, red beyond; the number and the range are written
@@ -71,11 +71,22 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 - **Choosing the style:** a drop-down in the tab (a style category and name), kept with the quiver in the nodeview
   `app.` keys, so no change to the `.quiver.json` format is needed; to be confirmed when I build it.
 
-**What it needs from outside the app** (the app does not hold brewing data or the comparison rule): the BJCP style
-data (names, and ranges of OG, FG, ABV, IBU, SRM) and a way to ask whether a value is in range. BeerJSON has the schema
-for a style (`StyleType`), but none of these packages has the BJCP data. Proposal: UICore's catalog (or BrewQuiver) provides
-`styles()` and a `StyleCheck` for a product's summary, and the app only draws it. *The BJCP guidelines' license needs
-checking before the data is bundled.* This is not part of milestone 1.
+**As built** (the Style panel, always shown under the tabs of the dock; [screenshot](images/style-panel.png)):
+
+- The data and the rule come from UICore (`BJCP_STYLES`, 110 styles of the BJCP 2021 guidelines, and `style_check`); the app
+  only draws. The style chosen for a product is kept in its view under `app.style` (the id, e.g. `"18B"`), the
+  convention UICore documents for a frontend's own keys, so the `.quiver.json` format does not change; it is a step of
+  the history and is saved with the file.
+- The product is the selected one, else the last. The tab says which style, "for bottles", and in words what is outside
+  it ("Outside the style: IBU low."). A style with no fixed ranges (the specialty ones, 28 to 34) shows the numbers and
+  says so. The chooser is a popover with a search over names, categories and ids.
+- The dials are as proposed, with the scale of the style's range plus half its width on each side, stretched to hold the
+  beer; smaller than the spike (the glass 132 px, a dial about 165 px wide) so the panel takes about 190 px and
+  the graph keeps its room. The name and the range are under each dial, not inside it. The glass is the
+  maintainer's drawing, flattened to polygons by `tools/flatten_glass.jl` into `src/glass_data.jl` (so the code that
+  draws it needs no SVG parser) and filled by scanline with the product's color.
+- OG and FG are shown in the gravity unit of the preferences (sg, °P or Brix) and the color in theirs (SRM, EBC or °L), the
+  style ranges converted with the same equivalence as the rest of the app; ABV is in % and IBU as they are.
 
 ## Alternatives considered
 

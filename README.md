@@ -79,9 +79,14 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
   of an arrow; one undoable step, and the report says what was reached.
 - **Timeline** (the third tab): when each vessel is busy, a bar per node on a time axis; clashes in red; clicking a bar
   selects the node.
+- **Style** (a panel under the tabs of the dock, always shown): the end beer against one of the 110 BJCP styles, as five dials (OG, FG, ABV, IBU, color)
+  beside a glass in the beer's color; a search chooses the style, kept in the file (`app.style` in the product's view,
+  no change to the format). The product is the selected one, else the last.
 - **Help** (F1): the keyboard shortcuts.
 
 ![Solving for a gravity](docs/images/solve.png)
+
+![The style dials](docs/images/style-panel.png)
 
 ## Repository layout
 
@@ -102,6 +107,7 @@ src/
   picker.jl             the ingredient picker
   history_view.jl       the History tab
   timeline_view.jl      the Timeline tab
+  style_view.jl         the Style panel: the dials, the chooser; glass_data.jl: the glass (generated)
   files_view.jl         the windows of the files: unsaved changes, which recipe, the file dialog
   solve.jl, preferences.jl, help_view.jl   the windows of the solver, the units and models, the shortcuts
   view.jl               render!: the frame
@@ -109,6 +115,7 @@ src/
   desktop.jl            the file system (open, save, import, the units file) and run: the native window (not on the
                         web path)
   precompile.jl         the workload compiled with the package
+tools/                  flatten_glass.jl: the glass drawing to polygons
 test/                   headless tests; fixtures in test/data
 docs/                   design.md and its images
 wasm/                   (milestone 4) its own environment: WasmTarget, Strata pinned exactly, build.jl, adapters,

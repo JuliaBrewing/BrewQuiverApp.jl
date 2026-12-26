@@ -17,6 +17,7 @@ const Target = BrewQuiverUICore.Target
 const Portion = BrewQuiverUICore.Portion
 const Contents = BrewQuiverUICore.Contents
 const AbstractParameter = BrewQuiverUICore.AbstractParameter
+const nodeview = BrewQuiverUICore.nodeview
 
 const KIND_LOT = Int8(1)
 const KIND_STAGE = Int8(2)
@@ -133,6 +134,38 @@ struct TimelineInfo
     makespan::Float32
 end
 
+"One vital statistic of the product against the style: the value and the style's range (`NaN` where there is none)."
+struct StyleBar
+    name::String              # "OG", "FG", "ABV", "IBU", "SRM"
+    label::String             # how the dial is titled
+    value::Float64
+    lo::Float64
+    hi::Float64
+    value_text::String
+    range_text::String
+    inside::Bool
+    decimals::Int             # of the numbers written on the dial
+    floor::Float64            # the scale does not go below (1.0 for a gravity in sg)
+end
+
+"""
+The end beer against a BJCP style, for the Style panel: the product the dials are about (the selected one, else
+the last), the style chosen for it (kept in the file, `app.style` of the product's view), and the five bars.
+"""
+struct StyleInfo
+    has_product::Bool
+    product::String
+    has_style::Bool
+    style_id::String
+    style_name::String
+    category::String
+    bars::Vector{StyleBar}
+    fits::Bool
+    has_color::Bool
+    color::ColorRGBA
+    summary::String           # "Fits the style." or what is outside it
+end
+
 struct ViewModel
     nodes::Vector{NodeInfo}
     arrows::Vector{ArrowInfo}
@@ -141,12 +174,14 @@ struct ViewModel
     status::StatusInfo
     history::Vector{HistoryInfo}
     timeline::TimelineInfo
+    style::StyleInfo
 end
 
 const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[], EditField[], "")
 const NO_STATUS = StatusInfo(false, 0, 0, 0, 0, "", "", false, "")
 const NO_TIMELINE = TimelineInfo(TimelineRow[], 0.0f0)
-const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS, HistoryInfo[], NO_TIMELINE)
+const NO_STYLE = StyleInfo(false, "", false, "", "", "", StyleBar[], false, false, rgba(0, 0, 0), "")
+const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS, HistoryInfo[], NO_TIMELINE, NO_STYLE)
 
 const DASH = "–"
 
@@ -168,6 +203,18 @@ function two_decimals(x::Float64)::String
     return string(x < 0 ? "-" : "", n ÷ 100, ".", n % 100 < 10 ? "0" : "", n % 100)
 end
 
+"`x` with `n` decimals, by integer arithmetic (the values here are small)."
+function fixed(x::Float64, n::Int)::String
+    isfinite(x) || return "–"
+    n <= 0 && return string(round(Int, x))
+    scale = 1
+    for _ in 1:n
+        scale *= 10
+    end
+    k = round(Int, abs(x) * scale)
+    frac = string(k % scale)
+    return string(x < 0 ? "-" : "", k ÷ scale, ".", "0" ^ (n - length(frac)), frac)
+end
 quantity_text(x::Missing) = DASH
 quantity_text(x) = format(x)
 
@@ -324,6 +371,99 @@ function timeline_info(s::Session)::TimelineInfo
     return TimelineInfo(rows, minutes(vb.makespan))
 end
 
+const STYLE_KEY = "app.style"      # in the view of the product: the id of its BJCP style
+
+"The id of the style chosen for the node `label`, or \"\"."
+function style_of(s::Session, label::Symbol)::String
+    v = get(nodeview(quiver(s), label), STYLE_KEY, nothing)
+    return v isa AbstractString ? String(v) : ""
+end
+
+"""
+The measure `m` of a style check in the unit the preferences of the session give its role (gravities in sg, °P or
+Brix; color in SRM, EBC or °L; ABV and IBU as they are): the numbers (value, lo, hi), their unit symbol, the decimals
+and the floor of the scale. Conversion is monotonic, so what is inside stays inside.
+"""
+function bar_numbers(s::Session, m)::Tuple{Float64, Float64, Float64, String, Int, Float64}
+    role = m.name == "OG" || m.name == "FG" ? :gravity : (m.name == "SRM" ? :color : :none)
+    if role === :none
+        return m.value, m.min, m.max, m.unit, m.name == "ABV" ? 1 : 0, 0.0
+    end
+    u = BrewQuiverUICore.units(s)[role]
+    from = role === :gravity ? UNIT_CHOICES.gravity[1] : UNIT_CHOICES.color[1]      # sg, SRM
+    eq = BrewQuiverUICore.models_in_use(s).gravity
+    conv(x) = isnan(x) ? NaN : Float64(U.ustrip(u, U.dimension(u) == U.dimension(from) ? U.uconvert(u, x * from) :
+                                                     U.uconvert(u, x * from, eq)))
+    sym = BrewQuiverUICore.unit_symbol(u)
+    isg = sym == "sg"
+    dec = role === :gravity ? (isg ? 3 : 1) : 1
+    return conv(m.value), conv(m.min), conv(m.max), sym, dec, isg ? 1.0 : 0.0
+end
+
+function bar_texts(name::String, value::Float64, lo::Float64, hi::Float64, unit::String, dec::Int)::Tuple{String, String}
+    suffix = name == "ABV" ? "%" : (name == "OG" || name == "FG") && unit != "sg" ? string(" ", unit) : ""
+    vt = isnan(value) ? DASH : string(fixed(value, dec), suffix)
+    rt = isnan(lo) ? "no fixed range" : string(fixed(lo, dec), "–", fixed(hi, dec), suffix)
+    return vt, rt
+end
+
+function bar_label(name::String, unit::String)::String
+    name == "OG" && return "Original gravity"
+    name == "FG" && return "Final gravity"
+    name == "IBU" && return "Bitterness (IBU)"
+    name == "SRM" && return string("Color (", unit, ")")
+    return name
+end
+
+"What the Style panel shows: the product (the selected one, else the last), its style and the comparison."
+function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
+    final = 0; picked = 0
+    for (i, x) in enumerate(nodes)
+        x.kind == KIND_PRODUCT || continue
+        final = i
+        x.selected && (picked = i)
+    end
+    p = picked != 0 ? picked : final
+    p == 0 && return NO_STYLE
+    n = nodes[p]
+    id = style_of(s, n.label)
+    st = nothing
+    if !isempty(id)
+        try
+            st = find_style(id)
+        catch e
+            e isa ArgumentError || rethrow()   # a style the guidelines do not have: none chosen
+        end
+    end
+    if st === nothing
+        return StyleInfo(true, string(n.label), false, "", "", "", StyleBar[], false, n.has_color, n.color, "")
+    end
+    chk = style_check(s, n.label, st)
+    bars = StyleBar[]
+    for m in chk.measures
+        v, lo, hi, unit, dec, floor_ = bar_numbers(s, m)
+        vt, rt = bar_texts(m.name, v, lo, hi, unit, dec)
+        push!(bars, StyleBar(m.name, bar_label(m.name, unit), v, lo, hi, vt, rt, m.inside, dec, floor_))
+    end
+    return StyleInfo(true, string(n.label), true, st.id, st.name, st.category, bars, chk.fits,
+                     n.has_color, n.color, style_summary(bars, chk.fits))
+end
+
+"A sentence: that the beer fits, or which of its numbers are outside the style and on which side."
+function style_summary(bars::Vector{StyleBar}, fits::Bool)::String
+    fits && return "Fits the style: all five inside."
+    out = String[]
+    ranged = 0
+    for b in bars
+        isnan(b.lo) || (ranged += 1)
+        (b.inside || isnan(b.lo) || isnan(b.value)) && continue
+        push!(out, string(b.name, b.value < b.lo ? " low" : " high"))
+    end
+    ranged == 0 && return "This style has no fixed ranges (they depend on its base style)."
+    isempty(out) && return "Some numbers are not known: the quiver does not brew."
+    return string("Outside the style: ", join(out, ", "), ".")
+end
+
 """
     build_model(session) -> ViewModel
 
@@ -351,5 +491,6 @@ function build_model(s::Session)::ViewModel
                         canredo(s) ? redo_description(s) : "", isdirty(s),
                         path === nothing ? "" : basename(path))
     hist = HistoryInfo[HistoryInfo(h.description, h.done, h.saved) for h in history(s)]
-    return ViewModel(nodes, arrows, vessels, detail_info(s), status, hist, timeline_info(s))
+    return ViewModel(nodes, arrows, vessels, detail_info(s), status, hist, timeline_info(s),
+                     style_info(s, nodes))
 end

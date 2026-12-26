@@ -636,6 +636,118 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         end
     end
 
+    @testset "the style of the product: the dials" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        sy = st.model.style
+        @test sy.has_product && sy.product == "bottles" && !sy.has_style
+        frames!(win, 2)
+        @test win.list.count > 50                              # "choose a style"
+        # a style: kept in the file, one step of the history
+        @test A.choose_style!(st, "18B")
+        sy = st.model.style
+        @test sy.has_style && sy.style_name == "American Pale Ale" && length(sy.bars) == 5
+        @test [b.name for b in sy.bars] == ["OG", "FG", "ABV", "IBU", "SRM"]
+        @test sy.bars[1].value_text == "1.055" && sy.bars[1].range_text == "1.045–1.060" && sy.bars[1].inside
+        @test sy.bars[3].range_text == "4.5–6.2%" && sy.bars[4].value_text == "21" && !sy.bars[4].inside
+        @test !sy.fits && sy.summary == "Outside the style: IBU low."
+        @test undo_description(st.session) == "Set the app.style of :bottles" && st.model.status.dirty
+        frames!(win, 2); @test win.list.count > 500             # the glass and five dials
+        # the panel is there whatever the tab of the dock
+        for t in 1:3
+            st.tab = Int32(t); frames!(win, 2)
+            @test widget_rect(win.ui, widget_id("style_choose")).w > 0
+        end
+        # saved with the quiver, and back
+        mktempdir() do dir
+            path = joinpath(dir, "q.quiver.json")
+            @test A.save_to!(st, path)
+            st2 = A.AppState(path)
+            @test st2.model.style.has_style && st2.model.style.style_id == "18B"
+        end
+        # a refusal, the other styles, clearing, undoing
+        @test !A.choose_style!(st, "ZZZ") && !isempty(st.message) && st.model.style.style_id == "18B"
+        @test A.choose_style!(st, "21A") && st.model.style.style_name == "American IPA"
+        @test A.choose_style!(st, "") && !st.model.style.has_style
+        # (UICore merges consecutive choices on one product into one step, but not across the save)
+        A.undo_edit!(st)
+        @test st.model.style.style_id == "18B"
+        # a style with no ranges of its own
+        @test A.choose_style!(st, "28A")
+        @test st.model.style.has_style && occursin("no fixed ranges", st.model.style.summary) &&
+              all(b -> isnan(b.lo), st.model.style.bars)
+        frames!(win, 2); @test win.list.count > 100
+        # a style that fits
+        pale = A.AppState(SINGLE)
+        A.choose_style!(pale, "18B")
+        # a style that the guidelines do not know (the file was edited): none
+        apply!(pale.session, SetView(:bottles, "app.style", "99Z")); A.refresh!(pale)
+        @test !pale.model.style.has_style
+    end
+
+    @testset "the style numbers follow the unit preferences" begin
+        st = A.AppState(SINGLE); A.choose_style!(st, "18B")
+        og = st.model.style.bars[1]; srm = st.model.style.bars[5]
+        @test og.value_text == "1.055" && srm.label == "Color (SRM)" && srm.value_text == "7.5"
+        A.set_prefs!(st, UnitPreferences(gravity = UNIT_CHOICES.gravity[2], color = UNIT_CHOICES.color[2]))
+        sy = st.model.style; og = sy.bars[1]; srm = sy.bars[5]
+        @test endswith(og.value_text, " °P") && endswith(og.range_text, " °P") && og.inside
+        @test isapprox(og.value, 13.6; atol = 0.2) && isapprox(og.lo, 11.2; atol = 0.2) && og.floor == 0.0
+        @test srm.label == "Color (EBC)" && isapprox(srm.value, 7.5 * 1.97; atol = 0.3) && srm.inside
+        @test sy.bars[3].value_text == "5.7%" && sy.bars[4].value_text == "21"      # ABV and IBU: as they are
+        @test sy.summary == "Outside the style: IBU low."
+        frames!(Window(st), 2)
+        A.set_prefs!(st, UnitPreferences(color = UNIT_CHOICES.color[3]))
+        @test st.model.style.bars[5].label == "Color (°L)" && st.model.style.bars[1].value_text == "1.055"
+    end
+
+    @testset "the style chooser; the product of the tab" begin
+        st = A.AppState(PARTI); win = Window(st)
+        products = [n.label for n in st.model.nodes if n.kind == A.KIND_PRODUCT]
+        @test length(products) >= 2
+        @test st.model.style.product == string(last(products))            # none selected: the last
+        A.select_node!(st, findfirst(n -> n.label === first(products), st.model.nodes))
+        @test st.model.style.product == string(first(products))           # a selected product
+        frames!(win, 2)
+        # the chooser: open, search, take the first with Enter
+        r = widget_rect(win.ui, widget_id("style_choose")); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        @test st.style_open && length(st.style_hits) == 14
+        st.style_buf = TextBuffer("kolsch"); frames!(win, 2)
+        @test st.style_hits == ["5B  Kölsch"] && st.style_hit_ids == ["5B"]
+        win.ui.input.last_key = KEY_RETURN; frames!(win, 2)
+        @test !st.style_open && st.model.style.style_id == "5B"
+        # a click on a hit
+        A.open_style_chooser!(st); st.style_buf = TextBuffer("porter"); frames!(win, 3)
+        r = widget_rect(win.ui, widget_id("style_hit_1")); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        @test !st.style_open && occursin("Porter", st.model.style.style_name)
+        # the quiver with no product
+        e = A.AppState(; prefs_path = "none.toml"); frames!(Window(e), 2)
+        @test !e.model.style.has_product && !A.choose_style!(e, "18B")
+    end
+
+    @testset "the dials" begin
+        b(name, v, lo, hi) = A.StyleBar(name, name, v, lo, hi, "", "", lo <= v <= hi, 1, name == "FG" ? 1.0 : 0.0)
+        # the scale holds the range with half its width on each side, and the value, even far out
+        lo, hi = A.dial_scale(b("IBU", 40.0, 30.0, 50.0)); @test (lo, hi) == (20.0, 60.0)
+        lo, hi = A.dial_scale(b("IBU", 5.0, 30.0, 50.0)); @test lo <= 5.0 && hi == 60.0
+        lo, hi = A.dial_scale(b("IBU", 90.0, 30.0, 50.0)); @test hi >= 90.0
+        lo, hi = A.dial_scale(b("FG", 1.012, 1.010, 1.015)); @test lo >= 1.0
+        lo, hi = A.dial_scale(b("ABV", 1.0, 0.2, 0.4)); @test lo >= 0.0
+        # green inside, amber within a tenth of the width, red beyond
+        @test A.dial_color(b("IBU", 40.0, 30.0, 50.0)) == A.DIAL_GREEN
+        @test A.dial_color(b("IBU", 51.5, 30.0, 50.0)) == A.DIAL_AMBER
+        @test A.dial_color(b("IBU", 28.5, 30.0, 50.0)) == A.DIAL_AMBER
+        @test A.dial_color(b("IBU", 60.0, 30.0, 50.0)) == A.DIAL_RED
+        @test A.fixed(21.0, 0) == "21" && A.fixed(5.66, 1) == "5.7" && A.fixed(1.0554, 3) == "1.055" &&
+              A.fixed(NaN, 1) == "–" && A.fixed(-0.5, 1) == "-0.5"
+        # the glass: its polygons are there, and fill
+        @test length(A.GLASS_BODY) > 20 && iseven(length(A.GLASS_BODY)) && A.GLASS_HEIGHT > 30
+        list = DrawList(4096)
+        w = A.glass!(list, 10.0f0, 10.0f0, 120.0f0, A.rgba(200, 120, 20))
+        @test w > 80 && list.count > 100
+    end
+
     @testset "the desktop entry runs headless with the CPU backend" begin
         rc = BrewQuiverApp.run(SINGLE; backend = Strata.BACKEND_CPU,
                                args = ["--headless", "--backend=cpu", "--frames=3"])

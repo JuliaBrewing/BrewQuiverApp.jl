@@ -61,6 +61,12 @@ Base.@kwdef mutable struct AppState
     native::Bool = false              # ask for files with the operating system's dialog, if it has one (set by `run`)
     prefs_open::Bool = false          # the preferences window
     help_open::Bool = false           # the keyboard shortcuts
+    # the style chooser
+    style_open::Bool = false
+    style_buf::TextBuffer = TextBuffer("")
+    style_query::String = ""
+    style_hits::Vector{String} = String[]      # what the user reads: "21A  American IPA"
+    style_hit_ids::Vector{String} = String[]   # the ids, in the same order
     # the solver window: a target at a node, and what to change to meet it
     solve_open::Bool = false
     solve_node::Int32 = Int32(1)      # the node of the target (index in `model.nodes`)

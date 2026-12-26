@@ -30,7 +30,7 @@ function typing(ui::UIContext, st::AppState)::Bool
      st.prefs_open || st.help_open) && return true
     f = ui.focus.focused_id
     f == WIDGET_ID_NONE && return false
-    st.picker_open && return true
+    (st.picker_open || st.style_open) && return true
     for i in eachindex(st.edit_bufs)
         f == edit_id(i) && return true
     end

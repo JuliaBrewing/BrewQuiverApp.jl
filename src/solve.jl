@@ -117,17 +117,6 @@ function run_solve!(st::AppState)::Bool
     return rows.converged
 end
 
-"`x` with `n` decimals, by integer arithmetic (the values here are small)."
-function fixed(x::Float64, n::Int)::String
-    isfinite(x) || return "–"
-    scale = 1
-    for _ in 1:n
-        scale *= 10
-    end
-    k = round(Int, abs(x) * scale)
-    frac = string(k % scale)
-    return string(x < 0 ? "-" : "", k ÷ scale, ".", "0" ^ (n - length(frac)), frac)
-end
 fixed_value(x::U.Quantity, n::Int)::String = string(fixed(Float64(U.ustrip(x)), n), " ", U.unit(x))
 fixed_value(x::Real, n::Int)::String = fixed(Float64(x), n)
 
