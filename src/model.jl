@@ -144,6 +144,8 @@ struct StyleBar
     value_text::String
     range_text::String
     inside::Bool
+    decimals::Int             # of the numbers written on the dial
+    floor::Float64            # the scale does not go below (1.0 for a gravity in sg)
 end
 
 """
@@ -377,25 +379,39 @@ function style_of(s::Session, label::Symbol)::String
     return v isa AbstractString ? String(v) : ""
 end
 
-"The decimals a statistic is written with."
-bar_decimals(name::String)::Int = name == "OG" || name == "FG" ? 3 : (name == "ABV" || name == "SRM" ? 1 : 0)
-
-function bar_texts(m)::Tuple{String, String}
-    name = m.name
-    dec = bar_decimals(name)
-    suffix = name == "ABV" ? "%" : ""
-    value = isnan(m.value) ? DASH : string(fixed(m.value, dec), suffix)
-    range = isnan(m.min) ? "no fixed range" : string(fixed(m.min, dec), "–", fixed(m.max, dec), suffix)
-    return value, range
+"""
+The measure `m` of a style check in the unit the preferences of the session give its role (gravities in sg, °P or
+Brix; color in SRM, EBC or °L; ABV and IBU as they are): the numbers (value, lo, hi), their unit symbol, the decimals
+and the floor of the scale. Conversion is monotonic, so what is inside stays inside.
+"""
+function bar_numbers(s::Session, m)::Tuple{Float64, Float64, Float64, String, Int, Float64}
+    role = m.name == "OG" || m.name == "FG" ? :gravity : (m.name == "SRM" ? :color : :none)
+    if role === :none
+        return m.value, m.min, m.max, m.unit, m.name == "ABV" ? 1 : 0, 0.0
+    end
+    u = BrewQuiverUICore.units(s)[role]
+    from = role === :gravity ? UNIT_CHOICES.gravity[1] : UNIT_CHOICES.color[1]      # sg, SRM
+    eq = BrewQuiverUICore.models_in_use(s).gravity
+    conv(x) = isnan(x) ? NaN : Float64(U.ustrip(u, U.dimension(u) == U.dimension(from) ? U.uconvert(u, x * from) :
+                                                     U.uconvert(u, x * from, eq)))
+    sym = BrewQuiverUICore.unit_symbol(u)
+    isg = sym == "sg"
+    dec = role === :gravity ? (isg ? 3 : 1) : 1
+    return conv(m.value), conv(m.min), conv(m.max), sym, dec, isg ? 1.0 : 0.0
 end
 
-const BAR_LABELS = ("OG" => "Original gravity", "FG" => "Final gravity", "ABV" => "ABV", "IBU" => "Bitterness (IBU)",
-                    "SRM" => "Color (SRM)")
+function bar_texts(name::String, value::Float64, lo::Float64, hi::Float64, unit::String, dec::Int)::Tuple{String, String}
+    suffix = name == "ABV" ? "%" : (name == "OG" || name == "FG") && unit != "sg" ? string(" ", unit) : ""
+    vt = isnan(value) ? DASH : string(fixed(value, dec), suffix)
+    rt = isnan(lo) ? "no fixed range" : string(fixed(lo, dec), "–", fixed(hi, dec), suffix)
+    return vt, rt
+end
 
-function bar_label(name::String)::String
-    for (k, v) in BAR_LABELS
-        k == name && return v
-    end
+function bar_label(name::String, unit::String)::String
+    name == "OG" && return "Original gravity"
+    name == "FG" && return "Final gravity"
+    name == "IBU" && return "Bitterness (IBU)"
+    name == "SRM" && return string("Color (", unit, ")")
     return name
 end
 
@@ -425,8 +441,9 @@ function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
     chk = style_check(s, n.label, st)
     bars = StyleBar[]
     for m in chk.measures
-        vt, rt = bar_texts(m)
-        push!(bars, StyleBar(m.name, bar_label(m.name), m.value, m.min, m.max, vt, rt, m.inside))
+        v, lo, hi, unit, dec, floor_ = bar_numbers(s, m)
+        vt, rt = bar_texts(m.name, v, lo, hi, unit, dec)
+        push!(bars, StyleBar(m.name, bar_label(m.name, unit), v, lo, hi, vt, rt, m.inside, dec, floor_))
     end
     return StyleInfo(true, string(n.label), true, st.id, st.name, st.category, bars, chk.fits,
                      n.has_color, n.color, style_summary(bars, chk.fits))

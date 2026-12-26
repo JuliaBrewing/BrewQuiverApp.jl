@@ -71,7 +71,7 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 - **Choosing the style:** a drop-down in the tab (a style category and name), kept with the quiver in the nodeview
   `app.` keys, so no change to the `.quiver.json` format is needed; to be confirmed when I build it.
 
-**As built** (the Style panel, always shown under the tabs of the dock; [screenshot](images/style-tab.png)):
+**As built** (the Style panel, always shown under the tabs of the dock; [screenshot](images/style-panel.png)):
 
 - The data and the rule come from UICore (`BJCP_STYLES`, 110 styles of the BJCP 2021 guidelines, and `style_check`); the app
   only draws. The style chosen for a product is kept in its view under `app.style` (the id, e.g. `"18B"`), the
@@ -85,7 +85,8 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
   the graph keeps its room. The name and the range are under each dial, not inside it. The glass is the
   maintainer's drawing, flattened to polygons by `tools/flatten_glass.jl` into `src/glass_data.jl` (so the code that
   draws it needs no SVG parser) and filled by scanline with the product's color.
-- Values are shown in sg, %, IBU and SRM (what the style data is in), not in the unit preferences.
+- OG and FG are shown in the gravity unit of the preferences (sg, °P or Brix) and the color in theirs (SRM, EBC or °L), the
+  style ranges converted with the same equivalence as the rest of the app; ABV is in % and IBU as they are.
 
 ## Alternatives considered
 

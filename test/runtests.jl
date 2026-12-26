@@ -684,6 +684,22 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test !pale.model.style.has_style
     end
 
+    @testset "the style numbers follow the unit preferences" begin
+        st = A.AppState(SINGLE); A.choose_style!(st, "18B")
+        og = st.model.style.bars[1]; srm = st.model.style.bars[5]
+        @test og.value_text == "1.055" && srm.label == "Color (SRM)" && srm.value_text == "7.5"
+        A.set_prefs!(st, UnitPreferences(gravity = UNIT_CHOICES.gravity[2], color = UNIT_CHOICES.color[2]))
+        sy = st.model.style; og = sy.bars[1]; srm = sy.bars[5]
+        @test endswith(og.value_text, " °P") && endswith(og.range_text, " °P") && og.inside
+        @test isapprox(og.value, 13.6; atol = 0.2) && isapprox(og.lo, 11.2; atol = 0.2) && og.floor == 0.0
+        @test srm.label == "Color (EBC)" && isapprox(srm.value, 7.5 * 1.97; atol = 0.3) && srm.inside
+        @test sy.bars[3].value_text == "5.7%" && sy.bars[4].value_text == "21"      # ABV and IBU: as they are
+        @test sy.summary == "Outside the style: IBU low."
+        frames!(Window(st), 2)
+        A.set_prefs!(st, UnitPreferences(color = UNIT_CHOICES.color[3]))
+        @test st.model.style.bars[5].label == "Color (°L)" && st.model.style.bars[1].value_text == "1.055"
+    end
+
     @testset "the style chooser; the product of the tab" begin
         st = A.AppState(PARTI); win = Window(st)
         products = [n.label for n in st.model.nodes if n.kind == A.KIND_PRODUCT]
@@ -711,7 +727,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
     end
 
     @testset "the dials" begin
-        b(name, v, lo, hi) = A.StyleBar(name, name, v, lo, hi, "", "", lo <= v <= hi)
+        b(name, v, lo, hi) = A.StyleBar(name, name, v, lo, hi, "", "", lo <= v <= hi, 1, name == "FG" ? 1.0 : 0.0)
         # the scale holds the range with half its width on each side, and the value, even far out
         lo, hi = A.dial_scale(b("IBU", 40.0, 30.0, 50.0)); @test (lo, hi) == (20.0, 60.0)
         lo, hi = A.dial_scale(b("IBU", 5.0, 30.0, 50.0)); @test lo <= 5.0 && hi == 60.0

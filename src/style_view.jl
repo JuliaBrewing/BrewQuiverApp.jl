@@ -21,8 +21,7 @@ function dial_scale(b::StyleBar)::Tuple{Float64, Float64}
     if !isnan(b.value)
         lo = min(lo, b.value - 0.15 * w); hi = max(hi, b.value + 0.15 * w)
     end
-    floor_ = b.name == "OG" || b.name == "FG" ? 1.0 : 0.0
-    return max(lo, floor_), hi
+    return max(lo, b.floor), hi
 end
 
 "Green inside, amber within a tenth of the range's width outside, red beyond."
@@ -77,7 +76,7 @@ function dial!(list::DrawList, ui::UIContext, b::StyleBar, x::Float32, y::Float3
             draw!(list, Line(p0.x, p0.y, p1.x, p1.y), Stroke(th.text, 3.0f0))
             draw!(list, Circle(p1.x, p1.y, 4.5f0), Fill(th.text))
         end
-        dec = bar_decimals(b.name)
+        dec = b.decimals
         sx = cx - r - 4.0f0; ex = cx + r + 4.0f0; ty = cy + r * 0.42f0
         draw_sdf_text!(list, ui.atlas, sx, ty, fixed(lo, dec), 10.5f0 * k, with_alpha(th.text, 0x70))
         s = fixed(hi, dec)

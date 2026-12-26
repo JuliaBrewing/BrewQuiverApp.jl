@@ -86,7 +86,7 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
 
 ![Solving for a gravity](docs/images/solve.png)
 
-![The style dials](docs/images/style-tab.png)
+![The style dials](docs/images/style-panel.png)
 
 ## Repository layout
 
