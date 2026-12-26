@@ -7,9 +7,16 @@
 # types; they read these.
 
 # types of the layers below, reached through UICore (they are not dependencies of the app)
+const U = BrewQuiverUICore.Unitful
 const Remaining = BrewQuiverUICore.Remaining
 const At = BrewQuiverUICore.At
 const AbstractIngredient = BrewQuiverUICore.AbstractIngredient
+const Amount = BrewQuiverUICore.Amount
+const Setting = BrewQuiverUICore.Setting
+const Target = BrewQuiverUICore.Target
+const Portion = BrewQuiverUICore.Portion
+const Contents = BrewQuiverUICore.Contents
+const AbstractParameter = BrewQuiverUICore.AbstractParameter
 
 const KIND_LOT = Int8(1)
 const KIND_STAGE = Int8(2)
@@ -107,6 +114,25 @@ struct HistoryInfo
     saved::Bool               # the step the file was saved at
 end
 
+"A node's time in a vessel, in minutes from the start of the brew."
+struct TimelineBar
+    label::String
+    from::Float32
+    to::Float32
+    overlap::Bool             # the vessel is booked for something else at the same time
+end
+
+struct TimelineRow
+    vessel::String
+    bars::Vector{TimelineBar}
+end
+
+"When each vessel is busy: a row per vessel, and the length of the brew in minutes."
+struct TimelineInfo
+    rows::Vector{TimelineRow}
+    makespan::Float32
+end
+
 struct ViewModel
     nodes::Vector{NodeInfo}
     arrows::Vector{ArrowInfo}
@@ -114,11 +140,13 @@ struct ViewModel
     detail::DetailInfo
     status::StatusInfo
     history::Vector{HistoryInfo}
+    timeline::TimelineInfo
 end
 
 const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[], EditField[], "")
 const NO_STATUS = StatusInfo(false, 0, 0, 0, 0, "", "", false, "")
-const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS, HistoryInfo[])
+const NO_TIMELINE = TimelineInfo(TimelineRow[], 0.0f0)
+const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS, HistoryInfo[], NO_TIMELINE)
 
 const DASH = "–"
 
@@ -171,12 +199,12 @@ end
 
 "What the graph writes on an arrow: its kind and its time or amount; nothing for a plain transfer."
 function arrow_label(a::ArrowSummary)::String
-    p = a.parameters
     extra = ""
-    if haskey(p, :time) && p.time !== nothing
-        extra = format(p.time)
-    elseif haskey(p, :amount) && p.amount !== nothing
-        extra = format(p.amount)
+    for p in a.parameters
+        if p.name === :time || p.name === :amount
+            extra = p.text
+            p.name === :time && break
+        end
     end
     a.kind == "Transfer" && return extra
     return isempty(extra) ? a.kind : string(a.kind, " ", extra)
@@ -278,6 +306,24 @@ function detail_info(s::Session)::DetailInfo
     return NO_DETAIL
 end
 
+"Minutes of a UICore time."
+minutes(x)::Float32 = Float32(U.ustrip(U.uconvert(U.u"minute", x)))
+
+function timeline_info(s::Session)::TimelineInfo
+    vb = vessel_bookings(s)
+    vb === nothing && return NO_TIMELINE
+    clash = Set{Symbol}()
+    for o in vb.overlaps
+        push!(clash, o[2]); push!(clash, o[3])
+    end
+    rows = TimelineRow[]
+    for (v, bars) in vb.vessels
+        push!(rows, TimelineRow(string(v), TimelineBar[TimelineBar(string(b.label), minutes(b.from), minutes(b.to),
+                                                                  b.label in clash) for b in bars]))
+    end
+    return TimelineInfo(rows, minutes(vb.makespan))
+end
+
 """
     build_model(session) -> ViewModel
 
@@ -299,12 +345,11 @@ function build_model(s::Session)::ViewModel
     end
     isempty(lots) || push!(vessels, VesselInfo("", lots))
     path = filepath(s)
-    # the pH warnings of the nodes are not in `warnings(s)`: count what the nodes show
     nwarn = length(warnings(s))
     status = StatusInfo(isbrewed(s), length(nodes), length(arrows), nwarn,
                         length(changed(s)), canundo(s) ? undo_description(s) : "",
                         canredo(s) ? redo_description(s) : "", isdirty(s),
                         path === nothing ? "" : basename(path))
     hist = HistoryInfo[HistoryInfo(h.description, h.done, h.saved) for h in history(s)]
-    return ViewModel(nodes, arrows, vessels, detail_info(s), status, hist)
+    return ViewModel(nodes, arrows, vessels, detail_info(s), status, hist, timeline_info(s))
 end

@@ -4,6 +4,7 @@ using BrewQuiverApp
 using BrewQuiverUICore
 
 const A = BrewQuiverApp
+const ustrip = BrewQuiverUICore.Unitful.ustrip
 const DATA = joinpath(@__DIR__, "data")
 const SINGLE = joinpath(DATA, "single_batch.quiver.json")
 const PARTI = joinpath(DATA, "fullers_partigyle.quiver.json")
@@ -354,6 +355,285 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test length(history(s)) == steps + 1 && positions(s)[:kettle] != [9.0, 5.0]
         A.undo_edit!(st)
         @test positions(s)[:kettle] == [9.0, 5.0]
+    end
+
+    @testset "files: new from a template, save, save as, open" begin
+        mktempdir() do dir
+            st = A.AppState(; prefs_path = joinpath(dir, "units.toml"))
+            win = Window(st)
+            @test st.session === nothing && !A.unsaved(st)
+            for (name, _) in TEMPLATES
+                @test A.new_from_template!(st, name) && !isempty(st.model.nodes) && st.model.status.brewed
+            end
+            @test !A.new_from_template!(st, "no such template") && !isempty(st.message)
+            A.new_from_template!(st, "single batch")
+            @test st.message == "" && !A.unsaved(st)         # nothing edited yet
+            frames!(win)
+            # Save with no file asks for one: the dialog opens, then a path saves
+            A.add_water!(st)
+            @test A.unsaved(st)
+            @test A.save_file!(st) == false && st.dialog.is_open && st.dialog_action === :save
+            frames!(win, 2)
+            @test win.list.count > 100
+            path = joinpath(dir, "mine")
+            st.dialog.result_path = path; st.dialog.is_open = false
+            A.finish_dialog!(st)
+            @test isfile(path * ".quiver.json") && !A.unsaved(st)
+            @test endswith(st.model.status.file, "mine.quiver.json") && !st.model.status.dirty
+            n = length(st.model.nodes)
+            # edit, save in place, reopen
+            A.add_stage!(st)
+            @test A.unsaved(st) && st.model.status.dirty
+            @test A.save_file!(st) && !A.unsaved(st)
+            st2 = A.AppState(; prefs_path = st.prefs_path)
+            @test A.open_path!(st2, path * ".quiver.json") && length(st2.model.nodes) == n + 1
+            # a file that is not there, or not a quiver: a message, and the quiver stays
+            @test !A.open_path!(st2, joinpath(dir, "nothing.quiver.json")) && !isempty(st2.message)
+            write(joinpath(dir, "bad.quiver.json"), "this is not json")
+            st2.message = ""
+            @test !A.open_path!(st2, joinpath(dir, "bad.quiver.json")) && !isempty(st2.message)
+            @test length(st2.model.nodes) == n + 1
+            # saving where it cannot
+            @test !A.save_to!(st2, joinpath(dir, "no", "such", "dir", "x"))
+            # the dialog scans the directory it opens in
+            A.open_dialog!(st2); frames!(Window(st2))
+            @test st2.dialog.is_open && st2.dialog.entry_count > 0
+            @test st2.dialog.filtered_count > 0                 # (the filter shows the .json files)
+        end
+    end
+
+    @testset "unsaved changes: ask before leaving" begin
+        mktempdir() do dir
+            st = A.AppState(SINGLE); win = Window(st)
+            @test !A.unsaved(st)
+            A.request!(st, :new, "parti-gyle")                # nothing to lose: it just happens
+            @test st.confirm_action === :none && st.model.status.file == ""
+            st = A.AppState(SINGLE); win = Window(st)
+            A.commit_field!(st, :amount, "1")                 # (nothing selected: refused) ...
+            A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+            @test A.commit_field!(st, :amount, "5 kg") && A.unsaved(st)
+            n0 = length(st.model.nodes)
+            # Cancel: nothing happens
+            A.request!(st, :new, "parti-gyle")
+            @test st.confirm_action === :new
+            frames!(win, 2)
+            @test win.list.count > 100
+            A.answer!(st, :cancel)
+            @test st.confirm_action === :none && length(st.model.nodes) == n0 && A.unsaved(st)
+            # Discard: goes on
+            A.request!(st, :new, "parti-gyle"); A.answer!(st, :discard)
+            @test length(st.model.nodes) != n0 && !A.unsaved(st)
+            # Save: saves (to the file it has), then goes on
+            st = A.AppState(SINGLE); win = Window(st)
+            copy = joinpath(dir, "copy.quiver.json"); cp(SINGLE, copy)
+            A.open_path!(st, copy)
+            A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+            A.commit_field!(st, :amount, "5 kg")
+            A.request!(st, :new, "single batch"); A.answer!(st, :save)
+            @test st.model.status.file == "" && A.open_path!(st, copy)
+            @test startswith(st.model.nodes[findfirst(n -> n.label === :pale, st.model.nodes)].contents, "5.00 kg")
+            # Save with no file yet: the dialog asks for one, and nothing else happens
+            A.new_from_template!(st, "single batch"); A.add_water!(st)
+            A.request!(st, :open); A.answer!(st, :save)
+            @test st.dialog.is_open && st.dialog_action === :save
+            # buttons: Cancel, Discard and Save are all there to click
+            Strata.close_file_dialog!(st.dialog)
+            A.request!(st, :quit); frames!(win, 2)
+            for id in ("cf_cancel", "cf_discard", "cf_save")
+                @test widget_rect(win.ui, widget_id(id)).w > 0
+            end
+            r = widget_rect(win.ui, widget_id("cf_discard"))
+            click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+            @test st.quit && win.ui.input.quit
+            # closing the window asks too
+            st = A.AppState(SINGLE); win = Window(st)
+            A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+            A.commit_field!(st, :amount, "5 kg")
+            win.ui.input.close_requested = true; frames!(win)
+            @test st.confirm_action === :quit && !win.ui.input.close_requested && !st.quit
+        end
+    end
+
+    @testset "importing a BeerJSON recipe" begin
+        bj = joinpath(DATA, "bitter.beerjson.json")
+        st = A.AppState(SINGLE); win = Window(st)
+        @test A.import_beerjson!(st, bj)                      # one recipe: imported at once
+        @test st.model.status.file == "" && st.model.status.dirty && !isempty(st.model.nodes)
+        @test !A.import_beerjson!(st, joinpath(DATA, "single_batch.quiver.json")) && !isempty(st.message)
+        # several recipes: the user chooses
+        st = A.AppState(SINGLE); win = Window(st)
+        st.import_path = bj; st.import_names = ["first", "second"]
+        frames!(win, 2)
+        r = widget_rect(win.ui, widget_id("import_1"))
+        @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+        @test isempty(st.import_names) && st.model.status.file == "" && st.model.status.dirty
+    end
+
+    @testset "the shortcuts of the files" begin
+        mktempdir() do dir
+            st = A.AppState(SINGLE); win = Window(st)
+            win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = KEY_O; frames!(win, 2)
+            @test st.dialog.is_open && st.dialog_action === :open
+            Strata.close_file_dialog!(st.dialog); frames!(win)
+            A.add_water!(st)
+            win.ui.input.key_mod = MOD_CTRL | MOD_SHIFT; win.ui.input.last_key = KEY_S; frames!(win)
+            @test st.dialog.is_open && st.dialog_action === :save
+            Strata.close_file_dialog!(st.dialog); frames!(win)
+            @test !st.dialog.is_open
+            win.ui.input.key_mod = UInt16(0)
+        end
+    end
+
+    @testset "solving for a target" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        opts = A.solve_options(st)
+        @test any(o -> startswith(o.text, "all the fermentables"), opts) && any(o -> o.text == "the amount of pale", opts)
+        @test any(o -> occursin("time of", o.text), opts)
+        # the window opens on the selected node
+        A.select_node!(st, findfirst(n -> n.label === :chilled, st.model.nodes))
+        A.open_solve!(st); frames!(win, 2)
+        @test st.solve_open && st.model.nodes[st.solve_node].label === :chilled
+        @test win.list.count > 100
+        # original gravity 1.060 by the grain bill
+        st.solve_measure = Int32(1); st.solve_unit = Int32(1)
+        st.solve_vary = Int32(findfirst(o -> startswith(o.text, "all the fermentables"), opts))
+        st.solve_goal = TextBuffer("1.060")
+        @test A.run_solve!(st)
+        @test any(l -> startswith(l, "Solved in"), st.solve_report)
+        sm = node_summary(st.session, :chilled)
+        @test abs(ustrip(sm.original_gravity) - 1.060) < 1e-4
+        @test undo_description(st.session) == "Solve for the original_gravity of :chilled"
+        A.undo_edit!(st)
+        @test abs(ustrip(node_summary(st.session, :chilled).original_gravity) - 1.060) > 1e-3
+        # in plato, and a refusal for a goal that is not a number or not one the solver can reach
+        st.solve_unit = Int32(2); st.solve_goal = TextBuffer("12.5")
+        @test A.run_solve!(st)
+        st.solve_goal = TextBuffer("abc")
+        @test !A.run_solve!(st) && occursin("not a number", st.message)
+        st.solve_goal = TextBuffer("")
+        @test !A.run_solve!(st) && !isempty(st.solve_report)
+        # the buttons
+        st.solve_goal = TextBuffer("1.050"); st.solve_unit = Int32(1); st.message = ""
+        frames!(win, 2)
+        r = widget_rect(win.ui, widget_id("sv_run")); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+        @test any(l -> startswith(l, "Solved"), st.solve_report)
+        r = widget_rect(win.ui, widget_id("sv_close"))
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+        @test !st.solve_open
+    end
+
+    @testset "preferences: the units and the models" begin
+        mktempdir() do dir
+            path = joinpath(dir, "brewquiver", "units.toml")
+            st = A.AppState(SINGLE); st.prefs_path = path
+            A.set_units!(st.session, st.prefs); win = Window(st)
+            pale() = st.model.nodes[findfirst(n -> n.label === :pale, st.model.nodes)].contents
+            @test startswith(pale(), "4.50 kg")
+            win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = Int32(','); frames!(win, 2)
+            @test st.prefs_open && win.list.count > 100
+            win.ui.input.key_mod = UInt16(0)
+            # a unit: the quiver shows in it, and the choice is saved for the next time
+            A.choose_unit!(st, :fermentable, findfirst(u -> u == BrewQuiverUICore.Unitful.u"lb", UNIT_CHOICES.fermentable))
+            @test startswith(pale(), "9.92 lb") && isfile(path)
+            st2 = A.AppState(SINGLE); st2.prefs_path = path
+            A.load_prefs!(st2)
+            @test startswith(st2.model.nodes[findfirst(n -> n.label === :pale, st2.model.nodes)].contents, "9.92 lb")
+            # a new quiver is in them too, and typing in them
+            A.new_from_template!(st, "single batch")
+            @test startswith(pale(), "9.92 lb")
+            A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+            @test A.commit_field!(st, :amount, "10")
+            @test startswith(pale(), "10 lb")
+            # a file that cannot be read: the defaults, and a message
+            write(path, "fermentable = \"furlong\"")
+            st3 = A.AppState(SINGLE); st3.prefs_path = path; A.load_prefs!(st3)
+            @test !isempty(st3.message) && st3.prefs == UnitPreferences()
+            # the models: a step of the history
+            st = A.AppState(SINGLE); st.prefs_path = joinpath(dir, "other.toml"); win = Window(st)
+            ibu() = node_summary(st.session, :wort).ibu
+            ibu0 = ibu()
+            @test A.current_model_index(st.session, :bitterness) == 1
+            @test A.choose_model!(st, :bitterness, 2)
+            @test A.current_model_index(st.session, :bitterness) == 2 && ibu() != ibu0
+            @test occursin("model", lowercase(undo_description(st.session)))
+            A.undo_edit!(st)
+            @test A.current_model_index(st.session, :bitterness) == 1 && ibu() == ibu0
+            @test A.choose_model!(st, :bitterness, 1)            # already so: nothing happens
+            @test !canundo(st.session) || undo_description(st.session) != "Use the default models"
+            # the window with a quiver and without
+            st.prefs_open = true; frames!(win, 2); @test win.list.count > 100
+            e = A.AppState(; prefs_path = joinpath(dir, "e.toml")); e.prefs_open = true
+            frames!(Window(e), 2)
+        end
+    end
+
+    @testset "the timeline tab" begin
+        st = A.AppState(PARTI); win = Window(st)
+        tl = st.model.timeline
+        @test length(tl.rows) > 3 && tl.makespan > 60 * 24
+        @test all(r -> !isempty(r.bars) && all(b -> b.to >= b.from, r.bars), tl.rows)
+        @test A.duration_text(0.0f0) == "0" && A.duration_text(90.0f0) == "1 h 30 min" &&
+              A.duration_text(60.0f0 * 24 * 3) == "3 d" && A.duration_text(45.0f0) == "45 min"
+        @test A.axis_step(100.0f0) == 15.0f0 && A.axis_step(60.0f0 * 24 * 14) == 2880.0f0
+        st.tab = Int32(3); frames!(win, 3)
+        @test win.list.count > 100
+        # a click on a bar selects its node
+        r = widget_rect(win.ui, A.TIMELINE_ID)
+        @test r.w > 0
+        row = findfirst(rw -> any(b -> b.label == "fermentor1", rw.bars), tl.rows)
+        bar = tl.rows[row].bars[findfirst(b -> b.label == "fermentor1", tl.rows[row].bars)]
+        scale = (r.w - A.TL_LABEL_W - 16.0f0) / tl.makespan
+        x = r.x + A.TL_LABEL_W + (bar.from + bar.to) / 2 * scale
+        y = r.y + A.TL_AXIS_H + (row - 1) * A.TL_ROW_H + 10
+        click!(win, x, y); frames!(win)
+        @test selected_labels(st) == [:fermentor1]
+        # a quiver that does not brew has no timeline, and the tab says so
+        e = A.AppState(; prefs_path = "none.toml"); e.tab = Int32(3); frames!(Window(e), 2)
+        @test isempty(e.model.timeline.rows)
+        # the shortcuts window
+        win.ui.input.last_key = A.KEY_F1; frames!(win, 2)
+        @test st.help_open && win.list.count > 100
+    end
+
+    @testset "the dialog of the operating system" begin
+        mktempdir() do dir
+            # no dialog to ask: the one in the window
+            st = A.AppState(SINGLE); st.native = true
+            withenv("PATH" => dir) do
+                @test !A.native_available()
+                A.open_dialog!(st)
+                @test st.dialog.is_open && st.dialog_action === :open
+            end
+            Strata.close_file_dialog!(st.dialog)
+            if Sys.islinux()
+                # a zenity that answers with a path, one that is cancelled
+                answer = joinpath(dir, "answer.txt")
+                write(joinpath(dir, "zenity"), "#!/bin/sh\ncat '$answer'\n")
+                chmod(joinpath(dir, "zenity"), 0o755)
+                withenv("PATH" => string(dir, ":", ENV["PATH"])) do
+                    @test A.native_available()
+                    copy = joinpath(dir, "copy.quiver.json"); cp(SINGLE, copy)
+                    write(answer, copy * "\n")
+                    st = A.AppState(; native = true)
+                    A.open_dialog!(st)                              # the file is opened at once, no window
+                    @test !st.dialog.is_open && st.model.status.file == "copy.quiver.json"
+                    A.add_water!(st)
+                    out = joinpath(dir, "saved")
+                    write(answer, out * "\n")
+                    A.save_as_dialog!(st)
+                    @test isfile(out * ".quiver.json") && !A.unsaved(st)
+                    n = length(st.model.nodes)
+                    write(answer, "")                               # cancelled: nothing happens
+                    A.open_dialog!(st); A.save_as_dialog!(st); A.import_dialog!(st)
+                    @test length(st.model.nodes) == n && st.message == "" && !st.dialog.is_open
+                    write(answer, joinpath(DATA, "bitter.beerjson.json") * "\n")
+                    A.import_dialog!(st)
+                    @test st.model.status.file == "" && st.model.status.dirty
+                end
+            end
+        end
     end
 
     @testset "the desktop entry runs headless with the CPU backend" begin
