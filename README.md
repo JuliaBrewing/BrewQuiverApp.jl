@@ -77,6 +77,10 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
 - **Solve for a target** (Edit menu): reach an original gravity, volume, bitterness, color, ... at a node by changing all
   the fermentables together (every lot UICore calls a fermentable, the priming sugar too, for now), one lot, or a field
   of an arrow; one undoable step, and the report says what was reached.
+- **Carbonation** is in `volsCO2` (UnitfulBrewing 0.2.0 split the dissolved gases: plain `vols` is now a volume of
+  dissolved gas of any kind, and the engine refuses a carbonation level in it). The unit strings do not change: the app
+  shows `vols`, reads `2.4 vols`, `2.4 vol` or `2.4 volsCO2` as the same level, and the solver's goal `vols` (or `g/l`)
+  is that unit; BeerJSON files and quivers keep writing `"vols"`, which means volumes of CO₂.
 - **Timeline** (the third tab): when each vessel is busy, a bar per node on a time axis; clashes in red; clicking a bar
   selects the node.
 - **Style** (a panel under the tabs of the dock, always shown): the end beer against one of the 110 BJCP styles, as five dials (OG, FG, ABV, IBU, color)
