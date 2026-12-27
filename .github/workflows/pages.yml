@@ -1,0 +1,47 @@
+name: Pages
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    name: Build the web version
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.12'
+      - uses: julia-actions/cache@v2
+      - name: Instantiate the web environment
+        run: julia --startup-file=no --project=wasm -e 'using Pkg; Pkg.instantiate()'
+      - name: Compile to WebAssembly (takes about 20 minutes)
+        run: julia --startup-file=no --project=wasm wasm/build.jl
+      - name: Assemble the site
+        run: bash wasm/make_site.sh
+      - name: Smoke test in Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node wasm/test/smoke_chrome.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: wasm/build/web
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

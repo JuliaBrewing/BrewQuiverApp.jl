@@ -70,14 +70,21 @@ const fui = Object.assign(
     doc: document,
   }),
 );
+// the strings of the module are WasmGC arrays: the embedder converts them with the js-string builtins and a small helper
+// module (the one of WasmTarget's runtime, as in the probes of BrewQuiverUICore)
+const jsOpts = { builtins: ['js-string'], importedStringConstants: '' };
+const helperBytes = Uint8Array.from(atob("AGFzbQEAAAABOQledwFeeAFebwFgA2MAf38BZG9gA29jAH8Bf2ADZAF/fwFkb2ADZAB/fwFkb2ADb2QAfwBgAAFkAgJHAg53YXNtOmpzLXN0cmluZxFmcm9tQ2hhckNvZGVBcnJheQADDndhc206anMtc3RyaW5nEWludG9DaGFyQ29kZUFycmF5AAQDBQQFBgcIB2AEFHN0cmluZ0Zyb21Bc2NpaUJ5dGVzAAIXc3RyaW5nRnJvbUNoYXJDb2RlQXJyYXkAAxVzdHJpbmdUb0NoYXJDb2RlQXJyYXkABBNlbXB0eUV4dGVyblJlZkFycmF5AAUKagRGAgF/AWQAIAIhA0EAIAL7BgAhBAJAA0AgA0F/aiEDIANBAEgNASAEIAMgACADIAFq+w0B+w4ADAALAAsgBEEAIAT7DxAACw0AIAAgASABIAJqEAALCwAgACABIAIQARoLBwBBAPsHAgs="), (c) => c.charCodeAt(0));
+const helper = new WebAssembly.Instance(new WebAssembly.Module(helperBytes, jsOpts), {});
 const { instance } = await WebAssembly.instantiate(wasmBuf, {
   dart: {
     stackTraceGetCurrent: () => null,
+    stackTraceToString: (t) => String(t),
     print: () => {},
-    stringFromAsciiBytes: () => null,
+    stringFromAsciiBytes: (a, s, l) => helper.exports.stringFromAsciiBytes(a, s, l),
+    stringFromCharCodeArray: (a, s, l) => helper.exports.stringFromCharCodeArray(a, s, l),
   },
   fui,
-});
+}, jsOpts);
 const raw = instance.exports;
 ex = new Proxy(raw, { get: (t, k) => typeof k === 'string' && k.startsWith('web_') && !(k in t) ? t[P.prefix + k.slice(4)] : t[k] });
 ex.web_reserve(Math.max(atlasBuf.byteLength, W * H * 4 + 4 + 24 * 16));
@@ -98,6 +105,12 @@ window.__setDensity = (code) => {
   return n;
 };
 window.__readDensity = () => (typeof ex.web_density === 'function' ? (ex.web_density(st) | 0) : -1);
+if (P.sample) {
+  try {
+    const r = await fetch(P.sample);
+    if (r.ok) ex.web_open(st, await r.text());
+  } catch (_) {}
+}
 const tInit = performance.now();
 if (!qs.has('hud')) hud.textContent = '';
 cv.width = W; cv.height = H;
@@ -309,6 +322,34 @@ function presentGl() {
     fallbackCpu('draw');
   }
 }
+// ---- files: the module asks (bq_file_request), the host takes the text of a file or gives one ----------------
+// 1 open (a file input; the text goes to bq_open), 2 save and 3 import (not in the web version yet: the status bar of
+// the application says so, and the request is dropped).
+let picking = false;
+function openText(text) {
+  const ok = ex.web_open(st, text);
+  kick(true);
+  return ok;
+}
+function pickFile() {
+  if (picking) return;
+  picking = true;
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = async () => {
+    picking = false;
+    const f = input.files && input.files[0];
+    if (f) openText(await f.text());
+  };
+  input.oncancel = () => { picking = false; };
+  input.click();
+}
+function handleFileRequest() {
+  if (typeof ex.web_file_request !== 'function') return;
+  const r = ex.web_file_request(st) | 0;
+  if (r === 1) pickFile();
+}
 function frame(now) {
   if (painting) return;
   painting = true;
@@ -328,6 +369,7 @@ function frame(now) {
     animTime += dt;
   }
   ex.web_frame(st, dt);
+  handleFileRequest();
   if (typeof placeIme === 'function' && ime) {
     const on = typeof ex.web_caret_on === 'function' ? (ex.web_caret_on(st) | 0) === 1 : false;
     placeIme(ime, cv, size, {
