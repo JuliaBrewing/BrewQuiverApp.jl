@@ -117,7 +117,9 @@ function run_solve!(st::AppState)::Bool
     return rows.converged
 end
 
-fixed_value(x::U.Quantity, n::Int)::String = string(fixed(Float64(U.ustrip(x)), n), " ", U.unit(x))
+# the unit as UICore writes it ("vols" for volumes of CO₂, "g/L"), not as Unitful prints it
+fixed_value(x::U.Quantity, n::Int)::String =
+    string(fixed(Float64(U.ustrip(x)), n), " ", BrewQuiverUICore.unit_symbol(U.unit(x)))
 fixed_value(x::Real, n::Int)::String = fixed(Float64(x), n)
 
 function open_solve!(st::AppState)::Nothing
