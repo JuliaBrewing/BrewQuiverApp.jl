@@ -1,0 +1,26 @@
+
+[deps]
+BeerJSON = "83d47a54-5cce-4e4c-8759-0d683d4236f2"
+BrewQuiver = "118187b7-b799-44b0-b9bb-0e3bc43a37c1"
+BrewQuiverApp = "bd560404-5c60-47d0-90ef-24f9285d435c"
+BrewQuiverUICore = "a84b7d05-62f3-4b2e-bdcd-30013df68243"
+BrewingFormulas = "a9505d62-7541-4c16-ab4a-19ef00b85701"
+Strata = "7a3e8b12-4c91-4d5a-9b21-1f8e4a6d3c01"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+UnitfulBrewing = "0971afc3-6d60-4b49-b3a1-be0ef054b0bb"
+WasmTarget = "9f3a1415-1112-405b-ae89-c61daf9872bd"
+
+# Its own environment, as BrewQuiver's and UICore's wasm/: nothing here is a dependency of the app.
+[sources]
+BeerJSON = {rev = "v0.0.2", url = "https://github.com/JuliaBrewing/BeerJSON.jl"}
+BrewQuiver = {rev = "v0.0.17", url = "https://github.com/JuliaBrewing/BrewQuiver.jl"}
+BrewQuiverApp = {path = ".."}
+BrewQuiverUICore = {rev = "v0.0.6", url = "https://github.com/JuliaBrewing/BrewQuiverUICore.jl"}
+BrewingFormulas = {rev = "v0.2.0", url = "https://github.com/JuliaBrewing/BrewingFormulas.jl"}
+UnitfulBrewing = {rev = "v0.2.0", url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl"}
+WasmTarget = {rev = "main", url = "https://github.com/GroupTherapyOrg/WasmTarget.jl"}
+
+[compat]
+Strata = "1.7"
+WasmTarget = "0.8.2"
+julia = "1.12"

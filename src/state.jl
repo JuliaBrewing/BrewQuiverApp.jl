@@ -11,7 +11,7 @@ The state of the application: the editing session of the quiver in `path` (or no
 The model is rebuilt by [`refresh!`](@ref) after anything that changes the session.
 """
 Base.@kwdef mutable struct AppState
-    session::Union{Nothing, Session} = nothing
+    session::Union{Nothing, AppSession} = nothing
     model::ViewModel = EMPTY_MODEL
     table::RichTable = RichTable(TableColumn[], TableRow[])
     table_nodes::Vector{Int} = Int[]  # the node (index in `model.nodes`) of each row of the table; 0 for a group
@@ -78,7 +78,7 @@ Base.@kwdef mutable struct AppState
     quit::Bool = false                # set when the user confirmed leaving
 end
 
-function AppState(session::Union{Nothing, Session})
+function AppState(session::Union{Nothing, AppSession})
     st = AppState(; session)
     session === nothing || set_units!(session, st.prefs)
     refresh!(st)

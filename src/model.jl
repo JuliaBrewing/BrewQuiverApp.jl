@@ -19,6 +19,9 @@ const Contents = BrewQuiverUICore.Contents
 const AbstractParameter = BrewQuiverUICore.AbstractParameter
 const nodeview = BrewQuiverUICore.nodeview
 
+"The concrete type of the sessions the app holds (a field of an abstract type does not compile to WebAssembly)."
+const AppSession = Session{BrewQuiverUICore.History{typeof(time)}}
+
 const KIND_LOT = Int8(1)
 const KIND_STAGE = Int8(2)
 const KIND_PRODUCT = Int8(3)
