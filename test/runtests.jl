@@ -104,7 +104,6 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
                 @test !isempty(st.model.detail.results)
             end
         end
-        @test A.field_text(:x) == ":x" && A.field_text(nothing) == "–" && A.field_text(2.5) == format(2.5)
     end
 
     @testset "the parti-gyle quiver" begin

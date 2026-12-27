@@ -221,18 +221,6 @@ end
 quantity_text(x::Missing) = DASH
 quantity_text(x) = format(x)
 
-"""
-The text of the value of a field of an arrow. UICore's `format` covers quantities, numbers, symbols,
-texts and ingredients; a closed set tested with `isa`, as the web build needs.
-"""
-function field_text(v)::String
-    if v isa Number || v isa Missing || v isa Nothing || v isa AbstractString || v isa Symbol ||
-       v isa Remaining || v isa At || v isa AbstractIngredient
-        return format(v)
-    end
-    return String(nameof(typeof(v)))
-end
-
 # ---- the builders ----------------------------------------------------------------------------
 
 function node_info(sm::NodeSummary, pos::Vector{Float64})::NodeInfo
@@ -275,29 +263,29 @@ function node_results(x::NodeSummary)::Vector{KV}
     return rows
 end
 
-function node_contents(c)::Vector{KV}
+function node_contents(c::Union{Nothing, ContentsDetail})::Vector{KV}
     rows = KV[]
     c === nothing && return rows
-    for r in solid_rows(c)
-        push!(rows, KV(r.name, quantity_text(r.amount)))
+    for r in c.solids
+        push!(rows, KV(r.name, r.text))
     end
-    for r in liquor_rows(c)
-        push!(rows, KV(r.name, quantity_text(r.value)))
+    for r in c.liquid
+        push!(rows, KV(r.name, r.text))
     end
     return rows
 end
 
 """
-The amount of a lot of one ingredient (its mass or count) or of a liquor (its volume), and the name
-of the ingredient (`""` for a liquor); `nothing` for a lot of anything else.
+The text of the amount of a lot to retype ("4.50 kg", "10.0 L"): UICore's `amount` is the contents with the name of
+the ingredient ("4.50 kg Pale ale malt"), so it is read from the row of the initial contents.
 """
-function lot_amount(d)
-    rows = d.initial === nothing ? () : solid_rows(d.initial)
-    if length(rows) == 1 && rows[1].kind == "Portion"
-        return (amount = rows[1].amount, ingredient = rows[1].name)
+function lot_amount_text(d::NodeDetail)::String
+    if length(d.initial.solids) == 1 && !isempty(d.ingredient)
+        return d.initial.solids[1].text
+    elseif isempty(d.initial.solids) && !isempty(d.initial.liquid) && d.initial.liquid[1].value > 0
+        return d.initial.liquid[1].text          # a liquor: its water
     end
-    isempty(rows) && d.summary.volume !== missing && return (amount = d.summary.volume, ingredient = "")
-    return nothing
+    return d.amount
 end
 
 function node_detail_info(s::Session, label::Symbol)::DetailInfo
@@ -307,14 +295,9 @@ function node_detail_info(s::Session, label::Symbol)::DetailInfo
     inc = KV[KV(string(a.source, " →"), arrow_text(a)) for a in d.incoming]
     out = KV[KV(string("→ ", a.destination), arrow_text(a)) for a in d.outgoing]
     edits = EditField[]
-    ingredient = ""
-    if x.kind === :lot
-        la = lot_amount(d)
-        if la !== nothing
-            push!(edits, EditField(:amount, "Amount", quantity_text(la.amount)))
-            ingredient = la.ingredient
-        end
-    end
+    # a lot of one ingredient or of a liquor has an amount to retype
+    x.kind === :lot && !isempty(d.amount) && push!(edits, EditField(:amount, "Amount", lot_amount_text(d)))
+    ingredient = x.kind === :lot ? d.ingredient : ""
     # a lot has no results (its contents are what it holds), a stage and a product have
     return DetailInfo(DETAIL_NODE, string(label), sub, x.kind === :lot ? KV[] : node_results(x), inc, out,
                       node_contents(d.contents), copy(x.warnings), edits, ingredient)
@@ -330,14 +313,8 @@ function arrow_detail_info(s::Session, r::ArrowRef)::DetailInfo
     a = arrow_summary(s, r.source, r.destination, r.index)
     rows = KV[]
     edits = EditField[]
-    for f in fields(quiver(s)[r.source => r.destination][r.index])
-        v = f.value
-        # what a number, a quantity or a timing can be retyped as; an ingredient is shown only
-        if v isa Number || v isa Remaining || v isa At || (v isa Nothing && f.optional)
-            push!(edits, EditField(f.name, f.label, v isa Nothing ? "" : field_text(v)))
-        else
-            push!(rows, KV(f.label, field_text(v)))
-        end
+    for f in arrow_fields(s, r)
+        f.editable ? push!(edits, EditField(f.name, f.label, f.text)) : f.given && push!(rows, KV(f.label, f.text))
     end
     push!(rows, KV("Duration", quantity_text(a.duration)))
     a.moved_volume === missing || push!(rows, KV("Moved volume", quantity_text(a.moved_volume)))

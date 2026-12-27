@@ -38,8 +38,7 @@ function solve_options(st::AppState)::Vector{SolveOption}
     lots = Symbol[]
     for n in st.model.nodes
         n.kind == KIND_LOT || continue
-        ing = lot_ingredient(s, n.label)
-        ing !== nothing && unit_role(ing) === :fermentable && push!(lots, n.label)
+        amount_role(quiver(s)[n.label].initial) === :fermentable && push!(lots, n.label)
     end
     length(lots) > 1 && push!(out, SolveOption("all the fermentables, together", Amount(lots)))
     for n in st.model.nodes
@@ -55,14 +54,6 @@ function solve_options(st::AppState)::Vector{SolveOption}
     return out
 end
 
-"The ingredient of the lot `label`, or nothing."
-function lot_ingredient(s::Session, label::Symbol)
-    c = node_detail(s, label).initial
-    c isa Contents || return nothing
-    length(c.solids) == 1 || return nothing
-    x = only(c.solids)
-    return x isa Portion ? x.ingredient : nothing
-end
 
 "The goal text: a number, in the unit chosen."
 function parse_goal(text::String)::Float64

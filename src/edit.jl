@@ -49,21 +49,6 @@ end
 
 # ---- the values typed in the inspector -----------------------------------------------------------
 
-"The current value of the field `name` of the selected lot or arrow, for the parser to read a bare number in its unit."
-function current_value(s::Session, name::Symbol)
-    for r in selection(s)
-        if r isa NodeRef && name === :amount
-            la = lot_amount(node_detail(s, r.label))
-            return la === nothing ? nothing : la.amount
-        elseif r isa ArrowRef
-            for f in fields(quiver(s)[r.source => r.destination][r.index])
-                f.name === name && return f.value
-            end
-        end
-    end
-    return nothing
-end
-
 """
     commit_field!(state, name, text) -> Bool
 
@@ -76,16 +61,11 @@ function commit_field!(st::AppState, name::Symbol, text::String)::Bool
     for r in selection(s)
         if r isa NodeRef && name === :amount
             return attempt!(st) do
-                cur = current_value(s, name)
-                # a bare number is in the unit of the ingredient's role (lb for a malt, oz for a hop, ...)
-                ing = lot_ingredient(s, r.label)
-                v = ing === nothing ? parse_value(s, text, cur) : parse_value(s, text, cur; role = unit_role(ing))
-                apply!(s, SetAmount(r.label, v))
+                edit_amount!(s, r.label, text)          # UICore reads it in the unit of the ingredient's role
             end
         elseif r isa ArrowRef
             return attempt!(st) do
-                v = isempty(strip(text)) ? nothing : parse_value(s, text, current_value(s, name))
-                apply!(s, SetArrowField(r.source, r.destination, r.index, name, v))
+                edit_arrow_field!(s, r, name, text)
             end
         end
     end
