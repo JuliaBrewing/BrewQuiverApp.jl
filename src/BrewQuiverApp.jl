@@ -24,6 +24,7 @@ module BrewQuiverApp
 
 using Strata
 using BrewQuiverUICore
+import UnitfulBrewing
 using PrecompileTools: @setup_workload, @compile_workload
 
 include("model.jl")

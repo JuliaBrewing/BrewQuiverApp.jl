@@ -356,7 +356,26 @@ const STYLE_KEY = "app.style"      # in the view of the product: the id of its B
 "The id of the style chosen for the node `label`, or \"\"."
 function style_of(s::Session, label::Symbol)::String
     v = get(nodeview(quiver(s), label), STYLE_KEY, nothing)
-    return v isa AbstractString ? String(v) : ""
+    return v isa String ? v : ""
+end
+
+const SG_UNIT = UnitfulBrewing.sg
+const SRM_UNIT = UnitfulBrewing.SRM
+
+"""
+`x` (a gravity in sg or a color in SRM, by `role`) as UICore shows it in the units of the preferences: its number as
+shown, the symbol of its unit and its decimals ("13.6 °P" is 13.6, "°P", 1). Read from UICore's text, which has the unit
+conversion (a closed set of units for the WebAssembly build); `NaN` where there is no value.
+"""
+function shown_number(s::Session, x::Float64, role::Symbol)::Tuple{Float64, String, Int}
+    isnan(x) && return NaN, "", 0
+    t = format(s, role === :gravity ? x * SG_UNIT : x * SRM_UNIT; role)
+    i = findfirst(' ', t)
+    i === nothing && return NaN, "", 0
+    num = t[1:i - 1]
+    v = tryparse(Float64, num)
+    dot = findfirst('.', num)
+    return (v === nothing ? NaN : v), t[i + 1:end], dot === nothing ? 0 : length(num) - dot
 end
 
 """
@@ -369,15 +388,12 @@ function bar_numbers(s::Session, m)::Tuple{Float64, Float64, Float64, String, In
     if role === :none
         return m.value, m.min, m.max, m.unit, m.name == "ABV" ? 1 : 0, 0.0
     end
-    u = BrewQuiverUICore.units(s)[role]
-    from = role === :gravity ? UNIT_CHOICES.gravity[1] : UNIT_CHOICES.color[1]      # sg, SRM
-    eq = BrewQuiverUICore.models_in_use(s).gravity
-    conv(x) = isnan(x) ? NaN : Float64(U.ustrip(u, U.dimension(u) == U.dimension(from) ? U.uconvert(u, x * from) :
-                                                     U.uconvert(u, x * from, eq)))
-    sym = BrewQuiverUICore.unit_symbol(u)
-    isg = sym == "sg"
-    dec = role === :gravity ? (isg ? 3 : 1) : 1
-    return conv(m.value), conv(m.min), conv(m.max), sym, dec, isg ? 1.0 : 0.0
+    v, sym, dec = shown_number(s, m.value, role)
+    lo, sym2, dec2 = shown_number(s, m.min, role)
+    hi, _, _ = shown_number(s, m.max, role)
+    isempty(sym) && (sym = sym2; dec = dec2)           # (no value: the unit of the range)
+    isempty(sym) && (sym = role === :gravity ? "sg" : "SRM"; dec = role === :gravity ? 3 : 1)
+    return v, lo, hi, sym, max(dec, dec2), sym == "sg" ? 1.0 : 0.0
 end
 
 function bar_texts(name::String, value::Float64, lo::Float64, hi::Float64, unit::String, dec::Int)::Tuple{String, String}
@@ -395,6 +411,14 @@ function bar_label(name::String, unit::String)::String
     return name
 end
 
+"The BJCP style with the id `id` (\"18B\"), or nothing."
+function style_by_id(id::String)::Union{Nothing, Style}
+    for x in BJCP_STYLES
+        x.id == id && return x
+    end
+    return nothing
+end
+
 "What the Style panel shows: the product (the selected one, else the last), its style and the comparison."
 function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
     final = 0; picked = 0
@@ -407,14 +431,7 @@ function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
     p == 0 && return NO_STYLE
     n = nodes[p]
     id = style_of(s, n.label)
-    st = nothing
-    if !isempty(id)
-        try
-            st = find_style(id)
-        catch e
-            e isa ArgumentError || rethrow()   # a style the guidelines do not have: none chosen
-        end
-    end
+    st = style_by_id(id)       # (no exception to catch: the WebAssembly build cannot read it)
     if st === nothing
         return StyleInfo(true, string(n.label), false, "", "", "", StyleBar[], false, n.has_color, n.color, "")
     end
