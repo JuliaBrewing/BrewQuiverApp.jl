@@ -82,11 +82,10 @@ Adds a lot of the ingredient `name` of the catalog (at a typical amount) and sel
 function add_lot!(st::AppState, name::String)::Bool
     s = st.session
     s === nothing && return false
-    label = fresh_label(s, name)
+    label = Ref(:node)
     ok = attempt!(st) do
-        ing = find_ingredient(s, name)
-        apply!(s, AddNode(label, ing => default_amount(s, ing)))
-        select!(s, NodeRef(label))
+        label[] = BrewQuiverUICore.add_lot!(s, name)
+        select!(s, NodeRef(label[]))
     end
     ok && (st.reveal = true; refresh!(st))
     return ok
@@ -98,7 +97,7 @@ function add_water!(st::AppState)::Bool
     s === nothing && return false
     label = fresh_label(s, "water")
     ok = attempt!(st) do
-        apply!(s, AddNode(label, BrewQuiverUICore.water(10 * U.u"L")))
+        apply!(s, AddNode(label, Contents(BrewQuiverUICore.water(10 * U.u"L")), nothing))
         select!(s, NodeRef(label))
     end
     ok && (st.reveal = true; refresh!(st))
@@ -111,7 +110,7 @@ function add_stage!(st::AppState)::Bool
     s === nothing && return false
     label = fresh_label(s, "stage")
     ok = attempt!(st) do
-        apply!(s, AddNode(label))
+        apply!(s, AddNode(label, Contents(), nothing))
         select!(s, NodeRef(label))
     end
     ok && (st.reveal = true; refresh!(st))
@@ -125,7 +124,7 @@ function change_ingredient!(st::AppState, name::String)::Bool
     for r in selection(s)
         r isa NodeRef || continue
         return attempt!(st) do
-            apply!(s, SetIngredient(r.label, find_ingredient(s, name)))
+            set_ingredient!(s, r.label, name)
         end
     end
     return false

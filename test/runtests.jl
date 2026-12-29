@@ -510,10 +510,10 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         st.solve_unit = Int32(1); st.solve_goal = TextBuffer("2.4")
         @test A.run_solve!(st)
         @test abs(ustrip(node_summary(st.session, :bottles).carbonation) - 2.4) < 1e-3
-        @test any(l -> occursin("wanted 2.4000 vols, reached 2.4000 vols", l), st.solve_report)
+        @test any(l -> occursin("wanted 2.40 vols, reached 2.40 vols", l), st.solve_report)
         st.solve_unit = Int32(2); st.solve_goal = TextBuffer("4.7")
         @test A.run_solve!(st)
-        @test any(l -> occursin("wanted 4.7000 g/L", l), st.solve_report)
+        @test any(l -> occursin("wanted 4.7 g/L", l), st.solve_report)
         # the inspector shows it as vols
         A.select_node!(st, findfirst(n -> n.label === :bottles, st.model.nodes))
         @test any(kv -> kv.key == "Carbonation" && endswith(kv.value, " vols"), st.model.detail.results)
@@ -588,12 +588,12 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             st = A.AppState(SINGLE); st.prefs_path = joinpath(dir, "other.toml"); win = Window(st)
             ibu() = node_summary(st.session, :wort).ibu
             ibu0 = ibu()
-            @test A.current_model_index(st.session, :bitterness) == 1
+            @test A.model_index(st.session, :bitterness) == 1
             @test A.choose_model!(st, :bitterness, 2)
-            @test A.current_model_index(st.session, :bitterness) == 2 && ibu() != ibu0
+            @test A.model_index(st.session, :bitterness) == 2 && ibu() != ibu0
             @test occursin("model", lowercase(undo_description(st.session)))
             A.undo_edit!(st)
-            @test A.current_model_index(st.session, :bitterness) == 1 && ibu() == ibu0
+            @test A.model_index(st.session, :bitterness) == 1 && ibu() == ibu0
             @test A.choose_model!(st, :bitterness, 1)            # already so: nothing happens
             @test !canundo(st.session) || undo_description(st.session) != "Use the default models"
             # the window with a quiver and without

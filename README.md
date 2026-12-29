@@ -140,10 +140,13 @@ bash wasm/make_site.sh                  # wasm/build/web/index.html, the atlas a
 node wasm/test/smoke_chrome.js          # opens it in Chromium, selects a lot and edits its amount
 ```
 
-Serve `wasm/build/web` over HTTP (Chrome or Edge: WasmGC). What is not in the web version yet is waiting for
-[UICore#35](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/35) and says so in the status bar: new quiver from
-a template, adding a lot or changing its ingredient (the catalog), the units and models windows, the solver, choosing a
-style, saving, and the in-window file dialogs.
+Serve `wasm/build/web` over HTTP (Chrome or Edge: WasmGC). The same views run in the browser, with the engine
+compiled alongside; opening a quiver is a file chooser, saving downloads the file, and the preferences are kept
+for the session only. What differs from the desktop: no BeerJSON import yet, no file dialogs of the operating
+system (the browser's own), and the models are the default ones (UICore's WebAssembly build refuses `SetModels`:
+the brew is compiled for one combination of models).
+
+![The web version, editing the amount of a lot](docs/images/web-edit.png)
 
 ## Use
 

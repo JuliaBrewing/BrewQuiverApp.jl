@@ -2,46 +2,19 @@
 # file, shared with the other frontends), and the models the quiver is brewed with (a step of the
 # history, saved with nothing: they belong to the session).
 
-const ROLE_LABELS = (fermentable = "Fermentables", hop = "Hops", culture = "Yeast", agent = "Salts and acids",
-                     mass = "Other masses", volume = "Volumes", temperature = "Temperature", gravity = "Gravity",
-                     color = "Color", absorption = "Absorption", rate = "Rates")
-const MODEL_LABELS = (bitterness = "Bitterness", color = "Color", abv = "Alcohol", gravity = "Sugar and gravity")
-
-unit_choice_text(u)::String = u isa Symbol ? "auto" : unit_symbol(u)
-
-function role_options(role::Symbol)::Vector{String}
-    return String[unit_choice_text(u) for u in UNIT_CHOICES[role]]
-end
-
-function model_options(kind::Symbol)::Vector{String}
-    return String[string(nameof(typeof(m))) for m in MODEL_CHOICES[kind]]
-end
-
-"The index among the choices of the model of `kind` the session brews with."
-function current_model_index(s::Session, kind::Symbol)::Int32
-    choices = MODEL_CHOICES[kind]
-    cur = get(models(s), kind, first(choices))
-    i = findfirst(m -> typeof(m) == typeof(cur), choices)
-    return Int32(i === nothing ? 1 : i)
-end
-
-"Brews the session with `model` for `kind` (a step of the history)."
+"Brews the session with the choice `index` of the models of `kind` (a step of the history)."
 function choose_model!(st::AppState, kind::Symbol, index::Int)::Bool
     s = st.session
     s === nothing && return false
-    model = MODEL_CHOICES[kind][index]
-    typeof(model) == typeof(get(models(s), kind, first(MODEL_CHOICES[kind]))) && return true
-    ok = attempt!(st) do
-        apply!(s, set_model(s, kind, model))
+    model_index(s, kind) == index && return true
+    return attempt!(st) do
+        apply!(s, set_model(s, kind, index))
     end
-    return ok
 end
 
-"Shows and reads the role in `unit` from now on (and saves the choice)."
+"Shows and reads the role in the choice `index` of its units from now on (and saves the choice)."
 function choose_unit!(st::AppState, role::Symbol, index::Int)::Nothing
-    unit = UNIT_CHOICES[role][index]
-    st.prefs[role] == unit && return nothing
-    set_prefs!(st, with_unit(st.prefs, role, unit))
+    set_prefs!(st, with_unit(st.prefs, role, index))
     return nothing
 end
 
@@ -58,15 +31,14 @@ function preferences_view!(ui::UIContext, st::AppState)::Nothing
     ui_label!(ui, "Units"; bold = true)
     ui_label!(ui, "Shown and typed in these, for every frontend of BrewQuiver.";
               color = with_alpha(ui.theme.text, 0x99))
-    for role in keys(UNIT_CHOICES)
-        opts = role_options(role)
-        cur = findfirst(u -> u == st.prefs[role], UNIT_CHOICES[role])
+    for c in unit_choices(st.prefs)
+        cur = Int32(c.chosen)
         begin_hstack!(ui; gap = 8.0f0, height = 34.0f0)
-        ui_label!(ui, getproperty(ROLE_LABELS, role); weight = 1.0f0)
-        i = ui_dropdown!(ui, widget_id(string("pf_unit_", role)), Int32(cur === nothing ? 1 : cur), opts;
+        ui_label!(ui, uppercasefirst(c.label); weight = 1.0f0)
+        i = ui_dropdown!(ui, widget_id(string("pf_unit_", c.role)), cur, c.choices;
                          width = 140.0f0, height = 30.0f0)
         end_container!(ui)
-        i != Int32(cur === nothing ? 1 : cur) && choose_unit!(st, role, Int(i))
+        i != cur && choose_unit!(st, c.role, Int(i))
     end
     ui_separator!(ui)
     ui_label!(ui, "Models"; bold = true)
@@ -77,14 +49,14 @@ function preferences_view!(ui::UIContext, st::AppState)::Nothing
     else
         ui_label!(ui, "Each change brews the quiver again, and can be undone.";
                   color = with_alpha(ui.theme.text, 0x99))
-        for kind in keys(MODEL_CHOICES)
-            cur = current_model_index(s, kind)
+        for c in model_choices(s)
+            cur = Int32(c.chosen)
             begin_hstack!(ui; gap = 8.0f0, height = 34.0f0)
-            ui_label!(ui, getproperty(MODEL_LABELS, kind); weight = 1.0f0)
-            i = ui_dropdown!(ui, widget_id(string("pf_model_", kind)), cur, model_options(kind);
+            ui_label!(ui, uppercasefirst(c.label); weight = 1.0f0)
+            i = ui_dropdown!(ui, widget_id(string("pf_model_", c.kind)), cur, c.choices;
                              width = 180.0f0, height = 30.0f0)
             end_container!(ui)
-            i != cur && choose_model!(st, kind, Int(i))
+            i != cur && choose_model!(st, c.kind, Int(i))
         end
     end
     end_scroll!(ui)
@@ -94,4 +66,12 @@ function preferences_view!(ui::UIContext, st::AppState)::Nothing
     end_container!(ui)
     end_modal!(ui)
     return nothing
+end
+
+"The index among the choices of the models of `kind` that the session brews with."
+function model_index(s::Session, kind::Symbol)::Int
+    for c in model_choices(s)
+        c.kind === kind && return c.chosen
+    end
+    return 1
 end

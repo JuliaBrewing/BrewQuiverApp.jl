@@ -34,6 +34,13 @@ const server = http.createServer((req, res) => {
   await p.keyboard.type('5.2 kg');
   await p.keyboard.press('Enter');
   await p.waitForTimeout(500);
+  // save: the toolbar button downloads the file of quivers with the edit in it
+  const [download] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }), p.mouse.click(...at(47, 56))]);
+  const text = fs.readFileSync(await download.path(), 'utf8');
+  if (!text.includes('"beerjson"') && !text.includes('pale')) { console.error('the saved file has no quiver'); process.exit(1); }
+  JSON.parse(text);
+  console.log('saved', text.length, 'bytes as', download.suggestedFilename());
+  await p.waitForTimeout(300);
   const after = await p.screenshot({ path: path.join(root, '..', 'smoke.png') });
   const hud = await p.evaluate(() => document.getElementById('hud').textContent);
   console.log(hud);

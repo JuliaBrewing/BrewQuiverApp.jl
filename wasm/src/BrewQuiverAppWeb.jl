@@ -340,6 +340,25 @@ function bq_file_request(st::BQState)::Int32
     return r === :open ? Int32(1) : (r === :save ? Int32(2) : (r === :import ? Int32(3) : Int32(0)))
 end
 
+# the text of the quiver as a file, as UTF-8 after the framebuffer in linear memory (the host reads it with `bq_save_base`):
+# its length in bytes, 0 if there is no quiver. The session counts as saved: the host hands the file to the user.
+function bq_save(st::BQState)::Int32
+    s = st.app.session
+    s === nothing && return Int32(0)
+    text = BrewQuiverUICore.quiver_text(s)
+    n = Int32(ncodeunits(text))
+    base = bq_save_base(st)
+    WasmTarget.linear_mem_ensure!(base + n)
+    for i in 1:Int(n)
+        WasmTarget.linear_mem_store_u8!(base + Int32(i - 1), codeunit(text, i))
+    end
+    BrewQuiverUICore.mark_saved!(s)
+    BrewQuiverApp.refresh!(st.app)
+    return n
+end
+
+bq_save_base(st::BQState)::Int32 = Int32(length(st.fb.pixels) * 4 + 4 + 24 * 16)
+
 function web_reserve(nbytes::Int32)::Int32
     return WasmTarget.linear_mem_ensure!(nbytes)
 end

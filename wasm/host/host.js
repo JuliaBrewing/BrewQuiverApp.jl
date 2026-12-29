@@ -323,8 +323,8 @@ function presentGl() {
   }
 }
 // ---- files: the module asks (bq_file_request), the host takes the text of a file or gives one ----------------
-// 1 open (a file input; the text goes to bq_open), 2 save and 3 import (not in the web version yet: the status bar of
-// the application says so, and the request is dropped).
+// 1 open (a file input; the text goes to bq_open), 2 save (the text of the quiver is downloaded), 3 import (not in the
+// web version yet: the status bar of the application says so).
 let picking = false;
 function openText(text) {
   const ok = ex.web_open(st, text);
@@ -345,10 +345,26 @@ function pickFile() {
   input.oncancel = () => { picking = false; };
   input.click();
 }
+function saveFile() {
+  const n = ex.web_save(st) | 0;
+  if (n <= 0) return;
+  const bytes = new Uint8Array(ex.memory.buffer, ex.web_save_base(st) | 0, n).slice();
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'brewquiver.quiver.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  window.__saved = n;
+  kick(true);
+}
 function handleFileRequest() {
   if (typeof ex.web_file_request !== 'function') return;
   const r = ex.web_file_request(st) | 0;
   if (r === 1) pickFile();
+  else if (r === 2) saveFile();
 }
 function frame(now) {
   if (painting) return;
