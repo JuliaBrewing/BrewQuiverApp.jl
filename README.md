@@ -148,6 +148,8 @@ the brew is compiled for one combination of models).
 
 ![The web version, editing the amount of a lot](docs/images/web-edit.png)
 
+On a narrow screen (a phone) one panel is shown at a time, chosen by tabs; see [docs/design.md](docs/design.md).
+
 ## Use
 
 ```julia

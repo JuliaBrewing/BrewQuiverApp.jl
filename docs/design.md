@@ -88,6 +88,18 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 - OG and FG are shown in the gravity unit of the preferences (sg, °P or Brix) and the color in theirs (SRM, EBC or °L), the
   style ranges converted with the same equivalence as the rest of the app; ABV is in % and IBU as they are.
 
+## A narrow window (a phone)
+
+Under 900 logical pixels of width the window shows one panel at a time, so that nothing is squeezed:
+
+- the toolbar keeps its icons and drops the labels and the file name;
+- under it, tabs choose the panel: **Graph** (the default), **Table** (the vessels), **History**, **Timeline** and
+  **Style** (the comparison with a BJCP style, with its dials);
+- with something selected, the inspector is a sheet under the graph or the table (45% of the height), with a Close
+  button that clears the selection; nothing else of the wide layout changes (the menus, the status bar, the dialogs);
+- in the browser, one finger is the mouse (a tap clicks, a drag pans the graph or moves a card) and two fingers moving
+  up or down are the wheel (they scroll a list and zoom the graph).
+
 ## Alternatives considered
 
 - **Terminal-style overview or drawing, toggled.** Loses the link between the picture and the numbers.

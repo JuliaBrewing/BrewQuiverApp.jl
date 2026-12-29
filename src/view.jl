@@ -19,26 +19,33 @@ end
 "The graph rectangle of the last frame, for the buttons that zoom. Zero before the first frame."
 graph_rect(ui::UIContext)::Rect = widget_rect(ui, GRAPH_ID)
 
+"Windows narrower than this (logical pixels) show one panel at a time."
+const NARROW_WIDTH = 900.0f0
+
+"The label of a toolbar button: none in a narrow window, where the icons say it."
+tb_label(narrow::Bool, text::String)::String = narrow ? "" : text
+
 function toolbar_view!(ui::UIContext, st::AppState)::Nothing
     r = graph_rect(ui)
+    narrow = st.narrow
     stat = st.model.status
     open_quiver = st.session !== nothing
     begin_hstack!(ui; gap = 4.0f0, padding = Edges(6.0f0, 8.0f0, 6.0f0, 8.0f0), height = 46.0f0)
-    ui_icon_button!(ui, widget_id("tb_save"), ICON_SAVE, "Save"; disabled = !open_quiver || !stat.dirty) && save_file!(st)
+    ui_icon_button!(ui, widget_id("tb_save"), ICON_SAVE, tb_label(narrow, "Save"); disabled = !open_quiver || !stat.dirty) && save_file!(st)
     ui_separator!(ui; vertical = true)
-    ui_icon_button!(ui, widget_id("tb_undo"), ICON_UNDO, "Undo"; disabled = isempty(stat.undo)) && undo_edit!(st)
-    ui_icon_button!(ui, widget_id("tb_redo"), ICON_REDO, "Redo"; disabled = isempty(stat.redo)) && redo_edit!(st)
+    ui_icon_button!(ui, widget_id("tb_undo"), ICON_UNDO, tb_label(narrow, "Undo"); disabled = isempty(stat.undo)) && undo_edit!(st)
+    ui_icon_button!(ui, widget_id("tb_redo"), ICON_REDO, tb_label(narrow, "Redo"); disabled = isempty(stat.redo)) && redo_edit!(st)
     ui_separator!(ui; vertical = true)
-    ui_icon_button!(ui, widget_id("tb_add"), ICON_PLUS, "Add lot"; disabled = !open_quiver) && open_picker!(st, false)
-    ui_icon_button!(ui, widget_id("tb_delete"), ICON_TRASH, "Delete";
+    ui_icon_button!(ui, widget_id("tb_add"), ICON_PLUS, tb_label(narrow, "Add lot"); disabled = !open_quiver) && open_picker!(st, false)
+    ui_icon_button!(ui, widget_id("tb_delete"), ICON_TRASH, tb_label(narrow, "Delete");
                     disabled = !open_quiver || st.model.detail.kind == DETAIL_NONE) && delete_selection!(st)
-    ui_icon_button!(ui, widget_id("tb_arrange"), ICON_GRID, "Arrange"; disabled = !open_quiver) && arrange!(st)
+    ui_icon_button!(ui, widget_id("tb_arrange"), ICON_GRID, tb_label(narrow, "Arrange"); disabled = !open_quiver) && arrange!(st)
     ui_separator!(ui; vertical = true)
-    ui_icon_button!(ui, widget_id("tb_zoom_in"), ICON_ZOOM_IN, "Zoom in") && zoom_by!(st, r, ZOOM_STEP)
-    ui_icon_button!(ui, widget_id("tb_zoom_out"), ICON_ZOOM_OUT, "Zoom out") && zoom_by!(st, r, 1.0f0 / ZOOM_STEP)
-    ui_icon_button!(ui, widget_id("tb_fit"), ICON_EXPAND, "Fit") && fit!(st, r)
-    ui_label!(ui, string("  ", isempty(stat.file) ? "no quiver open" : stat.file, stat.dirty ? " •" : "");
-              weight = 1.0f0)
+    ui_icon_button!(ui, widget_id("tb_zoom_in"), ICON_ZOOM_IN, tb_label(narrow, "Zoom in")) && zoom_by!(st, r, ZOOM_STEP)
+    ui_icon_button!(ui, widget_id("tb_zoom_out"), ICON_ZOOM_OUT, tb_label(narrow, "Zoom out")) && zoom_by!(st, r, 1.0f0 / ZOOM_STEP)
+    ui_icon_button!(ui, widget_id("tb_fit"), ICON_EXPAND, tb_label(narrow, "Fit")) && fit!(st, r)
+    narrow || ui_label!(ui, string("  ", isempty(stat.file) ? "no quiver open" : stat.file, stat.dirty ? " •" : "");
+                        weight = 1.0f0)
     end_container!(ui)
     return nothing
 end
@@ -145,6 +152,70 @@ function keys!(ui::UIContext, st::AppState)::Nothing
     return nothing
 end
 
+"The inspector, in its panel."
+function inspector_panel!(ui::UIContext, st::AppState; width::Float32 = 330.0f0, height::Float32 = 0.0f0)::Nothing
+    height > 0.0f0 ? begin_panel!(ui, "Inspector"; height = height) : begin_panel!(ui, "Inspector"; width = width)
+    begin_scroll!(ui, widget_id("inspector_scroll"); weight = 1.0f0)
+    inspector_view!(ui, st)
+    end_scroll!(ui)
+    end_container!(ui)
+    return nothing
+end
+
+"The body of a wide window: the graph with the dock under it, and the inspector at the side."
+function wide_body!(ui::UIContext, st::AppState)::Nothing
+    begin_hstack!(ui; gap = 0.0f0, weight = 1.0f0)
+    begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
+    ui_canvas!(ui, GRAPH_ID; weight = 1.0f0)
+    st.tab = ui_tab_bar!(ui, widget_id("dock_tabs"), st.tab, ["Vessels", "History", "Timeline"]; height = 32.0f0)
+    if st.tab == Int32(2)
+        history_view!(ui, st.model.history)
+    elseif st.tab == Int32(3)
+        ui_canvas!(ui, TIMELINE_ID; height = 290.0f0)
+    else
+        table_view!(ui, st)
+    end
+    style_panel!(ui, st)        # always shown, under the tabs of the dock
+    end_container!(ui)
+    inspector_panel!(ui, st)
+    end_container!(ui)
+    return nothing
+end
+
+"""
+The body of a narrow window (a phone): one panel at a time, chosen by tabs (graph, vessels, history,
+timeline, style), and the inspector, when something is selected, in a sheet under the graph or the table
+that the close button dismisses.
+"""
+function narrow_body!(ui::UIContext, st::AppState, h::Float32)::Nothing
+    begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
+    st.ntab = ui_tab_bar!(ui, widget_id("narrow_tabs"), st.ntab,
+                          ["Graph", "Table", "History", "Timeline", "Style"]; height = 32.0f0)
+    if st.ntab == Int32(1)
+        ui_canvas!(ui, GRAPH_ID; weight = 1.0f0)
+    elseif st.ntab == Int32(2)
+        table_view!(ui, st)
+    elseif st.ntab == Int32(3)
+        history_view!(ui, st.model.history)
+    elseif st.ntab == Int32(4)
+        ui_canvas!(ui, TIMELINE_ID; weight = 1.0f0)
+    else
+        begin_scroll!(ui, widget_id("narrow_style_scroll"); weight = 1.0f0)
+        style_panel!(ui, st)
+        end_scroll!(ui)
+    end
+    if st.model.detail.kind != DETAIL_NONE && (st.ntab == Int32(1) || st.ntab == Int32(2))
+        begin_hstack!(ui; gap = 4.0f0, padding = Edges(2.0f0, 8.0f0, 2.0f0, 8.0f0), height = 32.0f0)
+        ui_label!(ui, "Selected"; weight = 1.0f0, bold = true)
+        ui_button!(ui, widget_id("narrow_close"), "Close"; height = 26.0f0, variant = VARIANT_SECONDARY) &&
+            select_node!(st, 0)
+        end_container!(ui)
+        inspector_panel!(ui, st; height = max(160.0f0, 0.45f0 * h))
+    end
+    end_container!(ui)
+    return nothing
+end
+
 """
     render!(list, state, ui, width, height, metrics)
 
@@ -164,34 +235,22 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     end
     st.quit && (ui.input.quit = true)
     keys!(ui, st)
+    st.narrow = w < NARROW_WIDTH
+    st.narrow && (st.tab = st.ntab == Int32(4) ? Int32(3) : Int32(1))
     # The graph is drawn first, in the rectangle of the last frame, under the widgets (its own is
     # transparent): so that the popover of the picker, a widget, is above it, as a canvas drawn after
     # the base layer would be above every widget.
-    graph_view!(list, ui, st, GRAPH_ID)
+    (!st.narrow || st.ntab == Int32(1)) && graph_view!(list, ui, st, GRAPH_ID)
     timeline_view!(list, ui, st, TIMELINE_ID)
-    style_view!(list, ui, st, STYLE_ID)
+    (!st.narrow || st.ntab == Int32(5)) && style_view!(list, ui, st, STYLE_ID)
     begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
     menu_view!(ui, st)
     toolbar_view!(ui, st)
-    begin_hstack!(ui; gap = 0.0f0, weight = 1.0f0)
-    begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
-    ui_canvas!(ui, GRAPH_ID; weight = 1.0f0)
-    st.tab = ui_tab_bar!(ui, widget_id("dock_tabs"), st.tab, ["Vessels", "History", "Timeline"]; height = 32.0f0)
-    if st.tab == Int32(2)
-        history_view!(ui, st.model.history)
-    elseif st.tab == Int32(3)
-        ui_canvas!(ui, TIMELINE_ID; height = 290.0f0)
+    if st.narrow
+        narrow_body!(ui, st, h)
     else
-        table_view!(ui, st)
+        wide_body!(ui, st)
     end
-    style_panel!(ui, st)        # always shown, under the tabs of the dock
-    end_container!(ui)
-    begin_panel!(ui, "Inspector"; width = 330.0f0)
-    begin_scroll!(ui, widget_id("inspector_scroll"); weight = 1.0f0)
-    inspector_view!(ui, st)
-    end_scroll!(ui)
-    end_container!(ui)
-    end_container!(ui)
     status_view!(ui, st.model.status, st.message)
     end_container!(ui)
     picker_view!(ui, st)

@@ -17,6 +17,8 @@ Base.@kwdef mutable struct AppState
     table_nodes::Vector{Int} = Int[]  # the node (index in `model.nodes`) of each row of the table; 0 for a group
     table_row::Int32 = Int32(0)       # the row of the table last seen selected
     tab::Int32 = Int32(1)             # the tab of the dock
+    narrow::Bool = false              # a narrow window (a phone): one panel at a time, see `render!`
+    ntab::Int32 = Int32(1)            # its tab: 1 graph, 2 vessels, 3 history, 4 timeline, 5 style
     message::String = ""              # what the last command refused, for the status bar
     # the camera of the graph
     zoom::Float32 = 1.0f0

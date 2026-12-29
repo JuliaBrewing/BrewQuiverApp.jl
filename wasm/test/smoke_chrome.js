@@ -44,6 +44,17 @@ const server = http.createServer((req, res) => {
   const after = await p.screenshot({ path: path.join(root, '..', 'smoke.png') });
   const hud = await p.evaluate(() => document.getElementById('hud').textContent);
   console.log(hud);
+  // a phone: one panel at a time; a tap on the "Table" tab changes the screen
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const ph = await ctx.newPage();
+  ph.on('pageerror', (e) => errors.push(e.message));
+  await ph.goto(url);
+  await ph.waitForTimeout(3000);
+  const phone0 = await ph.screenshot();
+  await ph.touchscreen.tap(110, 95);
+  await ph.waitForTimeout(500);
+  const phone1 = await ph.screenshot({ path: path.join(root, '..', 'smoke-phone.png') });
+  if (Buffer.compare(phone0, phone1) === 0) { console.error('the tap on the tab changed nothing'); process.exit(1); }
   await b.close(); server.close();
   if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
   if (Buffer.compare(before, after) === 0) { console.error('the screen did not change'); process.exit(1); }
