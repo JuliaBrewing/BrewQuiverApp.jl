@@ -5,6 +5,10 @@ using BrewQuiverUICore
 
 const A = BrewQuiverApp
 const ustrip = BrewQuiverUICore.Unitful.ustrip
+const unit = BrewQuiverUICore.Unitful.unit
+const dimension = BrewQuiverUICore.Unitful.dimension
+using BrewQuiver, UnitfulBrewing
+const UNITFUL_VOLS = UnitfulBrewing.vols        # dissolved gas of any kind; carbonation is volsCO2
 const DATA = joinpath(@__DIR__, "data")
 const SINGLE = joinpath(DATA, "single_batch.quiver.json")
 const PARTI = joinpath(DATA, "fullers_partigyle.quiver.json")
@@ -482,6 +486,37 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             @test !st.dialog.is_open
             win.ui.input.key_mod = UInt16(0)
         end
+    end
+
+    @testset "carbonation is in volsCO2, written and read as vols" begin
+        st = A.AppState(SINGLE)
+        x = node_summary(st.session, :bottles).carbonation
+        @test unit(x) == UnitfulBrewing.volsCO2 && dimension(x) != dimension(UNITFUL_VOLS)      # not plain vols
+        @test endswith(format(x), " vols") && !occursin("CO", format(x))
+        # a level typed as vols, vol or volsCO2 is volsCO2
+        for t in ("2.4 vols", "2.4 vol", "2.4 volsCO2")
+            v = parse_value(t)
+            @test unit(v) == unit(x) && ustrip(v) == 2.4
+        end
+        # a level in plain vols (dissolved gas of any kind) is refused by the engine
+        @test_throws ArgumentError BrewQuiver.Carbonate(2.4 * UNITFUL_VOLS)
+        @test BrewQuiver.Carbonate(2.4 * unit(x)) isa BrewQuiver.Carbonate
+        # the solver: a goal in vols (or g/L) is reached, and the report writes the unit as a brewer does
+        win = Window(st)
+        st.solve_node = Int32(findfirst(n -> n.label === :bottles, st.model.nodes))
+        st.solve_measure = Int32(findfirst(m -> m.name == "carbonation", A.SOLVE_MEASURES))
+        opts = A.solve_options(st)
+        st.solve_vary = Int32(findfirst(o -> o.text == "the amount of priming_sugar", opts))
+        st.solve_unit = Int32(1); st.solve_goal = TextBuffer("2.4")
+        @test A.run_solve!(st)
+        @test abs(ustrip(node_summary(st.session, :bottles).carbonation) - 2.4) < 1e-3
+        @test any(l -> occursin("wanted 2.4000 vols, reached 2.4000 vols", l), st.solve_report)
+        st.solve_unit = Int32(2); st.solve_goal = TextBuffer("4.7")
+        @test A.run_solve!(st)
+        @test any(l -> occursin("wanted 4.7000 g/L", l), st.solve_report)
+        # the inspector shows it as vols
+        A.select_node!(st, findfirst(n -> n.label === :bottles, st.model.nodes))
+        @test any(kv -> kv.key == "Carbonation" && endswith(kv.value, " vols"), st.model.detail.results)
     end
 
     @testset "solving for a target" begin
