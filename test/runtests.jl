@@ -787,4 +787,24 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
                                args = ["--headless", "--backend=cpu", "--frames=3"])
         @test rc == 0
     end
+
+    @testset "a narrow window shows one panel at a time" begin
+        st = A.AppState(SINGLE)
+        a = A.snapshot(st; width = 412, height = 915)
+        @test st.narrow && st.ntab == 1
+        @test a.pixels != A.snapshot(A.AppState(SINGLE); width = 1280, height = 800).pixels[1:length(a.pixels)]
+        # each tab renders, with and without a selection (the inspector in its sheet)
+        for tab in 1:5, sel in (false, true)
+            st = A.AppState(SINGLE)
+            st.ntab = Int32(tab)
+            sel && A.select_node!(st, 1)
+            fb = A.snapshot(st; width = 412, height = 915)
+            @test st.narrow && st.ntab == tab
+            @test any(!=(fb.pixels[1]), fb.pixels)
+        end
+        # a wide window is the dock and the inspector as before
+        st = A.AppState(SINGLE)
+        A.snapshot(st; width = 1280, height = 800)
+        @test !st.narrow
+    end
 end

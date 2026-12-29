@@ -613,6 +613,48 @@ cv.addEventListener('wheel', e => {
   e.preventDefault();
   kick(true);
 }, { passive: false });
+// Touch: one finger is the mouse (a tap clicks, a drag pans the graph or moves a card); two fingers moving up or
+// down are the wheel (scrolls a list, zooms the graph). The page has touch-action: none.
+let touchY = null;
+function touchPos(t) { return pos({ clientX: t.clientX, clientY: t.clientY }); }
+cv.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    const [x, y] = touchPos(e.touches[0]);
+    queuePointer(q, x, y, 0, 0);
+    queuePointer(q, x, y, 1, 1);
+  } else if (e.touches.length === 2) {
+    touchY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  }
+  kick(true);
+}, { passive: false });
+cv.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (e.touches.length === 1 && touchY === null) {
+    const [x, y] = touchPos(e.touches[0]);
+    queuePointer(q, x, y, 1, 0);
+  } else if (e.touches.length === 2) {
+    const y = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    if (touchY !== null) queueWheel(Math.max(-3, Math.min(3, (y - touchY) / 20)));
+    touchY = y;
+  }
+  kick(true);
+}, { passive: false });
+function touchEnd(e) {
+  e.preventDefault();
+  if (e.touches.length === 0) {
+    const t = e.changedTouches[0];
+    if (touchY === null && t) {
+      const [x, y] = touchPos(t);
+      queuePointer(q, x, y, 1, 0);
+      queuePointer(q, x, y, 0, 0);
+    }
+    touchY = null;
+  }
+  kick(true);
+}
+cv.addEventListener('touchend', touchEnd, { passive: false });
+cv.addEventListener('touchcancel', touchEnd, { passive: false });
 const KEYS = { ' ': 32, Tab: 9, Enter: 13, Backspace: 8, Delete: 127, Escape: 27, ArrowRight: 1073741903, ArrowLeft: 1073741904, ArrowDown: 1073741905, ArrowUp: 1073741906, Home: 1073741898, End: 1073741901 };
 function writeClipBytes(text) {
   if (typeof ex.web_clip_begin !== 'function' || typeof ex.web_clip_push !== 'function') return;
