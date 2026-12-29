@@ -66,6 +66,8 @@ entries = [
     WasmTarget.Entry(B.bq_file_request, (E,)),
     WasmTarget.Entry(B.bq_save, (E,)),
     WasmTarget.Entry(B.bq_save_base, (E,)),
+    WasmTarget.Entry(B.bq_prefs, (E,)),
+    WasmTarget.Entry(B.bq_set_prefs, (E, X)),
 ]
 
 cfg = WasmTarget.Config(optimize = true, opt_level = _opt_level(), exception_mode = :control)

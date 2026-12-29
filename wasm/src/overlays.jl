@@ -44,6 +44,7 @@ WasmTarget.@wasm_overlay BrewQuiverApp.import_recipe!(st::BrewQuiverApp.AppState
 WasmTarget.@wasm_overlay function BrewQuiverApp.set_prefs!(st::BrewQuiverApp.AppState, prefs::BrewQuiverUICore.UnitPreferences)::Nothing
     st.prefs = prefs
     st.session === nothing || (BrewQuiverUICore.set_units!(st.session, prefs); BrewQuiverApp.refresh!(st))
+    st.file_request = :prefs       # the host keeps them in the browser's storage
     return nothing
 end
 
