@@ -18,7 +18,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = 'http://127.0.0.1:' + server.address().port + '/?hud=1';
-  const b = await chromium.launch({ args: ['--no-sandbox'] });
+  const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
@@ -44,6 +44,16 @@ const server = http.createServer((req, res) => {
   const after = await p.screenshot({ path: path.join(root, '..', 'smoke.png') });
   const hud = await p.evaluate(() => document.getElementById('hud').textContent);
   console.log(hud);
+  // the units kept in the browser: stored indices are read at the start and come back the same
+  const ctx0 = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx0.addInitScript(() => window.localStorage.setItem('brewquiver.units', '4,1,1,1,1,1,1,1,1,1,1'));
+  const up = await ctx0.newPage();
+  up.on('pageerror', (e) => errors.push(e.message));
+  await up.goto(url);
+  await up.waitForTimeout(3000);
+  const units = await up.evaluate(() => window.__prefsText());
+  if (units !== '4,1,1,1,1,1,1,1,1,1,1') { console.error('the units did not round trip: ' + units); process.exit(1); }
+  if (Buffer.compare(await up.screenshot(), before) === 0) { console.error('the stored units changed nothing'); process.exit(1); }
   // a phone: one panel at a time; a tap on the "Table" tab changes the screen
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const ph = await ctx.newPage();
@@ -55,6 +65,31 @@ const server = http.createServer((req, res) => {
   await ph.waitForTimeout(500);
   const phone1 = await ph.screenshot({ path: path.join(root, '..', 'smoke-phone.png') });
   if (Buffer.compare(phone0, phone1) === 0) { console.error('the tap on the tab changed nothing'); process.exit(1); }
+  // touch: one finger drags the graph, two fingers moving are the wheel (zoom)
+  const cdp = await ctx.newCDPSession(ph);
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q[0], y: q[1], id: i })) });
+  await ph.touchscreen.tap(30, 95);                     // back to the Graph tab
+  await ph.waitForTimeout(400);
+  const g0 = await ph.screenshot();
+  await touch('touchStart', [[300, 600]]);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', [[300 - i * 15, 600 - i * 10]]);
+  await touch('touchEnd', []);
+  await ph.waitForTimeout(300);
+  const g1 = await ph.screenshot();
+  await touch('touchStart', [[150, 400], [250, 400]]);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', [[150, 400 - i * 20], [250, 400 - i * 20]]);
+  await touch('touchEnd', []);
+  await ph.waitForTimeout(300);
+  const g2 = await ph.screenshot();
+  if (Buffer.compare(g0, g1) === 0) { console.error('a one-finger drag changed nothing'); process.exit(1); }
+  if (Buffer.compare(g1, g2) === 0) { console.error('two fingers moving changed nothing'); process.exit(1); }
+  // WebGL (software, here): the host says which backend it drew with
+  const gl = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  gl.on('pageerror', (e) => errors.push(e.message));
+  await gl.goto(url.replace('?hud=1', '?backend=gl&hud=1'));
+  await gl.waitForTimeout(4000);
+  const glHud = await gl.evaluate(() => document.getElementById('hud').textContent);
+  console.log(glHud.includes('| gl') ? 'webgl: ok' : 'webgl: not available here (' + glHud.split('|').pop().trim() + ')');
   await b.close(); server.close();
   if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
   if (Buffer.compare(before, after) === 0) { console.error('the screen did not change'); process.exit(1); }

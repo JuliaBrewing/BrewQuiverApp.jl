@@ -360,11 +360,30 @@ function saveFile() {
   window.__saved = n;
   kick(true);
 }
+// the units, kept in the browser as the indices of the choices of each role (see bq_prefs)
+const PREFS_KEY = 'brewquiver.units';
+function savePrefs() {
+  const n = ex.web_prefs(st) | 0;
+  if (n <= 0) return;
+  const text = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.web_save_base(st) | 0, n));
+  try { window.localStorage.setItem(PREFS_KEY, text); } catch (_) {}
+}
+window.__prefsText = () => {
+  const n = ex.web_prefs(st) | 0;
+  return new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.web_save_base(st) | 0, n));
+};
+function loadPrefs() {
+  try {
+    const text = window.localStorage.getItem(PREFS_KEY);
+    if (text && /^[0-9,]+$/.test(text)) ex.web_set_prefs(st, text);
+  } catch (_) {}
+}
 function handleFileRequest() {
   if (typeof ex.web_file_request !== 'function') return;
   const r = ex.web_file_request(st) | 0;
   if (r === 1) pickFile();
   else if (r === 2) saveFile();
+  else if (r === 4) savePrefs();
 }
 function frame(now) {
   if (painting) return;
@@ -715,5 +734,6 @@ window.addEventListener('keydown', e => {
   }
 });
 if (!ime) cv.focus();
+loadPrefs();
 requestAnimationFrame(frame);
 })().catch(e => { document.getElementById('hud').textContent = 'ERROR ' + e; window.__err = String(e) + ' ' + (e && e.stack); });

@@ -142,7 +142,7 @@ node wasm/test/smoke_chrome.js          # opens it in Chromium, selects a lot an
 
 Serve `wasm/build/web` over HTTP (Chrome or Edge: WasmGC). The same views run in the browser, with the engine
 compiled alongside; opening a quiver is a file chooser, saving downloads the file, and the preferences are kept
-for the session only. What differs from the desktop: no BeerJSON import yet, no file dialogs of the operating
+in the browser's storage. What differs from the desktop: no BeerJSON import yet, no file dialogs of the operating
 system (the browser's own), and the models are the default ones (UICore's WebAssembly build refuses `SetModels`:
 the brew is compiled for one combination of models).
 

@@ -333,28 +333,69 @@ function bq_open_text(st::BQState, json::String)::Int32
     return Int32(1)
 end
 
-# the file the user asked for (1 open, 2 save, 3 import BeerJSON), once: the host answers it
+# the file the user asked for (1 open, 2 save, 3 import BeerJSON; 4 the units changed), once: the host answers it
 function bq_file_request(st::BQState)::Int32
     r = st.app.file_request
     st.app.file_request = :none
-    return r === :open ? Int32(1) : (r === :save ? Int32(2) : (r === :import ? Int32(3) : Int32(0)))
+    return r === :open ? Int32(1) : (r === :save ? Int32(2) : (r === :import ? Int32(3) : (r === :prefs ? Int32(4) : Int32(0))))
 end
 
-# the text of the quiver as a file, as UTF-8 after the framebuffer in linear memory (the host reads it with `bq_save_base`):
-# its length in bytes, 0 if there is no quiver. The session counts as saved: the host hands the file to the user.
-function bq_save(st::BQState)::Int32
-    s = st.app.session
-    s === nothing && return Int32(0)
-    text = BrewQuiverUICore.quiver_text(s)
+# `text` as UTF-8 after the framebuffer in linear memory (the host reads it from `bq_save_base`): its length in bytes
+function _write_text!(st::BQState, text::String)::Int32
     n = Int32(ncodeunits(text))
     base = bq_save_base(st)
     WasmTarget.linear_mem_ensure!(base + n)
     for i in 1:Int(n)
         WasmTarget.linear_mem_store_u8!(base + Int32(i - 1), codeunit(text, i))
     end
+    return n
+end
+
+# the text of the quiver as a file: its length in bytes, 0 if there is no quiver. The session counts as saved: the host
+# hands the file to the user.
+function bq_save(st::BQState)::Int32
+    s = st.app.session
+    s === nothing && return Int32(0)
+    n = _write_text!(st, BrewQuiverUICore.quiver_text(s))
     BrewQuiverUICore.mark_saved!(s)
     BrewQuiverApp.refresh!(st.app)
     return n
+end
+
+# the units the user chose, as the indices of the choices of each role, in the order of `unit_choices`: "1,4,2,..."; the
+# host keeps the text in the browser's storage (see `bq_set_prefs`)
+function bq_prefs(st::BQState)::Int32
+    io = IOBuffer()
+    first = true
+    for c in BrewQuiverUICore.unit_choices(st.app.prefs)
+        first || write(io, ',')
+        first = false
+        print(io, c.chosen)
+    end
+    return _write_text!(st, String(take!(io)))
+end
+
+# the units from the text of `bq_prefs` (a text that does not fit leaves what it does not fit as it was)
+function bq_set_prefs(st::BQState, text::WasmTarget.WasmExternRef)::Int32
+    s = WasmTarget.from_js_string(text)
+    p = st.app.prefs
+    k = 0
+    i = 1
+    n = ncodeunits(s)
+    for c in BrewQuiverUICore.unit_choices(p)
+        k += 1
+        v = 0
+        while i <= n && codeunit(s, i) != 0x2c
+            d = Int(codeunit(s, i)) - 48
+            (0 <= d <= 9) && (v = v * 10 + d)
+            i += 1
+        end
+        i += 1
+        1 <= v <= length(c.choices) && (p = BrewQuiverUICore.with_unit(p, c.role, v))
+    end
+    st.app.prefs = p
+    st.app.session === nothing || (BrewQuiverUICore.set_units!(st.app.session, p); BrewQuiverApp.refresh!(st.app))
+    return Int32(k)
 end
 
 bq_save_base(st::BQState)::Int32 = Int32(length(st.fb.pixels) * 4 + 4 + 24 * 16)
