@@ -19,6 +19,9 @@ const Contents = BrewQuiverUICore.Contents
 const AbstractParameter = BrewQuiverUICore.AbstractParameter
 const nodeview = BrewQuiverUICore.nodeview
 
+"The concrete type of the sessions the app holds (a field of an abstract type does not compile to WebAssembly)."
+const AppSession = Session{BrewQuiverUICore.History{typeof(time)}}
+
 const KIND_LOT = Int8(1)
 const KIND_STAGE = Int8(2)
 const KIND_PRODUCT = Int8(3)
@@ -218,18 +221,6 @@ end
 quantity_text(x::Missing) = DASH
 quantity_text(x) = format(x)
 
-"""
-The text of the value of a field of an arrow. UICore's `format` covers quantities, numbers, symbols,
-texts and ingredients; a closed set tested with `isa`, as the web build needs.
-"""
-function field_text(v)::String
-    if v isa Number || v isa Missing || v isa Nothing || v isa AbstractString || v isa Symbol ||
-       v isa Remaining || v isa At || v isa AbstractIngredient
-        return format(v)
-    end
-    return String(nameof(typeof(v)))
-end
-
 # ---- the builders ----------------------------------------------------------------------------
 
 function node_info(sm::NodeSummary, pos::Vector{Float64})::NodeInfo
@@ -272,29 +263,29 @@ function node_results(x::NodeSummary)::Vector{KV}
     return rows
 end
 
-function node_contents(c)::Vector{KV}
+function node_contents(c::Union{Nothing, ContentsDetail})::Vector{KV}
     rows = KV[]
     c === nothing && return rows
-    for r in solid_rows(c)
-        push!(rows, KV(r.name, quantity_text(r.amount)))
+    for r in c.solids
+        push!(rows, KV(r.name, r.text))
     end
-    for r in liquor_rows(c)
-        push!(rows, KV(r.name, quantity_text(r.value)))
+    for r in c.liquid
+        push!(rows, KV(r.name, r.text))
     end
     return rows
 end
 
 """
-The amount of a lot of one ingredient (its mass or count) or of a liquor (its volume), and the name
-of the ingredient (`""` for a liquor); `nothing` for a lot of anything else.
+The text of the amount of a lot to retype ("4.50 kg", "10.0 L"): UICore's `amount` is the contents with the name of
+the ingredient ("4.50 kg Pale ale malt"), so it is read from the row of the initial contents.
 """
-function lot_amount(d)
-    rows = d.initial === nothing ? () : solid_rows(d.initial)
-    if length(rows) == 1 && rows[1].kind == "Portion"
-        return (amount = rows[1].amount, ingredient = rows[1].name)
+function lot_amount_text(d::NodeDetail)::String
+    if length(d.initial.solids) == 1 && !isempty(d.ingredient)
+        return d.initial.solids[1].text
+    elseif isempty(d.initial.solids) && !isempty(d.initial.liquid) && d.initial.liquid[1].value > 0
+        return d.initial.liquid[1].text          # a liquor: its water
     end
-    isempty(rows) && d.summary.volume !== missing && return (amount = d.summary.volume, ingredient = "")
-    return nothing
+    return d.amount
 end
 
 function node_detail_info(s::Session, label::Symbol)::DetailInfo
@@ -304,14 +295,9 @@ function node_detail_info(s::Session, label::Symbol)::DetailInfo
     inc = KV[KV(string(a.source, " →"), arrow_text(a)) for a in d.incoming]
     out = KV[KV(string("→ ", a.destination), arrow_text(a)) for a in d.outgoing]
     edits = EditField[]
-    ingredient = ""
-    if x.kind === :lot
-        la = lot_amount(d)
-        if la !== nothing
-            push!(edits, EditField(:amount, "Amount", quantity_text(la.amount)))
-            ingredient = la.ingredient
-        end
-    end
+    # a lot of one ingredient or of a liquor has an amount to retype
+    x.kind === :lot && !isempty(d.amount) && push!(edits, EditField(:amount, "Amount", lot_amount_text(d)))
+    ingredient = x.kind === :lot ? d.ingredient : ""
     # a lot has no results (its contents are what it holds), a stage and a product have
     return DetailInfo(DETAIL_NODE, string(label), sub, x.kind === :lot ? KV[] : node_results(x), inc, out,
                       node_contents(d.contents), copy(x.warnings), edits, ingredient)
@@ -327,14 +313,8 @@ function arrow_detail_info(s::Session, r::ArrowRef)::DetailInfo
     a = arrow_summary(s, r.source, r.destination, r.index)
     rows = KV[]
     edits = EditField[]
-    for f in fields(quiver(s)[r.source => r.destination][r.index])
-        v = f.value
-        # what a number, a quantity or a timing can be retyped as; an ingredient is shown only
-        if v isa Number || v isa Remaining || v isa At || (v isa Nothing && f.optional)
-            push!(edits, EditField(f.name, f.label, v isa Nothing ? "" : field_text(v)))
-        else
-            push!(rows, KV(f.label, field_text(v)))
-        end
+    for f in arrow_fields(s, r)
+        f.editable ? push!(edits, EditField(f.name, f.label, f.text)) : f.given && push!(rows, KV(f.label, f.text))
     end
     push!(rows, KV("Duration", quantity_text(a.duration)))
     a.moved_volume === missing || push!(rows, KV("Moved volume", quantity_text(a.moved_volume)))
@@ -376,7 +356,26 @@ const STYLE_KEY = "app.style"      # in the view of the product: the id of its B
 "The id of the style chosen for the node `label`, or \"\"."
 function style_of(s::Session, label::Symbol)::String
     v = get(nodeview(quiver(s), label), STYLE_KEY, nothing)
-    return v isa AbstractString ? String(v) : ""
+    return v isa String ? v : ""
+end
+
+const SG_UNIT = UnitfulBrewing.sg
+const SRM_UNIT = UnitfulBrewing.SRM
+
+"""
+`x` (a gravity in sg or a color in SRM, by `role`) as UICore shows it in the units of the preferences: its number as
+shown, the symbol of its unit and its decimals ("13.6 °P" is 13.6, "°P", 1). Read from UICore's text, which has the unit
+conversion (a closed set of units for the WebAssembly build); `NaN` where there is no value.
+"""
+function shown_number(s::Session, x::Float64, role::Symbol)::Tuple{Float64, String, Int}
+    isnan(x) && return NaN, "", 0
+    t = format(s, role === :gravity ? x * SG_UNIT : x * SRM_UNIT; role)
+    i = findfirst(' ', t)
+    i === nothing && return NaN, "", 0
+    num = t[1:i - 1]
+    v = tryparse(Float64, num)
+    dot = findfirst('.', num)
+    return (v === nothing ? NaN : v), t[i + 1:end], dot === nothing ? 0 : length(num) - dot
 end
 
 """
@@ -389,15 +388,12 @@ function bar_numbers(s::Session, m)::Tuple{Float64, Float64, Float64, String, In
     if role === :none
         return m.value, m.min, m.max, m.unit, m.name == "ABV" ? 1 : 0, 0.0
     end
-    u = BrewQuiverUICore.units(s)[role]
-    from = role === :gravity ? UNIT_CHOICES.gravity[1] : UNIT_CHOICES.color[1]      # sg, SRM
-    eq = BrewQuiverUICore.models_in_use(s).gravity
-    conv(x) = isnan(x) ? NaN : Float64(U.ustrip(u, U.dimension(u) == U.dimension(from) ? U.uconvert(u, x * from) :
-                                                     U.uconvert(u, x * from, eq)))
-    sym = BrewQuiverUICore.unit_symbol(u)
-    isg = sym == "sg"
-    dec = role === :gravity ? (isg ? 3 : 1) : 1
-    return conv(m.value), conv(m.min), conv(m.max), sym, dec, isg ? 1.0 : 0.0
+    v, sym, dec = shown_number(s, m.value, role)
+    lo, sym2, dec2 = shown_number(s, m.min, role)
+    hi, _, _ = shown_number(s, m.max, role)
+    isempty(sym) && (sym = sym2; dec = dec2)           # (no value: the unit of the range)
+    isempty(sym) && (sym = role === :gravity ? "sg" : "SRM"; dec = role === :gravity ? 3 : 1)
+    return v, lo, hi, sym, max(dec, dec2), sym == "sg" ? 1.0 : 0.0
 end
 
 function bar_texts(name::String, value::Float64, lo::Float64, hi::Float64, unit::String, dec::Int)::Tuple{String, String}
@@ -415,6 +411,14 @@ function bar_label(name::String, unit::String)::String
     return name
 end
 
+"The BJCP style with the id `id` (\"18B\"), or nothing."
+function style_by_id(id::String)::Union{Nothing, Style}
+    for x in BJCP_STYLES
+        x.id == id && return x
+    end
+    return nothing
+end
+
 "What the Style panel shows: the product (the selected one, else the last), its style and the comparison."
 function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
     final = 0; picked = 0
@@ -427,14 +431,7 @@ function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
     p == 0 && return NO_STYLE
     n = nodes[p]
     id = style_of(s, n.label)
-    st = nothing
-    if !isempty(id)
-        try
-            st = find_style(id)
-        catch e
-            e isa ArgumentError || rethrow()   # a style the guidelines do not have: none chosen
-        end
-    end
+    st = style_by_id(id)       # (no exception to catch: the WebAssembly build cannot read it)
     if st === nothing
         return StyleInfo(true, string(n.label), false, "", "", "", StyleBar[], false, n.has_color, n.color, "")
     end

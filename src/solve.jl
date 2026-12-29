@@ -38,8 +38,7 @@ function solve_options(st::AppState)::Vector{SolveOption}
     lots = Symbol[]
     for n in st.model.nodes
         n.kind == KIND_LOT || continue
-        ing = lot_ingredient(s, n.label)
-        ing !== nothing && unit_role(ing) === :fermentable && push!(lots, n.label)
+        amount_role(quiver(s)[n.label].initial) === :fermentable && push!(lots, n.label)
     end
     length(lots) > 1 && push!(out, SolveOption("all the fermentables, together", Amount(lots)))
     for n in st.model.nodes
@@ -55,14 +54,6 @@ function solve_options(st::AppState)::Vector{SolveOption}
     return out
 end
 
-"The ingredient of the lot `label`, or nothing."
-function lot_ingredient(s::Session, label::Symbol)
-    c = node_detail(s, label).initial
-    c isa Contents || return nothing
-    length(c.solids) == 1 || return nothing
-    x = only(c.solids)
-    return x isa Portion ? x.ingredient : nothing
-end
 
 "The goal text: a number, in the unit chosen."
 function parse_goal(text::String)::Float64
@@ -93,35 +84,31 @@ function run_solve!(st::AppState)::Bool
     m = SOLVE_MEASURES[clamp(Int(st.solve_measure), 1, length(SOLVE_MEASURES))]
     unit = m.units[clamp(Int(st.solve_unit), 1, length(m.units))]
     opt = opts[clamp(Int(st.solve_vary), 1, length(opts))]
-    result = Ref{Any}(nothing)
+    result = Ref{Union{Nothing, BrewQuiverUICore.Solution}}(nothing)
     ok = attempt!(st) do
         goal = parse_goal(text_buffer_string(st.solve_goal))
-        result[] = apply!(s, Solve([Target(node, m.name, goal, unit)], AbstractParameter[opt.parameter]))
+        result[] = apply!(s, Solve(Target[Target(node, m.name, goal, unit)], AbstractParameter[opt.parameter]))
     end
     if !ok
         push!(st.solve_report, st.message)
         return false
     end
-    rows = solution_rows(result[])
+    sol = result[]
+    sol === nothing && return false
+    rows = solution_rows(s, sol)
     push!(st.solve_report, rows.converged ? string("Solved in ", rows.iterations, " iterations.") :
                            string("Did not converge after ", rows.iterations, " iterations; the quiver keeps the last values."))
     for p in rows.parameters
-        push!(st.solve_report, p.value isa U.Quantity ? string(p.name, " is now ", format(s, p.value)) :
-                               string(p.name, ": all by a factor of ", fixed(p.value, 3)))
+        push!(st.solve_report, string(p.name, ": ", p.text))
     end
     for t in rows.targets
-        push!(st.solve_report, string(t.node, " ", t.quantity, ": wanted ", fixed_value(t.goal, 4),
-                                      ", reached ", fixed_value(t.reached, 4)))
+        push!(st.solve_report, string(t.node, " ", t.quantity, ": wanted ", t.goal, ", reached ", t.reached))
     end
     rows.converged || (st.message = "the solver did not converge")
     return rows.converged
 end
 
 # the unit as UICore writes it ("vols" for volumes of CO₂, "g/L"), not as Unitful prints it
-fixed_value(x::U.Quantity, n::Int)::String =
-    string(fixed(Float64(U.ustrip(x)), n), " ", BrewQuiverUICore.unit_symbol(U.unit(x)))
-fixed_value(x::Real, n::Int)::String = fixed(Float64(x), n)
-
 function open_solve!(st::AppState)::Nothing
     st.session === nothing && return nothing
     i = selected_node(st)

@@ -11,7 +11,7 @@ The state of the application: the editing session of the quiver in `path` (or no
 The model is rebuilt by [`refresh!`](@ref) after anything that changes the session.
 """
 Base.@kwdef mutable struct AppState
-    session::Union{Nothing, Session} = nothing
+    session::Union{Nothing, AppSession} = nothing
     model::ViewModel = EMPTY_MODEL
     table::RichTable = RichTable(TableColumn[], TableRow[])
     table_nodes::Vector{Int} = Int[]  # the node (index in `model.nodes`) of each row of the table; 0 for a group
@@ -58,6 +58,7 @@ Base.@kwdef mutable struct AppState
     prefs::UnitPreferences = UnitPreferences()   # the units shown and typed, given to every session
     prefs_path::String = ""           # where they are saved; "" is UICore's units_path()
     last_dir::String = "."            # where the file dialog opens
+    file_request::Symbol = :none      # on the web: the file the user asked for (:open, :save, :import), for the host to take (see wasm/)
     native::Bool = false              # ask for files with the operating system's dialog, if it has one (set by `run`)
     prefs_open::Bool = false          # the preferences window
     help_open::Bool = false           # the keyboard shortcuts
@@ -78,7 +79,7 @@ Base.@kwdef mutable struct AppState
     quit::Bool = false                # set when the user confirmed leaving
 end
 
-function AppState(session::Union{Nothing, Session})
+function AppState(session::Union{Nothing, AppSession})
     st = AppState(; session)
     session === nothing || set_units!(session, st.prefs)
     refresh!(st)

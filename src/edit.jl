@@ -49,21 +49,6 @@ end
 
 # ---- the values typed in the inspector -----------------------------------------------------------
 
-"The current value of the field `name` of the selected lot or arrow, for the parser to read a bare number in its unit."
-function current_value(s::Session, name::Symbol)
-    for r in selection(s)
-        if r isa NodeRef && name === :amount
-            la = lot_amount(node_detail(s, r.label))
-            return la === nothing ? nothing : la.amount
-        elseif r isa ArrowRef
-            for f in fields(quiver(s)[r.source => r.destination][r.index])
-                f.name === name && return f.value
-            end
-        end
-    end
-    return nothing
-end
-
 """
     commit_field!(state, name, text) -> Bool
 
@@ -76,16 +61,11 @@ function commit_field!(st::AppState, name::Symbol, text::String)::Bool
     for r in selection(s)
         if r isa NodeRef && name === :amount
             return attempt!(st) do
-                cur = current_value(s, name)
-                # a bare number is in the unit of the ingredient's role (lb for a malt, oz for a hop, ...)
-                ing = lot_ingredient(s, r.label)
-                v = ing === nothing ? parse_value(s, text, cur) : parse_value(s, text, cur; role = unit_role(ing))
-                apply!(s, SetAmount(r.label, v))
+                edit_amount!(s, r.label, text)          # UICore reads it in the unit of the ingredient's role
             end
         elseif r isa ArrowRef
             return attempt!(st) do
-                v = isempty(strip(text)) ? nothing : parse_value(s, text, current_value(s, name))
-                apply!(s, SetArrowField(r.source, r.destination, r.index, name, v))
+                edit_arrow_field!(s, r, name, text)
             end
         end
     end
@@ -102,11 +82,10 @@ Adds a lot of the ingredient `name` of the catalog (at a typical amount) and sel
 function add_lot!(st::AppState, name::String)::Bool
     s = st.session
     s === nothing && return false
-    label = fresh_label(s, name)
+    label = Ref(:node)
     ok = attempt!(st) do
-        ing = find_ingredient(s, name)
-        apply!(s, AddNode(label, ing => default_amount(s, ing)))
-        select!(s, NodeRef(label))
+        label[] = BrewQuiverUICore.add_lot!(s, name)
+        select!(s, NodeRef(label[]))
     end
     ok && (st.reveal = true; refresh!(st))
     return ok
@@ -118,7 +97,7 @@ function add_water!(st::AppState)::Bool
     s === nothing && return false
     label = fresh_label(s, "water")
     ok = attempt!(st) do
-        apply!(s, AddNode(label, BrewQuiverUICore.water(10 * U.u"L")))
+        apply!(s, AddNode(label, Contents(BrewQuiverUICore.water(10 * U.u"L")), nothing))
         select!(s, NodeRef(label))
     end
     ok && (st.reveal = true; refresh!(st))
@@ -131,7 +110,7 @@ function add_stage!(st::AppState)::Bool
     s === nothing && return false
     label = fresh_label(s, "stage")
     ok = attempt!(st) do
-        apply!(s, AddNode(label))
+        apply!(s, AddNode(label, Contents(), nothing))
         select!(s, NodeRef(label))
     end
     ok && (st.reveal = true; refresh!(st))
@@ -145,7 +124,7 @@ function change_ingredient!(st::AppState, name::String)::Bool
     for r in selection(s)
         r isa NodeRef || continue
         return attempt!(st) do
-            apply!(s, SetIngredient(r.label, find_ingredient(s, name)))
+            set_ingredient!(s, r.label, name)
         end
     end
     return false

@@ -122,15 +122,31 @@ src/
 tools/                  flatten_glass.jl: the glass drawing to polygons
 test/                   headless tests; fixtures in test/data
 docs/                   design.md and its images
-wasm/                   (milestone 4) its own environment: WasmTarget, Strata pinned exactly, build.jl, adapters,
-                        host.js, worker.js, index.html, probes and smoke tests
-.github/workflows/      ci.yml; pages.yml (milestone 4)
+wasm/                   the web build, with its own environment (WasmTarget): src/ (the web entry, the overlays of what
+                        the browser cannot do), host/ (the JavaScript host), build.jl, make_site.sh, test/smoke_chrome.js
+.github/workflows/      ci.yml; pages.yml (builds and deploys the web version)
 ```
 
 The view code is the package itself (`src/`), so that the tests and the web environment `using BrewQuiverApp`.
-Only `desktop.jl` is native-only (the menus and windows of the files call it; the web build will put the host's
-files behind the same functions); the web entry (milestone 4) will export a state and a frame function that call
-the same `render!`, and a JavaScript host will own the canvas, the files and the browser storage.
+Only `desktop.jl` is native-only. The web entry (`wasm/src/BrewQuiverAppWeb.jl`) keeps a state and a frame function that
+call the same `render!`; a JavaScript host owns the canvas, the input and the files (the file to open comes from a
+file input, through `bq_open`).
+
+### The web version
+
+```bash
+julia --project=wasm wasm/build.jl      # about 20 minutes: the whole frame to WebAssembly (Julia 1.12)
+bash wasm/make_site.sh                  # wasm/build/web/index.html, the atlas and the sample quiver
+node wasm/test/smoke_chrome.js          # opens it in Chromium, selects a lot and edits its amount
+```
+
+Serve `wasm/build/web` over HTTP (Chrome or Edge: WasmGC). The same views run in the browser, with the engine
+compiled alongside; opening a quiver is a file chooser, saving downloads the file, and the preferences are kept
+for the session only. What differs from the desktop: no BeerJSON import yet, no file dialogs of the operating
+system (the browser's own), and the models are the default ones (UICore's WebAssembly build refuses `SetModels`:
+the brew is compiled for one combination of models).
+
+![The web version, editing the amount of a lot](docs/images/web-edit.png)
 
 ## Use
 
