@@ -22,9 +22,9 @@ BrewingFormulas = {rev = "main", url = "https://github.com/JuliaBrewing/BrewingF
 UnitfulBrewing = {rev = "main", url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl"}
 
 [compat]
-BeerJSON = "0.0.3"
-BrewQuiver = "0.0.20 - 0.0"
-BrewQuiverUICore = "0.0.10 - 0.0"
+BeerJSON = "0.0.4"
+BrewQuiver = "0.0.21 - 0.0"
+BrewQuiverUICore = "0.0.11 - 0.0"
 BrewingFormulas = "0.2.1"
 PrecompileTools = "1"
 Strata = "1.7"

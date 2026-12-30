@@ -473,6 +473,25 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test isempty(st.import_names) && st.model.status.file == "" && st.model.status.dirty
     end
 
+    @testset "importing a BeerJSON recipe from its text (the web version)" begin
+        text = read(joinpath(DATA, "bitter.beerjson.json"), String)
+        st = A.AppState(SINGLE)
+        @test A.import_beerjson_text!(st, text)               # one recipe: imported at once
+        @test st.model.status.file == "" && st.model.status.dirty && !isempty(st.model.nodes) && st.import_text == ""
+        # not a BeerJSON document: the status bar says so, the quiver stays
+        n = length(st.model.nodes)
+        @test !A.import_beerjson_text!(st, "{ not json") && st.message == BrewQuiverUICore.NOT_BEERJSON
+        @test !A.import_beerjson_text!(st, read(joinpath(DATA, "single_batch.quiver.json"), String)) && !isempty(st.message)
+        @test length(st.model.nodes) == n
+        # a recipe that does not exist
+        st.import_text = text
+        @test !A.import_text_recipe!(st, 7) && st.message == BrewQuiverUICore.NO_SUCH_RECIPE
+        # the recipe the user chose, from the text (the web build's chooser calls this)
+        st = A.AppState(SINGLE)
+        st.import_text = text
+        @test A.import_text_recipe!(st, 1) && st.model.status.dirty && st.model.status.file == "" && st.import_text == ""
+    end
+
     @testset "the shortcuts of the files" begin
         mktempdir() do dir
             st = A.AppState(SINGLE); win = Window(st)

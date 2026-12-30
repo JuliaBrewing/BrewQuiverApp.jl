@@ -333,6 +333,11 @@ function bq_open_text(st::BQState, json::String)::Int32
     return Int32(1)
 end
 
+"Imports the BeerJSON recipe whose document has the text `json` (a JavaScript string): at once if it holds one, else the window asks which; 1 if it did either, else 0 (the status bar says why)."
+function bq_import(st::BQState, json::WasmTarget.WasmExternRef)::Int32
+    return BrewQuiverApp.import_beerjson_text!(st.app, WasmTarget.from_js_string(json)) ? Int32(1) : Int32(0)
+end
+
 # the file the user asked for (1 open, 2 save, 3 import BeerJSON; 4 the units changed), once: the host answers it
 function bq_file_request(st::BQState)::Int32
     r = st.app.file_request

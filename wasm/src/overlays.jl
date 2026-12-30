@@ -38,7 +38,8 @@ WasmTarget.@wasm_overlay BrewQuiverApp.save_file!(st::BrewQuiverApp.AppState)::B
 WasmTarget.@wasm_overlay BrewQuiverApp.save_to!(st::BrewQuiverApp.AppState, path::String)::Bool =
     (st.session === nothing || (st.file_request = :save); false)
 WasmTarget.@wasm_overlay BrewQuiverApp.finish_dialog!(st::BrewQuiverApp.AppState)::Nothing = nothing
-WasmTarget.@wasm_overlay BrewQuiverApp.import_recipe!(st::BrewQuiverApp.AppState, path::String, which::Int)::Bool = false
+WasmTarget.@wasm_overlay BrewQuiverApp.import_recipe!(st::BrewQuiverApp.AppState, path::String, which::Int)::Bool =
+    BrewQuiverApp.import_text_recipe!(st, which)
 
 # the units are not saved in a file (the host keeps them in the browser's storage)
 WasmTarget.@wasm_overlay function BrewQuiverApp.set_prefs!(st::BrewQuiverApp.AppState, prefs::BrewQuiverUICore.UnitPreferences)::Nothing
@@ -50,4 +51,3 @@ end
 
 # the file dialog of the window scans the file system; the web build asks the host for files instead
 WasmTarget.@wasm_overlay BrewQuiverApp.dialog_view!(ui::Strata.UIContext, st::BrewQuiverApp.AppState)::Nothing = nothing
-WasmTarget.@wasm_overlay BrewQuiverApp.import_view!(ui::Strata.UIContext, st::BrewQuiverApp.AppState)::Nothing = nothing
