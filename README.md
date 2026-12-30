@@ -1,5 +1,7 @@
 # BrewQuiverApp.jl
 
+[![App](https://img.shields.io/badge/App-online-orange.svg)](https://juliabrewing.github.io/BrewQuiverApp.jl/) [![CI](https://github.com/JuliaBrewing/BrewQuiverApp.jl/actions/workflows/ci.yml/badge.svg)](https://github.com/JuliaBrewing/BrewQuiverApp.jl/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) ![GitHub repo size](https://img.shields.io/github/repo-size/JuliaBrewing/BrewQuiverApp.jl)
+
 The graphical interface of [BrewQuiver.jl](https://github.com/JuliaBrewing/BrewQuiver.jl): a
 standalone desktop application and, from the same view code, a static web version that runs the engine
 in the browser. Both are built with [Strata.jl](https://github.com/dustinthomas/Strata.jl).
@@ -92,10 +94,32 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
 
 ![The style dials](docs/images/style-panel.png)
 
+## The web version (milestone 4)
+
+Online at <https://juliabrewing.github.io/BrewQuiverApp.jl/> (Chrome or Edge, a phone too); built and deployed by
+`.github/workflows/pages.yml`. To build it here:
+
+```bash
+julia --project=wasm wasm/build.jl      # about 20 minutes: the whole frame to WebAssembly (Julia 1.12)
+bash wasm/make_site.sh                  # wasm/build/web/index.html, the atlas and the sample quiver
+node wasm/test/smoke_chrome.js          # opens it in Chromium, selects a lot and edits its amount
+```
+
+Serve `wasm/build/web` over HTTP (Chrome or Edge: WasmGC). The same views run in the browser, with the engine
+compiled alongside; opening a quiver or importing a BeerJSON recipe is a file chooser (a document with several recipes asks which one),
+saving downloads the file, and the preferences are kept in the browser's storage. What differs from the desktop: no
+file dialogs of the operating system (the browser's own), no ingredient library for an imported recipe, and the
+warnings of an import are not kept.
+
+![The web version, editing the amount of a lot](docs/images/web-edit.png)
+
+On a narrow screen (a phone) one panel is shown at a time, chosen by tabs; see [docs/design.md](docs/design.md).
+
+![The web version on a phone, the table tab](docs/images/web-phone-table.png)
+
 ## Repository layout
 
-Following [PhasePortraitApp.jl](https://github.com/rmsrosa/PhasePortraitApp.jl): the view code once, a desktop
-entry, and a separate environment for the web build.
+The view code once, a desktop entry, and a separate environment for the web build.
 
 ```
 Project.toml            deps: BrewQuiver, BrewQuiverUICore, Strata, PrecompileTools (and their unregistered siblings)
@@ -132,24 +156,6 @@ The view code is the package itself (`src/`), so that the tests and the web envi
 functions with overlays (`wasm/src/overlays.jl`). The web entry (`wasm/src/BrewQuiverAppWeb.jl`) keeps a state and a frame function that
 call the same `render!`; a JavaScript host owns the canvas, the input and the files (the file to open or to import comes
 from a file input, through `bq_open` and `bq_import`).
-
-### The web version
-
-```bash
-julia --project=wasm wasm/build.jl      # about 20 minutes: the whole frame to WebAssembly (Julia 1.12)
-bash wasm/make_site.sh                  # wasm/build/web/index.html, the atlas and the sample quiver
-node wasm/test/smoke_chrome.js          # opens it in Chromium, selects a lot and edits its amount
-```
-
-Serve `wasm/build/web` over HTTP (Chrome or Edge: WasmGC). The same views run in the browser, with the engine
-compiled alongside; opening a quiver or importing a BeerJSON recipe is a file chooser (a document with several recipes asks which one),
-saving downloads the file, and the preferences are kept in the browser's storage. What differs from the desktop: no
-file dialogs of the operating system (the browser's own), no ingredient library for an imported recipe, and the
-warnings of an import are not kept.
-
-![The web version, editing the amount of a lot](docs/images/web-edit.png)
-
-On a narrow screen (a phone) one panel is shown at a time, chosen by tabs; see [docs/design.md](docs/design.md).
 
 ## Use
 
