@@ -323,15 +323,20 @@ function presentGl() {
   }
 }
 // ---- files: the module asks (bq_file_request), the host takes the text of a file or gives one ----------------
-// 1 open (a file input; the text goes to bq_open), 2 save (the text of the quiver is downloaded), 3 import (not in the
-// web version yet: the status bar of the application says so).
+// 1 open (a file input; the text goes to bq_open), 2 save (the text of the quiver is downloaded), 3 import (a file
+// input; the text of the BeerJSON document goes to bq_import), 4 the units changed.
 let picking = false;
 function openText(text) {
   const ok = ex.web_open(st, text);
   kick(true);
   return ok;
 }
-function pickFile() {
+function importText(text) {
+  const ok = ex.web_import(st, text);
+  kick(true);
+  return ok;
+}
+function pickFile(import_ = false) {
   if (picking) return;
   picking = true;
   const input = document.createElement('input');
@@ -340,7 +345,7 @@ function pickFile() {
   input.onchange = async () => {
     picking = false;
     const f = input.files && input.files[0];
-    if (f) openText(await f.text());
+    if (f) { const text = await f.text(); import_ ? importText(text) : openText(text); }
   };
   input.oncancel = () => { picking = false; };
   input.click();
@@ -382,6 +387,7 @@ function handleFileRequest() {
   if (typeof ex.web_file_request !== 'function') return;
   const r = ex.web_file_request(st) | 0;
   if (r === 1) pickFile();
+  else if (r === 3) pickFile(true);
   else if (r === 2) saveFile();
   else if (r === 4) savePrefs();
 }

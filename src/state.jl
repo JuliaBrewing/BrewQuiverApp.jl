@@ -57,6 +57,7 @@ Base.@kwdef mutable struct AppState
     confirm_arg::String = ""          # ... and its argument (the template)
     import_path::String = ""          # the BeerJSON document being imported, and the names of its recipes
     import_names::Vector{String} = String[]
+    import_text::String = ""         # ... or its text, in the web version, which has no file
     prefs::UnitPreferences = UnitPreferences()   # the units shown and typed, given to every session
     prefs_path::String = ""           # where they are saved; "" is UICore's units_path()
     last_dir::String = "."            # where the file dialog opens

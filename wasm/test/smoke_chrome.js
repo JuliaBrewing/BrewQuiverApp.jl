@@ -15,6 +15,8 @@ const server = http.createServer((req, res) => {
     res.end(d);
   });
 });
+const MENU_FILE = [37, 15];     // the File menu of the menu bar and its Import item (1440 x 900)
+const MENU_IMPORT = [100, 133];
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = 'http://127.0.0.1:' + server.address().port + '/?hud=1';
@@ -44,6 +46,22 @@ const server = http.createServer((req, res) => {
   const after = await p.screenshot({ path: path.join(root, '..', 'smoke.png') });
   const hud = await p.evaluate(() => document.getElementById('hud').textContent);
   console.log(hud);
+  // import: File > Import a BeerJSON recipe, the file input is answered with a recipe (one recipe: imported at once)
+  const ip = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  ip.on('pageerror', (e) => errors.push(e.message));
+  await ip.goto(url);
+  await ip.waitForTimeout(3000);
+  const ibox = await (await ip.$('#c')).boundingBox();
+  const at2 = (x, y) => [ibox.x + x * ibox.width / 1440, ibox.y + y * ibox.height / 900];
+  const imp0 = await ip.screenshot();
+  await ip.mouse.click(...at2(MENU_FILE[0], MENU_FILE[1]));
+  await ip.waitForTimeout(300);
+  const [chooser] = await Promise.all([ip.waitForEvent('filechooser', { timeout: 5000 }), ip.mouse.click(...at2(MENU_IMPORT[0], MENU_IMPORT[1]))]);
+  await chooser.setFiles(path.join(__dirname, '..', '..', 'test', 'data', 'bitter.beerjson.json'));
+  await ip.waitForTimeout(1500);
+  const imp1 = await ip.screenshot({ path: path.join(root, '..', 'smoke-import.png') });
+  if (Buffer.compare(imp0, imp1) === 0) { console.error('the import changed nothing'); process.exit(1); }
+  console.log('imported a BeerJSON recipe');
   // the units kept in the browser: stored indices are read at the start and come back the same
   const ctx0 = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx0.addInitScript(() => window.localStorage.setItem('brewquiver.units', '4,1,1,1,1,1,1,1,1,1,1'));

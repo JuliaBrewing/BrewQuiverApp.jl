@@ -12,10 +12,10 @@ WasmTarget = "9f3a1415-1112-405b-ae89-c61daf9872bd"
 
 # Its own environment, as BrewQuiver's and UICore's wasm/: nothing here is a dependency of the app.
 [sources]
-BeerJSON = {rev = "v0.0.3", url = "https://github.com/JuliaBrewing/BeerJSON.jl"}
-BrewQuiver = {rev = "v0.0.20", url = "https://github.com/JuliaBrewing/BrewQuiver.jl"}
+BeerJSON = {rev = "v0.0.4", url = "https://github.com/JuliaBrewing/BeerJSON.jl"}
+BrewQuiver = {rev = "v0.0.21", url = "https://github.com/JuliaBrewing/BrewQuiver.jl"}
 BrewQuiverApp = {path = ".."}
-BrewQuiverUICore = {rev = "v0.0.10", url = "https://github.com/JuliaBrewing/BrewQuiverUICore.jl"}
+BrewQuiverUICore = {rev = "v0.0.11", url = "https://github.com/JuliaBrewing/BrewQuiverUICore.jl"}
 BrewingFormulas = {rev = "v0.2.1", url = "https://github.com/JuliaBrewing/BrewingFormulas.jl"}
 UnitfulBrewing = {rev = "v0.2.1", url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl"}
 WasmTarget = {rev = "main", url = "https://github.com/GroupTherapyOrg/WasmTarget.jl"}

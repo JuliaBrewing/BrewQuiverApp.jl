@@ -162,6 +162,39 @@ function import_beerjson!(st::AppState, path::String)::Bool
     return true
 end
 
+"""
+The document whose text is `text` (the web version has no file): its only recipe is imported, with several the user
+chooses one. The status bar says why when it cannot be imported.
+"""
+function import_beerjson_text!(st::AppState, text::String)::Bool
+    names = try_recipe_names_text(text)
+    if names isa ImportFailure
+        st.message = names.reason
+        return false
+    end
+    if isempty(names)
+        st.message = NO_SUCH_RECIPE
+        return false
+    end
+    st.import_text = text
+    length(names) == 1 && return import_text_recipe!(st, 1)
+    st.import_path = "The file"
+    st.import_names = names
+    return true
+end
+
+"Imports the recipe `which` of the document in `st.import_text`, as a new, unsaved quiver."
+function import_text_recipe!(st::AppState, which::Int)::Bool
+    s = try_import_recipe_text(st.import_text, which)
+    st.import_text = ""
+    if s isa ImportFailure
+        st.message = s.reason
+        return false
+    end
+    adopt!(st, s)
+    return true
+end
+
 "Does what waits for the answer (or for there being nothing to lose): `:new`, `:open`, `:import` or `:quit`."
 function proceed!(st::AppState, action::Symbol, arg::String)::Nothing
     if action === :new

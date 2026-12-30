@@ -63,6 +63,7 @@ entries = [
     WasmTarget.Entry(B.web_reserve, (Int32,)),
     WasmTarget.Entry(B.bq_resize, (E, Int32, Int32, Float32)),
     WasmTarget.Entry(B.bq_open, (E, X)),
+    WasmTarget.Entry(B.bq_import, (E, X)),
     WasmTarget.Entry(B.bq_file_request, (E,)),
     WasmTarget.Entry(B.bq_save, (E,)),
     WasmTarget.Entry(B.bq_save_base, (E,)),
