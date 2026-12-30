@@ -102,6 +102,12 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
         ui_menu_item!(ui, widget_id("mi_shortcuts"), "Keyboard shortcuts"; shortcut = "F1") && (st.help_open = true)
         end_menu!(ui)
     end
+    ui_spacer!(ui; weight = 1.0f0)
+    if !st.narrow
+        ui_label!(ui, "BrewQuiver"; bold = true)
+        ui_label!(ui, string("v", APP_VERSION); color = with_alpha(ui.theme.text, 0x99))
+    end
+    ui_canvas!(ui, GITHUB_ID; width = GITHUB_SIZE + 4.0f0, height = GITHUB_SIZE + 4.0f0, weight = 0.0f0)
     end_menu_bar!(ui)
     return nothing
 end
@@ -260,6 +266,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     preferences_view!(ui, st)
     help_view!(ui, st)
     end_base!(ui, list)
+    github_view!(list, ui, st, GITHUB_ID)       # on the menu bar: drawn after the widgets, which cover it
     end_overlays!(ui, list)
     return nothing
 end

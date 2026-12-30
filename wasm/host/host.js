@@ -324,7 +324,8 @@ function presentGl() {
 }
 // ---- files: the module asks (bq_file_request), the host takes the text of a file or gives one ----------------
 // 1 open (a file input; the text goes to bq_open), 2 save (the text of the quiver is downloaded), 3 import (a file
-// input; the text of the BeerJSON document goes to bq_import), 4 the units changed.
+// input; the text of the BeerJSON document goes to bq_import), 4 the units changed, 5 open the repository.
+const REPO_URL = 'https://github.com/JuliaBrewing/BrewQuiverApp.jl';   // what the GitHub mark of the menu bar opens
 let picking = false;
 function openText(text) {
   const ok = ex.web_open(st, text);
@@ -390,6 +391,7 @@ function handleFileRequest() {
   else if (r === 3) pickFile(true);
   else if (r === 2) saveFile();
   else if (r === 4) savePrefs();
+  else if (r === 5) window.open(REPO_URL, '_blank', 'noopener');
 }
 function frame(now) {
   if (painting) return;

@@ -62,6 +62,10 @@ const MENU_IMPORT = [100, 133];
   const imp1 = await ip.screenshot({ path: path.join(root, '..', 'smoke-import.png') });
   if (Buffer.compare(imp0, imp1) === 0) { console.error('the import changed nothing'); process.exit(1); }
   console.log('imported a BeerJSON recipe');
+  // the GitHub mark at the right end of the menu bar opens the repository in a new tab
+  const [popup] = await Promise.all([ip.context().waitForEvent('page', { timeout: 5000 }), ip.mouse.click(...at2(1412, 17))]);
+  console.log('the GitHub mark opened a tab:', popup.url());
+  await popup.close();
   // the units kept in the browser: stored indices are read at the start and come back the same
   const ctx0 = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx0.addInitScript(() => window.localStorage.setItem('brewquiver.units', '4,1,1,1,1,1,1,1,1,1,1'));

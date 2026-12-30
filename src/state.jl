@@ -61,6 +61,8 @@ Base.@kwdef mutable struct AppState
     prefs::UnitPreferences = UnitPreferences()   # the units shown and typed, given to every session
     prefs_path::String = ""           # where they are saved; "" is UICore's units_path()
     last_dir::String = "."            # where the file dialog opens
+    open_links::Bool = true           # whether a link opens the browser (tests turn it off)
+    link::String = ""                 # the last link opened
     file_request::Symbol = :none      # on the web: the file the user asked for (:open, :save, :import), for the host to take (see wasm/)
     native::Bool = false              # ask for files with the operating system's dialog, if it has one (set by `run`)
     prefs_open::Bool = false          # the preferences window
