@@ -12,7 +12,7 @@ orange dots mark the nodes whose results changed in the last step; `⚠` marks a
 
 | | Region | Shows | Reads from UICore |
 |---|---|---|---|
-| 1 | **Menu bar and toolbar** | File, Edit, View, Brew, Help. Open, Save, Undo, Redo, Arrange, Zoom, Fit. The Undo item reads "Undo Set :pale to 4.8 kg". | `undo_description`, `redo_description`, `canundo`, `canredo` |
+| 1 | **Menu bar and toolbar** | File, Edit, View, Brew, Help; at the right end of the menu bar, the name (BrewQuiver), the version (that of `Project.toml`) and the GitHub mark, a link to the repository (the mark alone in a narrow window). Open, Save, Undo, Redo, Arrange, Zoom, Fit. The Undo item reads "Undo Set :pale to 4.8 kg". | `undo_description`, `redo_description`, `canundo`, `canredo` |
 | 2 | **Graph** (centre) | The quiver as a layered graph. A card per node: swatch of the beer's color, label, volume and gravity (a lot shows its contents). A band per vessel. Arrows between cards, labelled when the label says something (`Boil 60 min`, `30 g`); a plain transfer has none. | `positions`, `node_summaries`, `arrow_summaries`, `vessel_groups` |
 | 3 | **Dock** (bottom) | Tabs. *Vessels* (M1): a table grouped by vessel, with the results of each stage: volume, gravity, ABV, IBU, color swatch, temperature, pH. The lots are a collapsed group, since they have no results. *History* (M2), *Timeline* and *Targets* (M3), and *Style* (see below). | `node_summaries`, `vessel_groups`; `history`; `vessel_bookings`; `Solve`, `solution_rows` |
 | 4 | **Inspector** (right) | The selected node or arrow: results, arrows in and out, contents. From M2 the same panel holds the forms (amounts, arrow fields, with units). | `node_detail`, `fields`, `parse_value` |

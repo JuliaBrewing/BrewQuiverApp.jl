@@ -457,6 +457,18 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         end
     end
 
+    @testset "the first line: the name, the version and the GitHub mark" begin
+        @test A.APP_VERSION == Base.parsed_toml(joinpath(@__DIR__, "..", "Project.toml"))["version"]
+        st = A.AppState(SINGLE); st.open_links = false
+        win = Window(st)
+        frames!(win, 2)
+        r = widget_rect(win.ui, A.GITHUB_ID)
+        @test r.w > 0 && r.y < 40                                   # in the menu bar, at its right end
+        @test r.x + r.w > 1300
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+        @test st.link == A.REPO_URL
+    end
+
     @testset "importing a BeerJSON recipe" begin
         bj = joinpath(DATA, "bitter.beerjson.json")
         st = A.AppState(SINGLE); win = Window(st)

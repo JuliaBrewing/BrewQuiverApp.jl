@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.2
+## 0.0.1
 
 The first version: a graphical interface for [BrewQuiver.jl](https://github.com/JuliaBrewing/BrewQuiver.jl), as a
 desktop application and as a static web version that runs in the browser, with no server.
