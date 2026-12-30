@@ -13,9 +13,9 @@ This package is **under development** and not registered. It takes BrewQuiver an
 | 0 | setup, and the [design of the main window](docs/design.md) |
 | 1 | a read-only viewer of `.quiver.json` files |
 | 2 | editing, undo and redo |
-| 3 | files, preferences, targets, timeline (this one) |
-| 4 | the web build |
-| 5 | a standalone desktop bundle |
+| 3 | files, preferences, targets, timeline |
+| 4 | the web build (done) |
+| 5 | a standalone desktop bundle (not started) |
 
 ## Layers
 
@@ -95,7 +95,7 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
 ## Repository layout
 
 Following [PhasePortraitApp.jl](https://github.com/rmsrosa/PhasePortraitApp.jl): the view code once, a desktop
-entry, and (milestone 4) a separate environment for the web build.
+entry, and a separate environment for the web build.
 
 ```
 Project.toml            deps: BrewQuiver, BrewQuiverUICore, Strata, PrecompileTools (and their unregistered siblings)
@@ -116,8 +116,8 @@ src/
   solve.jl, preferences.jl, help_view.jl   the windows of the solver, the units and models, the shortcuts
   view.jl               render!: the frame
   headless.jl           snapshot: a frame on the CPU, for tests and screenshots
-  desktop.jl            the file system (open, save, import, the units file) and run: the native window (not on the
-                        web path)
+  desktop.jl            the file system (open, save, import, the units file) and run: the native window (the web
+                        build replaces what needs the system, see wasm/src/overlays.jl)
   precompile.jl         the workload compiled with the package
 tools/                  flatten_glass.jl: the glass drawing to polygons
 test/                   headless tests; fixtures in test/data
@@ -128,9 +128,10 @@ wasm/                   the web build, with its own environment (WasmTarget): sr
 ```
 
 The view code is the package itself (`src/`), so that the tests and the web environment `using BrewQuiverApp`.
-Only `desktop.jl` is native-only. The web entry (`wasm/src/BrewQuiverAppWeb.jl`) keeps a state and a frame function that
-call the same `render!`; a JavaScript host owns the canvas, the input and the files (the file to open comes from a
-file input, through `bq_open`).
+`desktop.jl` is the part that needs the operating system (files, dialogs, the window); the web build replaces those
+functions with overlays (`wasm/src/overlays.jl`). The web entry (`wasm/src/BrewQuiverAppWeb.jl`) keeps a state and a frame function that
+call the same `render!`; a JavaScript host owns the canvas, the input and the files (the file to open or to import comes
+from a file input, through `bq_open` and `bq_import`).
 
 ### The web version
 

@@ -15,11 +15,11 @@ UnitfulBrewing = "0971afc3-6d60-4b49-b3a1-be0ef054b0bb"
 # Julia 1.12 does not apply the [sources] of a dependency, so the unregistered packages that
 # BrewQuiver and BrewQuiverUICore need are listed here too.
 [sources]
-BeerJSON = {rev = "main", url = "https://github.com/JuliaBrewing/BeerJSON.jl"}
-BrewQuiver = {rev = "main", url = "https://github.com/JuliaBrewing/BrewQuiver.jl"}
-BrewQuiverUICore = {rev = "main", url = "https://github.com/JuliaBrewing/BrewQuiverUICore.jl"}
-BrewingFormulas = {rev = "main", url = "https://github.com/JuliaBrewing/BrewingFormulas.jl"}
-UnitfulBrewing = {rev = "main", url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl"}
+BeerJSON = {rev = "v0.0.4", url = "https://github.com/JuliaBrewing/BeerJSON.jl"}
+BrewQuiver = {rev = "v0.0.21", url = "https://github.com/JuliaBrewing/BrewQuiver.jl"}
+BrewQuiverUICore = {rev = "v0.0.11", url = "https://github.com/JuliaBrewing/BrewQuiverUICore.jl"}
+BrewingFormulas = {rev = "v0.2.1", url = "https://github.com/JuliaBrewing/BrewingFormulas.jl"}
+UnitfulBrewing = {rev = "v0.2.1", url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl"}
 
 [compat]
 BeerJSON = "0.0.4"
