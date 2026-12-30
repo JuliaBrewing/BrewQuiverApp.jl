@@ -1,6 +1,6 @@
 name = "BrewQuiverApp"
 uuid = "bd560404-5c60-47d0-90ef-24f9285d435c"
-version = "0.0.2"
+version = "0.0.1"
 authors = ["Ricardo Rosa <rmsrosa@gmail.com>"]
 
 [deps]

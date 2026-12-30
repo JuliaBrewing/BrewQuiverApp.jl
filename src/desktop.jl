@@ -162,6 +162,20 @@ function import_beerjson!(st::AppState, path::String)::Bool
     return true
 end
 
+"Opens `url` in the browser of the system (the web build asks the host: see wasm/src/overlays.jl)."
+function open_url!(st::AppState, url::String)::Bool
+    st.link = url
+    st.open_links || return true
+    cmd = Sys.isapple() ? `open $url` : Sys.iswindows() ? `cmd /c start "" $url` : `xdg-open $url`
+    try
+        run(detach(cmd); wait = false)
+    catch
+        st.message = "Could not open the browser"
+        return false
+    end
+    return true
+end
+
 """
 The document whose text is `text` (the web version has no file): its only recipe is imported, with several the user
 chooses one. The status bar says why when it cannot be imported.

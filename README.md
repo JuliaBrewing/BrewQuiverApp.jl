@@ -136,6 +136,8 @@ src/
   history_view.jl       the History tab
   timeline_view.jl      the Timeline tab
   style_view.jl         the Style panel: the dials, the chooser; glass_data.jl: the glass (generated)
+  brand.jl              the first line of the window: the name, the version (that of Project.toml), the GitHub mark;
+                        github_mark.jl: the mark (generated from Octicons)
   files_view.jl         the windows of the files: unsaved changes, which recipe, the file dialog
   solve.jl, preferences.jl, help_view.jl   the windows of the solver, the units and models, the shortcuts
   view.jl               render!: the frame

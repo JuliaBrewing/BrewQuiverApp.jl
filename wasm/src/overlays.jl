@@ -41,6 +41,9 @@ WasmTarget.@wasm_overlay BrewQuiverApp.finish_dialog!(st::BrewQuiverApp.AppState
 WasmTarget.@wasm_overlay BrewQuiverApp.import_recipe!(st::BrewQuiverApp.AppState, path::String, which::Int)::Bool =
     BrewQuiverApp.import_text_recipe!(st, which)
 
+WasmTarget.@wasm_overlay BrewQuiverApp.open_url!(st::BrewQuiverApp.AppState, url::String)::Bool =
+    (st.link = url; st.file_request = :link; true)
+
 # the units are not saved in a file (the host keeps them in the browser's storage)
 WasmTarget.@wasm_overlay function BrewQuiverApp.set_prefs!(st::BrewQuiverApp.AppState, prefs::BrewQuiverUICore.UnitPreferences)::Nothing
     st.prefs = prefs

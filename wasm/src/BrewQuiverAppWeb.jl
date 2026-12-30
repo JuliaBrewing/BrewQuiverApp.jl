@@ -342,7 +342,7 @@ end
 function bq_file_request(st::BQState)::Int32
     r = st.app.file_request
     st.app.file_request = :none
-    return r === :open ? Int32(1) : (r === :save ? Int32(2) : (r === :import ? Int32(3) : (r === :prefs ? Int32(4) : Int32(0))))
+    return r === :open ? Int32(1) : (r === :save ? Int32(2) : (r === :import ? Int32(3) : (r === :prefs ? Int32(4) : (r === :link ? Int32(5) : Int32(0)))))
 end
 
 # `text` as UTF-8 after the framebuffer in linear memory (the host reads it from `bq_save_base`): its length in bytes
