@@ -51,10 +51,9 @@ unregistered. They are all listed here because Julia 1.12 does not apply the `[s
 does): check changes to `Project.toml` with Julia 1.12 as well as the latest. Do not add a
 dependency beyond Strata and the BrewQuiver packages without asking.
 
-## Versions and releases
+## Build output
 
-The version in `Project.toml` changes only when the maintainer releases one; a change, a fix included, keeps
-it as it is. Do not commit `Manifest.toml`, `.wasm` files or other build output.
+Do not commit `Manifest.toml`, `.wasm` files or other build output.
 
 ## Changes
 
