@@ -15,8 +15,8 @@ const server = http.createServer((req, res) => {
     res.end(d);
   });
 });
-const MENU_FILE = [24, 12];     // the File menu of the menu bar and its Import item (1440 x 900)
-const MENU_IMPORT = [100, 190];
+const MENU_FILE = [37, 15];     // the File menu of the menu bar and its Import item (1440 x 900)
+const MENU_IMPORT = [100, 133];
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = 'http://127.0.0.1:' + server.address().port + '/?hud=1';
