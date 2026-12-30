@@ -159,6 +159,24 @@ functions with overlays (`wasm/src/overlays.jl`). The web entry (`wasm/src/BrewQ
 call the same `render!`; a JavaScript host owns the canvas, the input and the files (the file to open or to import comes
 from a file input, through `bq_open` and `bq_import`).
 
+## Install
+
+Not registered, and it needs Julia 1.12 or later. With Julia 1.13 or later:
+
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/JuliaBrewing/BrewQuiverApp.jl")      # rev = "v0.0.1" for a release
+```
+
+Julia 1.12 does not apply the `[sources]` of a dependency, so there clone the repository and instantiate its own
+environment (this works with both versions):
+
+```bash
+git clone https://github.com/JuliaBrewing/BrewQuiverApp.jl
+cd BrewQuiverApp.jl
+julia --project -e 'using Pkg; Pkg.instantiate()'
+```
+
 ## Use
 
 ```julia
