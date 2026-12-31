@@ -1,7 +1,10 @@
-# The inspector at the foot of the window, always shown: on the left a glass and five dials (OG, FG, ABV, IBU,
-# color) comparing one node of the quiver with a BJCP style, on the right the detail of the selection
-# (inspector.jl). The node is the selected one, else the last product, and a selector picks any node at all.
-# What does not apply is left blank: a node that holds no liquid gets the empty glass and five blank dials.
+# The glass and the dials: a column of its own beside the panel of the tabs, comparing one compartment of the
+# quiver with a BJCP style — a glass of the liquid, and five dials (OG, FG, ABV above, IBU and the color below).
+#
+# It does not follow the inspector. It starts on the topmost of the last compartments that hold a liquid (the
+# first bottling of a parti-gyle), and moves when the user picks another in its own selector, which offers only
+# the compartments that hold a liquid, or selects one of those anywhere in the window. Selecting a lot, or an
+# empty vessel, leaves it where it is: there would be no vital statistics to compare.
 #
 # Each dial is a 270° gauge: the track is the scale (the style's range with half its width on each side, wider if
 # the beer is further out), the arc is the style's range, the marker is the beer. Green inside the range, amber
@@ -12,9 +15,9 @@
 const STYLE_ID = widget_id("style_canvas")
 const STYLE_CHOOSER = widget_id("style_chooser")
 const STYLE_SEARCH = widget_id("style_search")
-const GLASS_PANEL_HEIGHT = 118.0f0     # the glass of the inspector
+const GLASS_PANEL_HEIGHT = 112.0f0     # the tallest the glass is drawn
 const DIAL_WIDTH = 142.0f0             # the widest a dial is drawn
-const STYLE_CANVAS_WIDTH = 820.0f0     # the glass and the five dials, beside the detail
+const DIAL_PANEL_WIDTH = 436.0f0       # the column of the glass and the dials, beside the panel of the tabs
 const GLASS_EMPTY = rgba(0x6a, 0x72, 0x84)   # the walls of the glass with nothing in it
 const NARROW_GLASS = 88.0f0            # the glass on a phone
 const NARROW_CANVAS_HEIGHT = 300.0f0   # the glass and the dials there; the detail takes the rest
@@ -100,32 +103,6 @@ function dial!(list::DrawList, ui::UIContext, b::StyleBar, x::Float32, y::Float3
     return nothing
 end
 
-"Fills the polygon `pts` (x1, y1, x2, y2, ...; the drawing's units) at `scale` from (ox, oy), even-odd, by scanlines."
-function fill_polygon!(list::DrawList, pts::Vector{Float32}, ox::Float32, oy::Float32, scale::Float32,
-                       col::ColorRGBA)::Nothing
-    n = length(pts) ÷ 2
-    ymin = Inf32; ymax = -Inf32
-    for i in 1:n
-        y = pts[2i]
-        ymin = min(ymin, y); ymax = max(ymax, y)
-    end
-    xs = Float32[]
-    for row in floor(Int, ymin * scale):ceil(Int, ymax * scale)
-        yy = (Float32(row) + 0.5f0) / scale
-        empty!(xs)
-        for i in 1:n
-            j = i == n ? 1 : i + 1
-            x0 = pts[2i - 1]; y0 = pts[2i]; x1 = pts[2j - 1]; y1 = pts[2j]
-            ((y0 <= yy < y1) || (y1 <= yy < y0)) && push!(xs, x0 + (yy - y0) / (y1 - y0) * (x1 - x0))
-        end
-        sort!(xs)
-        for k in 1:2:length(xs) - 1
-            draw!(list, Rect(ox + xs[k] * scale, oy + Float32(row), (xs[k + 1] - xs[k]) * scale, 1.5f0), Fill(col))
-        end
-    end
-    return nothing
-end
-
 "The glass, with the beer in `beer`, `height` pixels tall at (x, y); returns its width."
 function glass!(list::DrawList, x::Float32, y::Float32, height::Float32, beer::ColorRGBA)::Float32
     scale = height / GLASS_HEIGHT
@@ -148,88 +125,97 @@ function empty_glass!(list::DrawList, x::Float32, y::Float32, height::Float32, b
     return GLASS_WIDTH * scale
 end
 
+"The glass of `sy` at `x`, `y`, `height` high: filled with the liquid, or empty when there is none."
+function style_glass!(list::DrawList, sy::StyleInfo, x::Float32, y::Float32, height::Float32,
+                      bg::ColorRGBA)::Float32
+    return sy.has_liquid ? glass!(list, x, y, height, sy.has_color ? sy.color : rgba(200, 140, 20)) :
+                           empty_glass!(list, x, y, height, bg)
+end
+
 """
-The canvas of the inspector: the glass and the five dials, drawn from the model under the widgets, like the
-graph. A node that holds no liquid gets the empty glass, and a measure that is not known gets a dial with its
-ranges and no needle.
+The dials of `sy` in `r`, three above and two below: five in a row would be too thin to read in a column, and
+on a phone they would overlap. A measure that is not known gets a dial with its ranges and no needle.
+"""
+function dial_rows!(list::DrawList, ui::UIContext, sy::StyleInfo, r::Rect)::Nothing
+    nb = length(sy.bars)
+    nb == 0 && return nothing
+    nrow = nb > 3 ? 2 : 1
+    rh = r.h / Float32(nrow)
+    for (i, b) in enumerate(sy.bars)
+        row = i <= 3 ? 0 : 1
+        n = row == 0 ? min(3, nb) : nb - 3
+        k = row == 0 ? i : i - 3
+        dw = min(DIAL_WIDTH, r.w / Float32(max(n, 1)))
+        # the last row holds fewer dials than the first: center it under them
+        x0 = r.x + (r.w - dw * Float32(n)) / 2.0f0
+        dial!(list, ui, b, x0 + dw * Float32(k - 1), r.y + rh * Float32(row), dw, rh)
+    end
+    return nothing
+end
+
+"""
+The canvas of the glass and the dials, drawn from the model under the widgets, like the graph. In a column the
+glass stands at the left of the dials; on a phone, where the column is as wide as the window, it goes above them.
 """
 function style_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetID)::Nothing
     r, _ = begin_canvas!(ui, list, id)
     sy = st.model.style
-    narrow = st.narrow
-    if r.w > 0.0f0
+    if r.w > 0.0f0 && sy.has_style
         draw!(list, r, Fill(ui.theme.bg))
-        if sy.has_style && narrow
+        if st.narrow
             gh = min(NARROW_GLASS, r.h * 0.30f0)
-            gw = sy.has_liquid ? glass!(list, r.x + (r.w - GLASS_WIDTH * gh / GLASS_HEIGHT) / 2.0f0, r.y + 4.0f0,
-                                        gh, sy.has_color ? sy.color : rgba(200, 140, 20)) :
-                                 empty_glass!(list, r.x + (r.w - GLASS_WIDTH * gh / GLASS_HEIGHT) / 2.0f0,
-                                              r.y + 4.0f0, gh, ui.theme.bg)
-            # three dials, then two: five squeezed into the width of a phone would overlap
+            style_glass!(list, sy, r.x + (r.w - GLASS_WIDTH * gh / GLASS_HEIGHT) / 2.0f0, r.y + 4.0f0, gh,
+                         ui.theme.bg)
             y0 = r.y + gh + 10.0f0
-            nrow = length(sy.bars) > 3 ? 2 : 1
-            rh = (r.y + r.h - y0) / Float32(nrow)
-            for (i, b) in enumerate(sy.bars)
-                row = i <= 3 ? 0 : 1
-                n = row == 0 ? min(3, length(sy.bars)) : length(sy.bars) - 3
-                k = row == 0 ? i : i - 3
-                dw = r.w / Float32(max(n, 1))
-                dial!(list, ui, b, r.x + dw * Float32(k - 1), y0 + rh * Float32(row), dw, rh)
-            end
-        elseif sy.has_style
-            gh = min(r.h - 12.0f0, GLASS_PANEL_HEIGHT)
-            gw = sy.has_liquid ? glass!(list, r.x + 10.0f0, r.y + 6.0f0, gh,
-                                        sy.has_color ? sy.color : rgba(200, 140, 20)) :
-                                 empty_glass!(list, r.x + 10.0f0, r.y + 6.0f0, gh, ui.theme.bg)
-            x0 = r.x + gw + 24.0f0
-            nb = length(sy.bars)
-            dw = min(DIAL_WIDTH, (r.x + r.w - x0 - 8.0f0) / Float32(max(nb, 1)))
-            for (i, b) in enumerate(sy.bars)
-                dial!(list, ui, b, x0 + dw * Float32(i - 1), r.y + 4.0f0, dw, r.h - 8.0f0)
-            end
+            dial_rows!(list, ui, sy, Rect(r.x, y0, r.w, r.y + r.h - y0))
+        else
+            gh = min(r.h - 10.0f0, GLASS_PANEL_HEIGHT)
+            gw = style_glass!(list, sy, r.x + 6.0f0, r.y + (r.h - gh) / 2.0f0, gh, ui.theme.bg)
+            x0 = r.x + gw + 14.0f0
+            dial_rows!(list, ui, sy, Rect(x0, r.y + 2.0f0, r.x + r.w - x0 - 4.0f0, r.h - 4.0f0))
         end
+    elseif r.w > 0.0f0
+        draw!(list, r, Fill(ui.theme.bg))
     end
     end_canvas!(ui, list)
     return nothing
 end
 
-"The line of the inspector: the node the dials are about, its style, the chooser, and the verdict."
-function style_line!(ui::UIContext, st::AppState)::Nothing
-    sy = st.model.style
-    begin_hstack!(ui; gap = 8.0f0, height = 30.0f0)
-    ui_label!(ui, string(sy.style_id, "  ", sy.style_name); bold = true)
-    ui_label!(ui, "for"; color = ui.theme.text_muted)
-    ui_button!(ui, NODE_PICK, string(sy.node, "  ▾"); height = 26.0f0, variant = VARIANT_SECONDARY) &&
-        (st.node_pick_open = !st.node_pick_open)
-    sy.guessed && ui_label!(ui, "closest match — not saved"; size_px = 11.0f0,
-                            color = ui.theme.text_muted)
-    ui_button!(ui, widget_id("style_choose"), sy.guessed ? "Choose a style…" : "Change the style…";
-               height = 26.0f0) && open_style_chooser!(st)
-    sy.guessed || ui_button!(ui, widget_id("style_clear"), "Clear"; height = 26.0f0,
-                             variant = VARIANT_SECONDARY) && choose_style!(st, "")
-    ui_label!(ui, string("  ", sy.summary); weight = 1.0f0,
-              color = sy.fits ? ui.theme.success : with_alpha(ui.theme.text, 0xd0))
-    end_container!(ui)
-    return nothing
-end
-
 """
-The inspector at the foot of the window: the glass and the dials of one node beside the detail of what is
-selected. It is always there, so there is nothing to open.
+The column of the glass and the dials, beside the panel of the tabs: the compartment they are about and its
+style above, the verdict and the chooser under it, and the canvas below. A quiver with no liquid in it yet has
+nothing to compare, and says so.
 """
-function inspector_panel!(ui::UIContext, st::AppState; height::Float32 = 150.0f0)::Nothing
-    ui_label!(ui, "INSPECTOR"; size_px = 11.0f0, color = ui.theme.text_muted, bold = true)
+function dial_panel!(ui::UIContext, st::AppState)::Nothing
     sy = st.model.style
-    if !sy.has_node
-        ui_label!(ui, "The quiver is empty."; color = ui.theme.text_muted)
+    begin_vstack!(ui; gap = 0.0f0, width = DIAL_PANEL_WIDTH, weight = 0.0f0,
+                  padding = Edges(0.0f0, 12.0f0, 0.0f0, 12.0f0))
+    if !sy.has_style
+        ui_label!(ui, "GLASS"; size_px = 11.0f0, color = ui.theme.text_muted, bold = true)
+        ui_label!(ui, sy.has_node ? "Nothing in the quiver holds a liquid yet." : "The quiver is empty.";
+                  color = ui.theme.text_muted)
+        ui_spacer!(ui; weight = 1.0f0)
+        end_container!(ui)
         return nothing
     end
-    sy.has_style && style_line!(ui, st)
-    begin_hstack!(ui; gap = 10.0f0, height = height)
-    ui_canvas!(ui, STYLE_ID; width = STYLE_CANVAS_WIDTH, weight = 0.0f0)
-    begin_scroll!(ui, widget_id("inspector_scroll"); weight = 1.0f0)
-    inspector_view!(ui, st)
-    end_scroll!(ui)
+    # three rows, not two: the verdict can be a sentence ("Outside the style: FG high, ABV low.") and a
+    # label does not shorten itself, so it is given a row of its own to run along
+    begin_hstack!(ui; gap = 8.0f0, height = 26.0f0)
+    ui_label!(ui, string(sy.style_id, "  ", sy.style_name); bold = true, weight = 1.0f0)
+    ui_button!(ui, NODE_PICK, string(sy.node, "  ▾"); height = 24.0f0, variant = VARIANT_SECONDARY) &&
+        (st.node_pick_open = !st.node_pick_open)
+    end_container!(ui)
+    begin_hstack!(ui; gap = 8.0f0, height = 26.0f0)
+    sy.guessed && ui_label!(ui, "closest match — not saved"; size_px = 11.0f0, color = ui.theme.text_muted)
+    ui_spacer!(ui; weight = 1.0f0)
+    ui_button!(ui, widget_id("style_choose"), sy.guessed ? "Choose a style…" : "Change…"; height = 24.0f0) &&
+        open_style_chooser!(st)
+    sy.guessed || ui_button!(ui, widget_id("style_clear"), "Clear"; height = 24.0f0,
+                             variant = VARIANT_SECONDARY) && choose_style!(st, "")
+    end_container!(ui)
+    ui_label!(ui, sy.summary; size_px = 12.0f0,
+              color = sy.fits ? ui.theme.success : with_alpha(ui.theme.text, 0xd0))
+    ui_canvas!(ui, STYLE_ID; weight = 1.0f0)
     end_container!(ui)
     return nothing
 end
@@ -270,8 +256,9 @@ function narrow_inspector!(ui::UIContext, st::AppState)::Nothing
 end
 
 """
-The selector of the node the inspector is about: every node of the quiver, by vessel, the lots at the end.
-Picking one selects it, so the graph, the tables, the dials and the detail stay on the same node.
+The selector of the compartment the glass and the dials are about: those of the quiver that hold a liquid, by
+vessel. Picking one moves the dials and nothing else — the selection, and so the inspector at the foot, stays
+where it was.
 """
 function node_picker_view!(ui::UIContext, st::AppState)::Nothing
     st.node_pick_open || return nothing
@@ -280,7 +267,7 @@ function node_picker_view!(ui::UIContext, st::AppState)::Nothing
         st.node_pick_open = false
         return nothing
     end
-    ui_label!(ui, "Compare which one"; bold = true)
+    ui_label!(ui, "A glass of which one"; bold = true)
     begin_scroll!(ui, widget_id("node_pick_list"); weight = 1.0f0)
     chosen = Symbol("")
     for (i, c) in enumerate(st.model.choices)
@@ -291,8 +278,8 @@ function node_picker_view!(ui::UIContext, st::AppState)::Nothing
     end_popover!(ui)
     if chosen != Symbol("")
         st.node_pick_open = false
-        i = something(findfirst(n -> n.label == chosen, st.model.nodes), 0)
-        i == 0 || (st.reveal = true; select_node!(st, i))
+        st.dial_node = chosen
+        refresh!(st)
     end
     return nothing
 end

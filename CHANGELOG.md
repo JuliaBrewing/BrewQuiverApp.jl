@@ -5,29 +5,33 @@
 A new layout for the window, so that more of the quiver is on screen and what you need is where you look.
 
 - **The lots have a tab of their own**, the first one, with the columns that suit an ingredient: its type
-  (fermentable, hop, culture, agent, water), its amount in the unit of its role, and what it feeds. Columns for the
-  contributions to the colour and to the gravity of the beer are there and empty, waiting on BrewQuiver.
-- **The quiver is under the tabs**, not beside them, and the boundary between the two is dragged where you want it.
-  Each tab remembers where you left it.
-- **One inspector at the foot of the window**, always there: the glass and the five dials on the left, and on the
-  right what used to be the inspector column — the results of the selection, its arrows, its contents, its
-  warnings, and the fields you type in.
-- **The inspector takes any node, not only the beer.** A selector picks a mash tun, a kettle, a fermentor, the
-  bottles, any other stage, or a lot, and so does selecting one in the graph or in a table. A vessel in the middle
-  of the brew answers honestly: the kettle has not fermented, so its ABV reads zero and the dial says so.
-- **The dials are there from the start.** With no style chosen, the closest to your beer is shown and marked as a
-  guess; nothing is written to the file until you choose one.
-- **What does not apply is left blank, never zeroed.** A lot of malt or of hops draws the glass empty and all five
-  dials blank, and says there is nothing to compare.
-- **The logo** of BrewQuiver, with the version, in the corner of the window; and the brew, its author and its date
-  on the first line, still empty because a `.quiver.json` has nowhere to keep them.
-- **A dark theme and a light one**, of roasted and of pale malt, with the green of hops. The sun, or the moon, on the
-  menu bar goes from one to the other, and so do the View menu and the preferences. The choice is not kept yet: the
-  application starts in the dark one.
-- Save, Undo and Redo leave the toolbar: they are File → Save and Edit → Undo and Edit → Redo.
-- **On a phone** the window now shows the tabs and the quiver together instead of one panel at a time, the
-  inspector has a tab of its own, and the dials wrap instead of being squeezed into a row of five. The status bar
-  is no longer cut off at the right edge.
+  (fermentable, hop, culture, agent, water), its amount in the unit of its role, what it feeds, and **what it
+  gives to the beer** — its share of the colour, of the gravity and of the bitterness, with the points and the
+  IBU it carries. A cell is blank where the measure does not apply: a malt adds no bitterness, a hop no gravity.
+- **The quiver is under the tabs**, not beside them, and the boundary between the two is dragged where you want
+  it. Each tab remembers where you left it, and the tab shows five lots or vessels before it scrolls.
+- **A glass and five dials** stand beside the tabs: the beer as it would look, and OG, FG and ABV over the
+  bitterness and the colour, against a BJCP style. They are there from the start — with no style chosen, the
+  closest to your beer is shown and marked as a guess, and nothing is written to the file until you choose one.
+- **The glass is about a compartment, not about the selection.** It opens on the last one that holds a liquid and
+  follows you when you select another, so looking at a lot does not empty it. Its own selector lists the
+  compartments that hold a liquid. A vessel in the middle of the brew answers honestly: the kettle has not
+  fermented, so its ABV reads zero and the dial says so.
+- **The inspector runs along the foot of the window**: what a lot holds, drawn — grains in the colour of the
+  malt, hop cones, yeast, a pile of salt, droplets of water — then its name and the fields you type in, then its
+  results, its arrows and its contents, each in a column of its own.
+- **The colour is read in EBC**, not in SRM. The preferences still offer SRM and degrees Lovibond.
+- **The first line of the window** has the brew, its author and its date, each beside its name — still empty,
+  because a `.quiver.json` has nowhere to keep them — and the **logo** of BrewQuiver, with the version, stands
+  beside the first three rows.
+- **Add a stage** joins Add lot, Delete and Arrange in the toolbar; Save, Undo and Redo leave it, as they are
+  already File → Save and Edit → Undo and Edit → Redo.
+- **A dark theme and a light one**, of roasted and of pale malt, with the green of hops. The sun, or the moon, on
+  the menu bar goes from one to the other, and so do the View menu and the preferences. The choice is not kept
+  yet: the application starts in the dark one.
+- **On a phone** the window now shows the tabs and the quiver together instead of one panel at a time, the glass
+  and the dials have a tab of their own, and the dials wrap instead of being squeezed into a row of five. The
+  status bar is no longer cut off at the right edge.
 
 ## 0.0.1
 

@@ -148,102 +148,134 @@ Still open:
 
 **Status: built.** The screenshots are of the application, made with `julia --project tools/screenshots.jl`.
 
-Asked for after v0.0.1, and revised three times in review. What it comes to: the lots get a tab of their own, first;
-the quiver moves under the tabs; the panel at the foot becomes **the inspector**, holding the glass, the dials and
-the detail of what is selected; the head becomes two columns, the brew over a toolbar that no longer repeats the
-menus, beside a narrow column with the logo and the version; and the style is never empty, for whichever vessel is picked.
+Asked for after v0.0.1 and revised in several rounds of review. What it comes to: the lots get a tab of their
+own, first, with what each gives to the beer; the quiver moves under the tabs; **the glass and the dials get a
+column of their own** beside the tabs, about a compartment rather than about the selection; and the foot of the
+window becomes **the inspector**, spread across the width, with a drawing of what the selected lot holds.
 
-![The proposed layout, wide](images/layout-wide.png)
+![The layout, wide](images/layout-wide.png)
 
-*1440 × 900, the single batch, nothing selected: the dials are about the last product and the detail is empty.*
+*1440 × 900, the single batch, nothing selected: the glass is on the bottles and the inspector says so.*
 
 ## The regions, top to bottom
 
-| | Region | Height (1440 × 900) | |
-|---|---|---|---|
-| 1 | **Menu bar**: File, Edit, View, Help, and the GitHub mark at its right end | 34 | |
-| 2 | **The head**, two columns: at the left the brew's name, author and date over the **toolbar**; at the right a narrow column with the **logo** and the version under it | 102 | the version is back, where the logo says the name |
+| | Region | Height (1440 × 900) |
+|---|---|---|
+| 1 | **Menu bar**: File, Edit, View, Help, the theme button and the GitHub mark at its right end | 34 |
+| 2 | **The head**, two columns. At the left three rows: the **brew's line**, the **toolbar**, the **tabs**. At the right, beside all three, the **logo** with the version under it | 28 + 46 + 32 = 106 |
+| 3 | **The panel of the tab**, and **the glass and the dials** in a column beside it | 248, dragged |
+| 4 | **The quiver**, under a `QUIVER` rule | the rest, about 270 |
+| 5 | **The inspector** along the foot | about 190 |
+| 6 | **Status bar**, unchanged | 26 |
 
-The **toolbar no longer repeats the menus**: Save is File → Save, Undo and Redo are Edit → Undo and Edit → Redo,
-and the buttons for them are gone. What is left is what acts on the quiver and on the camera, where a button
-saves a trip to a menu: *Add lot*, *Delete*, *Arrange*, *Zoom in*, *Zoom out*, *Fit*, and then the file name.
+The boundary between 3 and 4 is a **draggable split** (`begin_split!` of Strata), so a long table and a large
+quiver each get their turn. **Each tab keeps its own split**, and opens where it suits: a table or the history
+wants less room (0.46 of the body, about five rows) than the timeline (0.66), which is drawn row by row and has
+nowhere to put what does not fit.
 
-| 3 | **Tabs**: *Lots*, *Vessels*, *History*, *Timeline*, and the panel of the chosen one | 32 + 178 | the lots leave the vessels table |
-| 4 | **The quiver**, under a `QUIVER` rule | the rest, about 300 | the graph, with its camera and its editing as they are |
-| 5 | **Inspector**: the glass and the dials, and the detail of the selection beside them | about 200 | always shown |
-| 6 | **Status bar**, unchanged | 26 | |
+The **toolbar does not repeat the menus**: Save is File → Save, Undo and Redo are Edit → Undo and Edit → Redo.
+What is left acts on the quiver and on the camera, where a button saves a trip to a menu: *Add lot*, *Delete*,
+*Add a stage*, *Arrange*, *Zoom in*, *Zoom out*, *Fit*, and then the file name.
 
-The boundary between 3 and 4 is a **draggable split** (`begin_split!` of Strata), so a long table of lots and a
-large quiver each get their turn. **Each tab keeps its own split**, and opens where it suits: a table wants less
-room (0.36 of the body) than the history (0.52) or the timeline (0.62), which is drawn row by row and has nowhere
-to put what does not fit. Everything else keeps its height.
+## The glass and the dials
 
-## The inspector at the foot
+A column 436 wide beside the panel of the tabs: the compartment and its style above, the verdict and the
+chooser under it, and below them the glass with **OG, FG and ABV over the bitterness and the colour**. Five
+dials in a row would be too thin to read in a column, so they go three and two.
 
-The panel is one thing, always there: on the left the glass and the five dials, on the right the detail the
-inspector used to show in a column of its own — the results, the arrows in and out, the contents, the warnings, and
-the fields that can be typed (the amount of a lot, the fields of an arrow), which work exactly as before. The
-detail scrolls; nothing is selected means it says so and the dials stay on the last product.
+![The kettle in the glass, and its detail at the foot](images/layout-selected.png)
 
-![The kettle selected: its dials and its detail, together](images/layout-selected.png)
+**It is not about the selection.** It opens on the **topmost of the last compartments that hold a liquid** — the
+first bottling of a parti-gyle rather than the last — and it moves only when the user picks another in its own
+selector, or selects a compartment that holds a liquid anywhere in the window. Selecting a lot, or a vessel still
+empty, leaves it where it was: a malt has no vital statistics, and emptying the glass every time one is inspected
+would be a worse reading of the brew than keeping the last good one.
 
-This replaces the first round's *inspector only on a double click*: the panel never goes away, so there is nothing
-to open. A single click still selects, and the graph, the tables, the dials and the detail all follow the session's
-one selection.
+Its **selector** lists only the compartments that hold a liquid, each under its vessel. A lot is left out even
+when it is a liquor, and so is a compartment that is still empty. Picking one moves the glass and nothing else:
+the selection, and so the inspector at the foot, stays where it was.
 
-## What the dials are about, and when they are blank
+![The selector: the compartments that hold a liquid](images/layout-nodes.png)
 
-A **selector** says which node the glass and the dials describe, and its popover lists **every node of the
-quiver** — the mash tuns, the kettles, the fermentors, the bottles and the kegs under their vessel, and then the
-lots as `lot · pale`, so that a lot can be inspected without hunting for it in the graph. The lots come last
-because they have no vital statistics to compare. It opens on the selected node, else the last product;
-selecting anything in the graph or the tables moves it there too.
+`style_check` reads a node summary, so it takes any compartment, and **a measure the brew leaves without a number
+shows `–` on that dial alone**. A vessel in the middle of the brew answers honestly: the kettle above has not
+fermented, so its final gravity is its original gravity and its ABV is zero, and the dials say so in red.
 
-![The selector open: the nodes of the quiver, by vessel](images/layout-nodes.png)
-
-`style_check` reads a node summary, so it takes any node, and **what does not apply is left blank, never zeroed**:
-
-- a node that **holds no liquid** — a lot of malt, of hops, of yeast — draws the **glass empty**: the walls and the
-  foot alone, the inside filled back to the panel, so it reads as an empty vessel and not as a beer of no colour.
-  All five dials read `–` over their tracks, with a line saying there is nothing to compare;
-- a node the brew leaves without a number shows `–` on that dial alone;
-- a vessel in the middle of the brew answers honestly: the kettle above has not fermented, so its final gravity is
-  its original gravity and its ABV is zero, and the dials say so in red.
-
-![A lot of malt: the glass is empty and every dial is blank](images/layout-dry.png)
+The **colour is read in EBC**. Everything else in the application is metric, and so is the brewing it is for; the
+preferences still offer SRM and degrees Lovibond, and the dial, the table and the ranges follow whichever is
+chosen.
 
 ## The style, from the start
 
-The panel is no longer empty when the quiver names no style. The app runs UICore's `style_check` over the 110 BJCP
-styles and shows the **closest**: the least average distance outside the ranges, counting only the measures the
-style fixes. It is worked out **for the beer of the quiver** (its last product), not for the node on show, and then
-used for whatever node the user looks at. That way a vessel in the middle of the brew is read against where the
-beer is going — the kettle against the target of the beer, not against the style its unfermented wort happens to
-sit nearest — and the dials do not change style as the user looks around. It is marked *closest match — not
-saved*: nothing is written to the file and no step goes into the history until a style is chosen in the chooser,
-which works as before. A style chosen for a node is kept in that node's own view (`app.style`), the convention that
-key already follows, so the `.quiver.json` format does not change.
+The panel is never empty for want of a style. The app runs UICore's `style_check` over the 110 BJCP styles and
+shows the **closest**: the least average distance outside the ranges, counting only the measures the style fixes.
+It is worked out **for the beer of the quiver**, not for the compartment on show, and then used for whatever
+compartment the user looks at. That way a vessel in the middle of the brew is read against where the beer is
+going — the kettle against the target of the beer, not against the style its unfermented wort happens to sit
+nearest — and the dials do not change style as the user looks around. It is marked *closest match — not saved*:
+nothing is written to the file and no step goes into the history until a style is chosen in the chooser, which
+works as before. A style chosen for a node is kept in that node's own view (`app.style`), the convention that key
+already follows, so the `.quiver.json` format does not change.
+
+## The inspector at the foot
+
+What is selected, spread across the width instead of stacked in a column: a **drawing of what a lot holds**, then
+its name and the fields that can be typed, then its results, its arrows and its contents, each in a column that
+scrolls on its own. Nothing is selected means it says so. It is always there, so there is nothing to open: a
+single click selects, and the graph, the tables and the inspector all follow the session's one selection.
+
+![A lot of malt: grains in its own colour](images/layout-dry.png)
+
+The drawing is a small still life, 120 wide, in `src/ingredient_art.jl`, built from Strata's paths and circles at
+any size — nothing to flatten and nothing to load:
+
+| What the lot holds | Drawn as |
+|---|---|
+| a fermentable | a handful of grains, **in the colour UICore gives the lot** |
+| a hop | cones, with their scales |
+| a culture | cells, budding |
+| a salt or an acid | a pile of powder |
+| a liquor | droplets |
+
+A stage, a product or an arrow has no ingredient and gives the room back to its text.
+
+The kind comes from UICore's `amount_role`, the only description of an ingredient the views have, so each role
+gets one drawing. A **sugar** is drawn as grains rather than as a pile, a **pellet** as a cone, an **acid** as a
+powder and **dry yeast** as a slurry: the records hold `Fermentable.kind`, `Hop.form` and `Culture.form`, but
+they come out behind `AbstractIngredient`, which the web build cannot follow.
+[An issue asks BrewQuiverUICore.jl for the form as concrete view data](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/51).
+
+Strata fills a path as a fan of triangles from its first point, which refuses an outline that is not strictly
+convex and leaves a seam along every triangle's edge where it accepts one. The still lifes and the glass fill by
+scanlines instead (`src/shapes.jl`), in one flat colour.
 
 ## The Lots tab
 
 First of the tabs, and the lots no longer appear as a collapsed group at the end of the vessels table.
 
-| Lot | Type | Quantity | Goes to | Color | Gravity |
-|---|---|---|---|---|---|
-| `pale` — 4.50 kg Pale ale malt | Fermentable | 4.50 kg | mash | – | – |
-| `goldings` — 50 g East Kent Goldings | Hop | 50 g | kettle, kettle | – | – |
-| `yeast` — 1 × English ale | Culture | 1 | fermentor | – | – |
-| `strike_water` — 16.0 L | Water | 16.0 L | mash | – | – |
+| Lot | Type | Quantity | Goes to | Color | Gravity | Bitterness |
+|---|---|---|---|---|---|---|
+| `pale` — 4.50 kg Pale ale malt | Fermentable | 4.50 kg | mash | 43% | 91% · 50.3 points | |
+| `crystal` — 300 g Crystal 60 | Fermentable | 300 g | mash | 57% | 6% · 3.1 points | |
+| `goldings` — 50 g East Kent Goldings | Hop | 50 g | kettle, kettle | | | 100% · 20.6 IBU |
+| `yeast` — 1 × English ale | Culture | 1 | fermentor | | | |
+| `strike_water` — 16.0 L | Water | 16.0 L | mash | | | |
 
 - **Type** is UICore's `amount_role` of the lot's contents: `Fermentable`, `Hop`, `Culture`, `Agent` (a salt or an
   acid), `Water` for a liquor, `Mixed` for a lot of several things. `Culture` is BrewQuiver's own word for a yeast
   or a bacterium, and the one to use.
 - **Quantity** is the amount in the unit of its role, as the inspector shows it; a liquor is shown by its volume.
 - **Goes to** is what the lot feeds, from the arrows.
-- **Color** and **Gravity** are the contributions asked for. **They stay blank**: UICore has no per-lot
-  contribution, and working one out here would be brewing logic, which CLAUDE.md keeps out of this repository. [An
-  issue asks BrewQuiverUICore.jl for them](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/48) (per lot: the share of the product's gravity points, of its color,
-  and of its bitterness for a hop), and the columns fill when it answers.
+- **Color**, **Gravity** and **Bitterness** are what the lot gives to the beer, from UICore's `lot_contributions`
+  (0.0.12): its share of the colour units, of the extract behind the original gravity with the points it carries,
+  and of the iso-alpha acids with the IBU it carries. **A cell is blank where the measure does not apply** — the
+  bitterness of a malt, the gravity and the colour of a hop, all three for water and for yeast — so that nothing
+  reads as a zero that is really a silence. A fermentable that reaches the beer and gives it nothing does show
+  `0%`: the priming sugar against the colour of the bottles.
+
+The beer the shares are of is the same compartment the glass opens on, the topmost of the last ones that hold a
+liquid, so that an empty stage added at the end of the quiver does not become the beer and take every share to
+nothing. In a parti-gyle each beer has its own shares and the table shows that one's.
 
 ![The parti-gyle: the lots of a 45-node quiver](images/layout-parti-gyle.png)
 
@@ -256,38 +288,41 @@ even-odd over its subpaths (the counters of the letters and the hole of the Q ar
 drawing. The spans of the scanlines are worked out once per size and kept (`LogoSpans` in `src/logo.jl`): five
 thousand vertices are too many to scan on every frame.
 
-Its column is 190 wide and spans the brew's line and the toolbar, with the version of the package under the
-drawing. The name and the version leave the menu bar, which keeps only the GitHub mark.
+Its column is 190 wide and stands beside all three rows of the head — the brew's line, the toolbar and the tabs —
+with the version of the package under the drawing. The name and the version leave the menu bar, which keeps the
+theme button and the GitHub mark.
 
 ## The brew's line
 
-The brew, the author and the date, as three blank slots. **A `.quiver.json` has nowhere to keep them**: BrewQuiver
-stores free data per node (where `app.style` lives) and nothing on the quiver itself, and an import drops the
-recipe's name and its author. So for now they are shown and not filled, and nothing is stored or editable.
-Filling them needs either quiver-level metadata in BrewQuiver, which is a change to the format, or the import
-keeping what BeerJSON already carries.
+The brew, the author and the date, each beside its name, on one line. **A `.quiver.json` has nowhere to keep
+them**: BrewQuiver stores free data per node (where `app.style` lives) and nothing on the quiver itself, and an
+import drops the recipe's name and its author. So for now they are shown and not filled, and nothing is stored or
+editable. Filling them needs either quiver-level metadata in BrewQuiver, which is a change to the format, or the
+import keeping what BeerJSON already carries:
+[an issue asks BrewQuiver.jl for both](https://github.com/JuliaBrewing/BrewQuiver.jl/issues/47).
 
 ## A narrow window
 
 ![The Lots tab over the quiver, 412 × 915](images/phone-lots.png) ![The Inspect tab](images/phone-inspect.png)
 
-Putting the quiver under the tabs leaves a narrow window with six panels and five tabs' worth of room, so **a narrow
-window takes the same two regions as a wide one** — the tabs above, the quiver below — instead of one panel at a
-time. The tabs are the five there were, with *Inspect* in the place of *Style*: the glass, the dials three and two
-under it, and the detail below them. The structure is then the same code for both.
+Putting the quiver under the tabs leaves a narrow window with six panels and five tabs' worth of room, so **a
+narrow window takes the same two regions as a wide one** — the tabs above, the quiver below — instead of one panel
+at a time. The tabs are the five there were, with *Inspect* in the place of *Style*. The structure is then the
+same code for both.
 
-The one exception is the *Inspect* tab, which **takes the whole body**: the glass, the dials and the detail do not
-fit over the quiver as well, and the quiver is a tap away on any of the other four tabs.
+There is no room for a second column, so on a phone the glass and the dials live on the *Inspect* tab, which
+**takes the whole body**: the glass, the dials and the detail do not fit over the quiver as well, and the quiver
+is a tap away on any of the other four tabs.
 
 What a narrow window drops: the labels of the toolbar, the author and the date of the brew's line, the version
-under the logo (which keeps only the drawing, on the first row, so the toolbar has the whole width), the last three
-columns of the Lots tab, and some of the status bar. Two things that were cut at the right edge are fixed on the
-way: the **status bar**, which now shows what fits, and the **dials**, which wrap instead of being squeezed into a
-row of five.
+under the logo (which keeps only the drawing, beside the toolbar, where the one-line brew's row is too short for
+it), the drawing of the ingredient, the last four columns of the Lots tab, and some of the status bar.
 
 ## Still open
 
-- Whether the brew's line should be editable once there is somewhere to keep what is typed, and whether the date is
-  the brew day or the day the file was written.
-- The colour and gravity contributions of a lot, which wait on
-  [BrewQuiverUICore.jl#48](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/48).
+- Whether the brew's line should be editable once there is somewhere to keep what is typed, and whether the date
+  is the brew day or the day the file was written
+  ([BrewQuiver.jl#47](https://github.com/JuliaBrewing/BrewQuiver.jl/issues/47)).
+- Telling a sugar from a grain, a pellet from a cone, an acid from a salt and dry yeast from a slurry, so that
+  each gets its own drawing
+  ([BrewQuiverUICore.jl#51](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/51)).

@@ -74,8 +74,10 @@ end
 
 """
 One lot, as the Lots tab shows it: its `kind` (`"Fermentable"`, `"Hop"`, `"Culture"`, `"Agent"`, `"Water"`,
-`"Mixed"`), the `amount` in the unit of its role, what it feeds, and its contributions to the colour and to the
-gravity of the beer — `"–"` until UICore has them (BrewQuiverUICore.jl#48).
+`"Mixed"`), the `amount` in the unit of its role, what it feeds, and what it gives to the beer — its share of
+the gravity, of the colour and of the bitterness, from UICore's `lot_contributions`. A share is `""` where it
+does not apply to the lot (the bitterness of a malt, the gravity of a hop) and `"–"` while the brew has no
+result to take a share of.
 """
 struct LotInfo
     node::Int                 # the index in `ViewModel.nodes`
@@ -86,6 +88,7 @@ struct LotInfo
     goes_to::String
     color::String
     gravity::String
+    bitterness::String
 end
 
 "A node the inspector can be about, as the selector writes it."
@@ -119,6 +122,8 @@ struct DetailInfo
     warnings::Vector{String}
     edits::Vector{EditField}  # what can be typed: the amount of a lot, the fields of an arrow
     ingredient::String        # the ingredient of a lot of one; "" otherwise
+    art::Int8                 # what to draw beside the text: ART_GRAIN, ART_HOP, ... (ingredient_art.jl)
+    art_color::ColorRGBA      # the color of a malt; black where the drawing does not take one
 end
 
 "What the status bar shows."
@@ -181,7 +186,8 @@ the beer, and the five bars.
 """
 struct StyleInfo
     has_node::Bool
-    node::String              # the node the glass and the dials are about
+    label::Symbol             # the node the glass and the dials are about
+    node::String              # its name
     has_style::Bool
     guessed::Bool             # the closest match, shown but not kept in the file
     style_id::String
@@ -209,10 +215,11 @@ struct ViewModel
     style::StyleInfo
 end
 
-const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[], EditField[], "")
+const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[], EditField[], "",
+                            ART_NONE, rgba(0, 0, 0))
 const NO_STATUS = StatusInfo(false, 0, 0, 0, 0, "", "", false, "")
 const NO_TIMELINE = TimelineInfo(TimelineRow[], 0.0f0)
-const NO_STYLE = StyleInfo(false, "", false, false, "", "", "", StyleBar[], false, false, false, false,
+const NO_STYLE = StyleInfo(false, Symbol(""), "", false, false, "", "", "", StyleBar[], false, false, false, false,
                            rgba(0, 0, 0), "")
 const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], LotInfo[], NodeChoice[], NO_DETAIL,
                               NO_STATUS, HistoryInfo[], NO_TIMELINE, NO_STYLE)
@@ -330,9 +337,16 @@ function node_detail_info(s::Session, label::Symbol)::DetailInfo
     # a lot of one ingredient or of a liquor has an amount to retype
     x.kind === :lot && !isempty(d.amount) && push!(edits, EditField(:amount, "Amount", lot_amount_text(d)))
     ingredient = x.kind === :lot ? d.ingredient : ""
+    # what to draw beside the text: only a lot holds an ingredient, a stage or a product holds a brew
+    art = ART_NONE
+    if x.kind === :lot
+        art = art_kind(amount_role(quiver(s)[label].initial),
+                       x.volume !== missing && U.ustrip(x.volume) > 0.0, !isempty(d.initial.solids))
+    end
+    col = x.color === nothing ? rgba(0, 0, 0) : hex_color(x.color)
     # a lot has no results (its contents are what it holds), a stage and a product have
     return DetailInfo(DETAIL_NODE, string(label), sub, x.kind === :lot ? KV[] : node_results(x), inc, out,
-                      node_contents(d.contents), copy(x.warnings), edits, ingredient)
+                      node_contents(d.contents), copy(x.warnings), edits, ingredient, art, col)
 end
 
 "An arrow in one line, for the lists of the inspector."
@@ -354,7 +368,7 @@ function arrow_detail_info(s::Session, r::ArrowRef)::DetailInfo
     a.released_water === missing || push!(rows, KV("Released water", quantity_text(a.released_water)))
     a.released_co2 === missing || push!(rows, KV("Released CO₂", quantity_text(a.released_co2)))
     return DetailInfo(DETAIL_ARROW, a.kind, string(r.source, " → ", r.destination),
-                      rows, KV[], KV[], KV[], String[], edits, "")
+                      rows, KV[], KV[], KV[], String[], edits, "", ART_NONE, rgba(0, 0, 0))
 end
 
 function detail_info(s::Session)::DetailInfo
@@ -393,13 +407,40 @@ function lot_kind(role::Union{Nothing, Symbol}, liquid::Bool, solids::Bool)::Str
 end
 
 """
-The lots of the quiver, for the Lots tab: their type, the amount in the unit of its role, and what each feeds.
-The contributions to the colour and to the gravity are `"–"`: UICore has no per-lot contribution yet
-(BrewQuiverUICore.jl#48), and working one out here would be brewing logic (see CLAUDE.md).
+What each lot gives to the beer, by label: its share of the gravity, of the colour and of the bitterness, as
+UICore's `lot_contributions` writes them. The beer is the one the glass starts on — the topmost of the last
+compartments that hold a liquid — so that an empty stage added at the end does not become it and take every
+share to nothing. In a parti-gyle each beer has its own shares, and the table shows that one's. Empty while
+the session is not brewed.
+"""
+function contribution_texts(s::Session, nodes::Vector{NodeInfo})::Dict{Symbol, LotShare}
+    out = Dict{Symbol, LotShare}()
+    isbrewed(s) || return out
+    f = top_last_liquid(nodes)
+    f == 0 && return out
+    for c in lot_contributions(s, nodes[f].label)
+        out[c.label] = LotShare(c.gravity_text, c.color_text, c.bitterness_text)
+    end
+    return out
+end
+
+"The three shares of one lot, as the Lots tab writes them."
+struct LotShare
+    gravity::String
+    color::String
+    bitterness::String
+end
+
+const NO_SHARE = LotShare(DASH, DASH, DASH)
+
+"""
+The lots of the quiver, for the Lots tab: their type, the amount in the unit of its role, what each feeds, and
+what each gives to the beer (see [`contribution_texts`](@ref)).
 """
 function lot_infos(s::Session, nodes::Vector{NodeInfo}, arrows::Vector{ArrowInfo})::Vector{LotInfo}
     out = LotInfo[]
     q = quiver(s)
+    shares = contribution_texts(s, nodes)
     for (i, n) in enumerate(nodes)
         n.kind == KIND_LOT || continue
         d = node_detail(s, n.label)
@@ -412,27 +453,23 @@ function lot_infos(s::Session, nodes::Vector{NodeInfo}, arrows::Vector{ArrowInfo
             name = string(nodes[a.destination].name)
             isempty(goes) ? (goes = name) : (goes = string(goes, ", ", name))
         end
+        sh = get(shares, n.label, NO_SHARE)
         push!(out, LotInfo(i, node_title(n), n.contents, kind, isempty(amount) ? DASH : amount,
-                           isempty(goes) ? DASH : goes, DASH, DASH))
+                           isempty(goes) ? DASH : goes, sh.color, sh.gravity, sh.bitterness))
     end
     return out
 end
 
 """
-The nodes the inspector can be about: every node of the quiver, in the order of the graph. The stages and
-products come first, under their vessel, and the lots after, as `lot · pale`: a lot can be inspected without
-hunting for it in the graph, but it is rarely what one is after, and it has no vital statistics to compare — its
-glass is empty and its dials are blank.
+The nodes the glass and the dials can be about: the compartments of the quiver that hold a liquid, in the
+order of the graph, each under its vessel. A lot is left out even when it is a liquor, and so is a compartment
+that is empty: the dials compare vital statistics, and those are a beer's.
 """
 function node_choices(nodes::Vector{NodeInfo})::Vector{NodeChoice}
     out = NodeChoice[]
     for n in nodes
-        isempty(n.vessel) && continue
-        push!(out, NodeChoice(n.label, string(n.vessel, "  ·  ", n.name)))
-    end
-    for n in nodes
-        isempty(n.vessel) || continue
-        push!(out, NodeChoice(n.label, string("lot  ·  ", n.name)))
+        (n.kind != KIND_LOT && n.has_liquid) || continue
+        push!(out, NodeChoice(n.label, isempty(n.vessel) ? n.name : string(n.vessel, "  ·  ", n.name)))
     end
     return out
 end
@@ -533,32 +570,43 @@ function closest_style(s::Session, label::Symbol)::String
     return best
 end
 
-"The last product of the quiver, else its last node: the beer the dials are about when nothing is selected."
-function final_node(nodes::Vector{NodeInfo})::Int
-    final = 0
+"""
+The node the glass and the dials start on: the topmost of the last compartments of the quiver that hold a
+liquid — the first bottling of a parti-gyle rather than the last. 0 if the quiver has no liquid in it.
+"""
+function top_last_liquid(nodes::Vector{NodeInfo})::Int
+    best = 0
     for (i, x) in enumerate(nodes)
-        x.kind == KIND_PRODUCT && (final = i)
+        (x.kind != KIND_LOT && x.has_liquid) || continue
+        best == 0 && (best = i; continue)
+        x.x > nodes[best].x && (best = i; continue)
+        x.x == nodes[best].x && x.y < nodes[best].y && (best = i)
     end
-    final == 0 && !isempty(nodes) && (final = length(nodes))
-    return final
-end
-
-"The node the inspector is about: the selected one, else the last product."
-function style_node(nodes::Vector{NodeInfo})::Int
-    for (i, x) in enumerate(nodes)
-        x.selected && return i
-    end
-    return final_node(nodes)
+    return best
 end
 
 """
-The style the dials show for a node that has none of its own: the one of the beer of the quiver, else the
-closest to it. It is the beer's and not the node's own closest, so that a vessel in the middle of the brew is
+The node the glass and the dials are about: `dial` while it is a compartment of the quiver that holds a
+liquid, else the one they start on. They do not follow the selection; what moves them is picking one in their
+own selector, or selecting a compartment that holds a liquid (see `select_node!`).
+"""
+function dial_target(nodes::Vector{NodeInfo}, dial::Symbol)::Int
+    if dial != Symbol("")
+        for (i, x) in enumerate(nodes)
+            x.label == dial && x.kind != KIND_LOT && x.has_liquid && return i
+        end
+    end
+    return top_last_liquid(nodes)
+end
+
+"""
+The style the dials show for a node that has none of its own: the one of the beer of the quiver — the same
+compartment the glass opens on and the lot shares are of — else the closest to it. It is the beer's and not the node's own closest, so that a vessel in the middle of the brew is
 read against where the beer is going — the kettle against the target of the beer, not against the style its
 unfermented wort happens to sit nearest — and so that the dials do not change style as the user looks around.
 """
 function shown_style(s::Session, nodes::Vector{NodeInfo}, p::Int)::String
-    f = final_node(nodes)
+    f = top_last_liquid(nodes)
     if f != 0
         id = style_of(s, nodes[f].label)
         isempty(id) || return id
@@ -569,9 +617,8 @@ function shown_style(s::Session, nodes::Vector{NodeInfo}, p::Int)::String
     return isempty(id) ? first(BJCP_STYLES).id : id
 end
 
-"What the inspector shows: the node, its style (the one kept in the file, else the closest) and the comparison."
-function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
-    p = style_node(nodes)
+"What the dials show: the node, its style (the one kept in the file, else the closest) and the comparison."
+function style_info(s::Session, nodes::Vector{NodeInfo}, p::Int)::StyleInfo
     p == 0 && return NO_STYLE
     n = nodes[p]
     id = style_of(s, n.label)
@@ -579,8 +626,8 @@ function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
     guessed && (id = shown_style(s, nodes, p))
     st = style_by_id(id)       # (no exception to catch: the WebAssembly build cannot read it)
     if st === nothing
-        return StyleInfo(true, n.name, false, false, "", "", "", StyleBar[], false, false, n.has_liquid,
-                         n.has_color, n.color, "")
+        return StyleInfo(true, n.label, n.name, false, false, "", "", "", StyleBar[], false, false,
+                         n.has_liquid, n.has_color, n.color, "")
     end
     chk = style_check(s, n.label, st)
     bars = StyleBar[]
@@ -593,7 +640,7 @@ function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
     end
     summary = known ? style_summary(bars, chk.fits) :
               string("Nothing here to compare with a style: ", n.name, " has no vital statistics.")
-    return StyleInfo(true, n.name, true, guessed, st.id, st.name, st.category, bars, chk.fits && known,
+    return StyleInfo(true, n.label, n.name, true, guessed, st.id, st.name, st.category, bars, chk.fits && known,
                      known, n.has_liquid, n.has_color, n.color, summary)
 end
 
@@ -618,7 +665,7 @@ end
 Reads the view data of `session` and turns it into the concrete, formatted `ViewModel` the
 views draw. The only function that touches the view types of BrewQuiverUICore.
 """
-function build_model(s::Session)::ViewModel
+function build_model(s::Session, dial::Symbol = Symbol(""))::ViewModel
     pos = positions(s)
     sums = node_summaries(s)
     nodes = NodeInfo[node_info(x, pos[x.label]) for x in sums]
@@ -638,5 +685,6 @@ function build_model(s::Session)::ViewModel
                         path === nothing ? "" : basename(path))
     hist = HistoryInfo[HistoryInfo(h.description, h.done, h.saved) for h in history(s)]
     return ViewModel(nodes, arrows, vessels, lot_infos(s, nodes, arrows), node_choices(nodes),
-                     detail_info(s), status, hist, timeline_info(s), style_info(s, nodes))
+                     detail_info(s), status, hist, timeline_info(s),
+                     style_info(s, nodes, dial_target(nodes, dial)))
 end

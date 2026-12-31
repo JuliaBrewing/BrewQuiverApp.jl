@@ -663,7 +663,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             # a file that cannot be read: the defaults, and a message
             write(path, "fermentable = \"furlong\"")
             st3 = A.AppState(SINGLE); st3.prefs_path = path; A.load_prefs!(st3)
-            @test !isempty(st3.message) && st3.prefs == UnitPreferences()
+            @test !isempty(st3.message) && st3.prefs == A.DEFAULT_PREFS
             # the models: a step of the history
             st = A.AppState(SINGLE); st.prefs_path = joinpath(dir, "other.toml"); win = Window(st)
             ibu() = node_summary(st.session, :wort).ibu
@@ -803,13 +803,15 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
 
     @testset "the style numbers follow the unit preferences" begin
         st = A.AppState(SINGLE); A.choose_style!(st, "18B")
-        og = st.model.style.bars[1]; srm = st.model.style.bars[5]
-        @test og.value_text == "1.055" && srm.label == "Color (SRM)" && srm.value_text == "7.5"
-        A.set_prefs!(st, UnitPreferences(gravity = UNIT_CHOICES.gravity[2], color = UNIT_CHOICES.color[2]))
+        # the color is read in EBC out of the box (DEFAULT_PREFS); the rest is UICore's own
+        og = st.model.style.bars[1]; col = st.model.style.bars[5]
+        @test og.value_text == "1.055" && col.label == "Color (EBC)"
+        @test isapprox(col.value, 7.5 * 1.97; atol = 0.3) && col.inside
+        A.set_prefs!(st, UnitPreferences(gravity = UNIT_CHOICES.gravity[2], color = UNIT_CHOICES.color[1]))
         sy = st.model.style; og = sy.bars[1]; srm = sy.bars[5]
         @test endswith(og.value_text, " °P") && endswith(og.range_text, " °P") && og.inside
         @test isapprox(og.value, 13.6; atol = 0.2) && isapprox(og.lo, 11.2; atol = 0.2) && og.floor == 0.0
-        @test srm.label == "Color (EBC)" && isapprox(srm.value, 7.5 * 1.97; atol = 0.3) && srm.inside
+        @test srm.label == "Color (SRM)" && srm.value_text == "7.5" && srm.inside
         @test sy.bars[3].value_text == "5.7%" && sy.bars[4].value_text == "21"      # ABV and IBU: as they are
         @test sy.summary == "Outside the style: IBU low."
         frames!(Window(st), 2)
@@ -821,9 +823,11 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         st = A.AppState(PARTI); win = Window(st)
         products = [n.label for n in st.model.nodes if n.kind == A.KIND_PRODUCT]
         @test length(products) >= 2
-        @test st.model.style.node == string(last(products))               # none selected: the last
-        A.select_node!(st, findfirst(n -> n.label === first(products), st.model.nodes))
-        @test st.model.style.node == string(first(products))              # a selected product
+        # the glass starts on the topmost of the last compartments, not simply the last
+        top = st.model.nodes[A.top_last_liquid(st.model.nodes)]
+        @test st.model.style.node == top.name && top.label in products
+        A.select_node!(st, findfirst(n -> n.label === last(products), st.model.nodes))
+        @test st.model.style.node == string(last(products))       # it follows a compartment that was selected
         frames!(win, 2)
         # the chooser: open, search, take the first with Enter
         r = widget_rect(win.ui, widget_id("style_choose")); @test r.w > 0
@@ -854,8 +858,19 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test by["goldings"].goes_to == "kettle, kettle"          # two additions, two arrows
         @test by["yeast"].kind == "Culture" && by["yeast"].goes_to == "fermentor"
         @test by["strike_water"].kind == "Water" && by["strike_water"].amount == "16.0 L"
-        # the contributions wait on UICore: BrewQuiverUICore.jl#48
-        @test all(l -> l.color == A.DASH && l.gravity == A.DASH, lots)
+        # what each lot gives to the beer, from UICore's lot_contributions: a share, and blank where the
+        # measure does not apply (a malt adds no bitterness, a hop no gravity, water and yeast neither)
+        @test by["pale"].gravity == "91% · 50.3 points" && by["pale"].color == "43%"
+        @test isempty(by["pale"].bitterness)
+        @test by["goldings"].bitterness == "100% · 20.6 IBU"
+        @test isempty(by["goldings"].gravity) && isempty(by["goldings"].color)
+        @test all(isempty, (by["yeast"].gravity, by["yeast"].color, by["yeast"].bitterness))
+        @test by["priming_sugar"].color == "0%"      # it reaches the bottles, but gives the beer no color
+        # the shares are of the beer, the last compartment that holds a liquid: an empty stage added at the
+        # end is not it, and does not take every share to nothing
+        A.add_stage!(st); A.refresh!(st)
+        @test (Dict(l.title => l for l in st.model.lots))["pale"].gravity == "91% · 50.3 points"
+        A.undo_edit!(st)
         @test A.lot_kind(nothing, true, true) == "Mixed" && A.lot_kind(:agent, false, false) == "Agent"
         # the table is the tab the window opens on, and a click on a row selects the lot
         @test st.tab == Int32(1) && length(st.lots.rows) == length(lots)
@@ -869,31 +884,53 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
 
     @testset "the inspector: any node, and blank where nothing applies" begin
         st = A.AppState(SINGLE); win = Window(st)
-        # every node can be compared, the lots included
-        @test length(st.model.choices) == length(st.model.nodes)
-        @test [c.text for c in st.model.choices][1] == "mashtun  ·  mash"   # the stages first, by vessel
-        @test any(c -> c.text == "lot  ·  pale", st.model.choices)          # a lot can be inspected too
-        lots = findall(c -> startswith(c.text, "lot  ·  "), st.model.choices)
-        @test lots == collect((length(st.model.choices) - length(lots) + 1):length(st.model.choices))
+        # only the compartments that hold a liquid can be put in the glass: no lot, not even a liquor
+        @test !isempty(st.model.choices)
+        @test [c.text for c in st.model.choices][1] == "mashtun  ·  mash"
+        @test !any(c -> c.label in (:pale, :strike_water, :goldings), st.model.choices)
+        @test all(c -> let n = st.model.nodes[findfirst(x -> x.label == c.label, st.model.nodes)]
+                      n.kind != A.KIND_LOT && n.has_liquid
+                  end, st.model.choices)
+        # it starts on the topmost of the last compartments
+        @test st.model.style.node == "bottles" && st.dial_node === :bottles
         # a vessel in the middle of the brew: the beer's style, read honestly
         A.select_node!(st, findfirst(n -> n.label === :kettle, st.model.nodes))
         sy = st.model.style
         @test sy.node == "kettle" && sy.guessed && sy.has_liquid && sy.has_values
-        @test sy.style_id == st.model.style.style_id && !sy.fits       # unfermented: FG high, ABV low
-        @test occursin("ABV low", sy.summary)
-        # a lot of malt holds no liquid and has nothing to compare: an empty glass and five blank dials
+        @test !sy.fits && occursin("ABV low", sy.summary)              # unfermented: FG high, ABV low
+        # selecting a lot inspects it but leaves the glass where it was: a malt has nothing to compare
         A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
-        sy = st.model.style
-        @test sy.node == "pale" && !sy.has_liquid && !sy.has_values && !sy.fits
-        @test sy.has_style && length(sy.bars) == 5 && all(b -> isnan(b.value), sy.bars)
-        @test sy.summary == "Nothing here to compare with a style: pale has no vital statistics."
+        @test st.model.detail.title == "pale" && st.model.style.node == "kettle"
         frames!(win, 2)
         @test widget_rect(win.ui, A.STYLE_ID).w > 0                    # the dials are still drawn
-        # the selector picks the node, which is the selection
+        # the selector moves the glass and nothing else: the lot stays selected
         st.node_pick_open = true; frames!(win, 2)
         r = widget_rect(win.ui, widget_id("node_pick_2")); @test r.w > 0
         click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
-        @test !st.node_pick_open && st.model.style.node == st.model.nodes[A.selected_node(st)].name
+        @test !st.node_pick_open && st.model.style.node == string(st.model.choices[2].label)
+        @test selected_labels(st) == [:pale]
+    end
+
+    @testset "what a lot holds, drawn" begin
+        st = A.AppState(SINGLE)
+        kind(l) = (A.select_node!(st, findfirst(n -> n.label === l, st.model.nodes)); st.model.detail.art)
+        @test kind(:pale) == A.ART_GRAIN && kind(:priming_sugar) == A.ART_GRAIN
+        @test kind(:goldings) == A.ART_HOP && kind(:yeast) == A.ART_CULTURE
+        @test kind(:strike_water) == A.ART_WATER
+        @test kind(:kettle) == A.ART_NONE && kind(:bottles) == A.ART_NONE   # only a lot holds an ingredient
+        # the color of a malt comes from UICore, and is the one the graph draws it in
+        A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+        pale = st.model.nodes[findfirst(n -> n.label === :pale, st.model.nodes)]
+        @test pale.has_color && st.model.detail.art_color == pale.color
+        # every drawing puts something in its box, and nothing outside it
+        for k in (A.ART_GRAIN, A.ART_HOP, A.ART_CULTURE, A.ART_POWDER, A.ART_WATER)
+            list = DrawList(65536); Strata.reset!(list)
+            A.ingredient_art!(list, k, Strata.rgba(0xff, 0xc7, 0x53), Rect(20.0f0, 10.0f0, 120.0f0, 150.0f0))
+            @test list.count > 10
+        end
+        list = DrawList(65536); Strata.reset!(list)
+        A.ingredient_art!(list, A.ART_NONE, Strata.rgba(0, 0, 0), Rect(0.0f0, 0.0f0, 120.0f0, 150.0f0))
+        @test list.count == 0
     end
 
     @testset "the logo and the version" begin
@@ -966,6 +1003,6 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         A.snapshot(st; width = 412, height = 915)
         @test st.narrow && length(st.lots.columns) == 3
         A.snapshot(st; width = 1280, height = 800)
-        @test !st.narrow && length(st.lots.columns) == 6
+        @test !st.narrow && length(st.lots.columns) == 7
     end
 end

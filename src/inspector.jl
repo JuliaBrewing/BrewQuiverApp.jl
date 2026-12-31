@@ -111,3 +111,91 @@ function inspector_view!(ui::UIContext, st::AppState)::Nothing
     end
     return nothing
 end
+
+# ---- the inspector at the foot of the window --------------------------------------------------------
+
+const ART_ID = widget_id("art_canvas")
+const ART_WIDTH = 120.0f0            # the still life of what a lot holds
+const HEADING_WIDTH = 250.0f0        # the column of the title, the warnings and what can be typed
+const INSPECTOR_HEIGHT = 170.0f0
+
+"The canvas of the inspector: a still life of what the selected lot holds (ingredient_art.jl)."
+function art_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetID)::Nothing
+    r, _ = begin_canvas!(ui, list, id)
+    if r.w > 0.0f0
+        draw!(list, r, Fill(ui.theme.bg))
+        d = st.model.detail
+        ingredient_art!(list, d.art, d.art_color, Rect(r.x + 4.0f0, r.y + 6.0f0, r.w - 8.0f0, r.h - 12.0f0))
+    end
+    end_canvas!(ui, list)
+    return nothing
+end
+
+"One column of the inspector: a heading over its rows, which scroll on their own when there are too many."
+function detail_column!(ui::UIContext, id::String, title::String, rows::Vector{KV})::Nothing
+    isempty(rows) && return nothing
+    begin_vstack!(ui; gap = 2.0f0, weight = 1.0f0)
+    ui_label!(ui, title; size_px = 11.0f0, bold = true, color = ui.theme.text_muted)
+    begin_scroll!(ui, widget_id(id); weight = 1.0f0)
+    for r in rows
+        kv_row!(ui, r.key, r.value)
+    end
+    end_scroll!(ui)
+    end_container!(ui)
+    return nothing
+end
+
+"The arrows in and out, in one column: each list is short, and together they say where the node sits."
+function arrows_column!(ui::UIContext, d::DetailInfo)::Nothing
+    (isempty(d.incoming) && isempty(d.outgoing)) && return nothing
+    begin_vstack!(ui; gap = 2.0f0, weight = 1.0f0)
+    ui_label!(ui, "ARROWS"; size_px = 11.0f0, bold = true, color = ui.theme.text_muted)
+    begin_scroll!(ui, widget_id("insp_arrows"); weight = 1.0f0)
+    for r in d.incoming
+        kv_row!(ui, r.key, r.value)
+    end
+    for r in d.outgoing
+        kv_row!(ui, r.key, r.value)
+    end
+    end_scroll!(ui)
+    end_container!(ui)
+    return nothing
+end
+
+"""
+The inspector at the foot of the window: what is selected, spread across the width — a still life of what a
+lot holds, then its name and what can be typed, then its results, its arrows and its contents, each a column
+of its own. It is always there, so there is nothing to open.
+"""
+function inspector_panel!(ui::UIContext, st::AppState)::Nothing
+    d = st.model.detail
+    ui_label!(ui, "INSPECTOR"; size_px = 11.0f0, color = ui.theme.text_muted, bold = true)
+    begin_hstack!(ui; gap = 16.0f0, height = INSPECTOR_HEIGHT, padding = Edges(0.0f0, 10.0f0, 6.0f0, 10.0f0))
+    if d.kind == DETAIL_NONE
+        ui_label!(ui, "Nothing selected: pick a lot, a vessel or an arrow."; color = ui.theme.text_muted)
+        ui_spacer!(ui; weight = 1.0f0)
+        end_container!(ui)
+        return nothing
+    end
+    # only a lot has a still life; a stage, a product or an arrow gives the room back to its text
+    d.art == ART_NONE || ui_canvas!(ui, ART_ID; width = ART_WIDTH, weight = 0.0f0)
+    begin_vstack!(ui; gap = 2.0f0, width = HEADING_WIDTH, weight = 0.0f0)
+    ui_label!(ui, d.title; bold = true, size_px = 19.0f0)
+    ui_label!(ui, d.subtitle; color = ui.theme.text_muted)
+    for w in d.warnings
+        ui_label!(ui, string("⚠ ", w); color = ui.theme.danger, size_px = 12.0f0)
+    end
+    edit_rows!(ui, st, d)
+    ui_spacer!(ui; weight = 1.0f0)
+    end_container!(ui)
+    if d.kind == DETAIL_NODE
+        detail_column!(ui, "insp_results", "RESULTS", d.results)
+        arrows_column!(ui, d)
+        detail_column!(ui, "insp_contents", "CONTENTS", d.contents)
+    else
+        detail_column!(ui, "insp_effect", "EFFECT", d.results)
+    end
+    ui_spacer!(ui; weight = 1.0f0)
+    end_container!(ui)
+    return nothing
+end

@@ -27,6 +27,8 @@ using BrewQuiverUICore
 import UnitfulBrewing
 using PrecompileTools: @setup_workload, @compile_workload
 
+include("shapes.jl")
+include("ingredient_art.jl")
 include("model.jl")
 include("logo.jl")
 include("state.jl")
