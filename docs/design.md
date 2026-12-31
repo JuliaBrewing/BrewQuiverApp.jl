@@ -137,3 +137,114 @@ Still open:
   *(a)* `warnings(s)` omits the pH warnings that `NodeSummary.warnings` carries; *(b)* a precompile workload for sessions,
   views and commands; *(c)* the abstract view types, if the WebAssembly work does not already cover them;
   *(d)* BJCP styles and a style check (above).
+
+# The desktop layout, revised: a proposal
+
+**Status: proposed, not built. Nothing here is implemented; it waits for review.** The screenshots come from a
+throwaway spike that reuses the app's own view functions in the new arrangement; it is not in the repository.
+
+Asked for after v0.0.1, in seven points: the inspector only on demand; the lots on a tab of their own, first, with
+columns that suit them; the quiver under the tabs; the glass and the dials from the start; a panel with the logo,
+always visible, in the upper right corner; and a first line with the name of the brew, its author and its date.
+
+![The proposed layout, wide: the Lots tab over the quiver, the style at the foot](images/redesign-wide-lots.png)
+
+*1440 × 900, the single batch. No selection, so no inspector.*
+
+## The regions, top to bottom
+
+| | Region | Height (1440 × 900) | |
+|---|---|---|---|
+| 1 | **The first line**: the brew, the author and the date, with the **logo panel** at its right | 84 | the three are blank; see below |
+| 2 | **Menu bar**: File, Edit, View, Help, and the GitHub mark at its right end | 34 | the name and the version leave it: the logo says them |
+| 3 | **Toolbar**, unchanged, with the file name | 46 | |
+| 4 | **Tabs**: *Lots*, *Vessels*, *History*, *Timeline*, and the panel of the chosen one | 32 + 178 | the lots leave the vessels table |
+| 5 | **The quiver**, under a `QUIVER` rule | the rest, about 290 | the graph, with its camera and its editing as they are |
+| 6 | **Style**: the chosen or the closest BJCP style, the glass and the five dials | about 190 | always shown, never empty |
+| 7 | **Status bar**, unchanged | 26 | |
+
+The boundary between 4 and 5 is a **draggable split** (`begin_split!` of Strata), so a long table of lots and a
+large quiver each get their turn; 178 is only where it opens. Everything else keeps its height.
+
+## The inspector, on a double click
+
+It is not drawn until something is inspected, which is what frees the 330 px the graph and the table were squeezed
+into before. A **single click selects**, as now — the card, the row, the arrow and the dials all follow the
+session's one selection — and a **double click on a card, an arrow or a row opens the inspector** beside the tabs
+and the quiver, where it follows the selection until it is closed (a × in its header, or Escape). Escape with the
+inspector closed clears the selection, as now.
+
+![The inspector, opened on the kettle, beside the Vessels tab and the quiver](images/redesign-wide-inspector.png)
+
+## The Lots tab
+
+First of the tabs, and the lots no longer appear as a collapsed group at the end of the vessels table.
+
+| Lot | Type | Quantity | Goes to | Color | Gravity |
+|---|---|---|---|---|---|
+| `pale` — 4.50 kg Pale ale malt | Fermentable | 4.50 kg | mash | – | – |
+| `goldings` — 50 g East Kent Goldings | Hop | 50 g | kettle, kettle | – | – |
+| `yeast` — 1 × English ale | Culture | 1 | fermentor | – | – |
+| `strike_water` — 16.0 L | Water | 16.0 L | mash | – | – |
+
+- **Type** is UICore's `amount_role` of the lot's contents: `Fermentable`, `Hop`, `Culture`, `Agent` (a salt or an
+  acid), `Water` for a liquor, `Mixed` for a lot of several things. *`Culture` is BrewQuiver's word for a yeast or a
+  bacterium; say if you would rather read `Yeast`.*
+- **Quantity** is the amount in the unit of its role, as the inspector shows it; a liquor is shown by its volume.
+- **Goes to** is what the lot feeds, from the arrows.
+- **Color** and **Gravity** are the contributions asked for. **They stay blank**: UICore has no per-lot
+  contribution, and working one out here would be brewing logic, which CLAUDE.md keeps out of this repository. An
+  issue goes to BrewQuiverUICore.jl asking for them (per lot: the share of the product's gravity points, of its
+  color, and of its bitterness for a hop), and the columns fill when it answers.
+
+## The style, from the start
+
+The panel is no longer empty when the quiver names no style. The app runs UICore's `style_check` over the 110 BJCP
+styles and shows the **closest**: the least average distance outside the ranges, counting only the measures the
+style fixes. It is marked *closest match — not saved*: nothing is written to the file and no step goes into the
+history until a style is chosen in the chooser, which works as before.
+
+![The parti-gyle: the closest style fits, and the lots of a 45-node quiver](images/redesign-wide-parti-gyle.png)
+
+## The logo panel
+
+The logo is [`images/logo.svg`](images/logo.svg), flattened to coloured polygons by a `tools/flatten_logo.jl`
+beside `tools/flatten_glass.jl`, so that the web build needs no SVG parser and the standalone bundle no file. The
+drawing's nine paths become nine polygon sets, each filled even-odd over its subpaths (the counters of the letters
+and the hole of the Q are holes), with the colours of the drawing. The spans are worked out once per size and kept,
+not recomputed per frame: 5132 vertices are too many for a scanline on every frame.
+
+It sits in the upper right corner, 206 × 84, beside the first line. The name and the version leave the menu bar,
+which keeps only the GitHub mark.
+
+## The first line
+
+The brew, the author and the date, as three blank slots. **A `.quiver.json` has nowhere to keep them**: BrewQuiver
+stores free data per node (where `app.style` lives) and nothing on the quiver itself, and an import drops the
+recipe's name and its author. So for now they are shown and not filled, and nothing is stored or editable.
+Filling them needs either quiver-level metadata in BrewQuiver, which is a change to the format, or the import
+keeping what BeerJSON already carries.
+
+## A narrow window
+
+![The Lots tab over the quiver, 412 × 915](images/redesign-narrow-lots.png) ![The dials, three and two](images/redesign-narrow-style.png)
+
+Putting the quiver under the tabs leaves a narrow window with six panels and five tabs' worth of room: *Lots,
+Vessels, Quiver, History, Timeline, Style* does not fit across 412 px. **So the proposal is that a narrow window
+takes the same two regions as a wide one** — the tabs above, the quiver below — instead of one panel at a time.
+The tabs are then the five there were, the structure is the same code for both, and the quiver is never more than a
+scroll away. What a narrow window still drops: the labels of the toolbar, the author and the date of the first line,
+the last three columns of the Lots tab, and some of the status bar.
+
+Two things that were cut at the right edge are fixed on the way: the **status bar**, which now shows what fits, and
+the **dials**, which wrap three and two under the glass instead of being squeezed into a row of five.
+
+## Still open
+
+- Whether a narrow window keeps one panel at a time (then the sixth tab needs an answer) or takes the two regions
+  above.
+- Whether the first line should be editable once there is somewhere to keep what is typed, and whether the date is
+  the brew day or the day the file was written.
+- `Culture` or `Yeast` in the Type column.
+- The order of regions 5 and 6: the style strip is under the quiver here; it could as well sit between the tabs and
+  the quiver.
