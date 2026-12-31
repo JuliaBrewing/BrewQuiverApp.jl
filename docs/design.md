@@ -71,7 +71,9 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
 - **Choosing the style:** a drop-down in the tab (a style category and name), kept with the quiver in the nodeview
   `app.` keys, so no change to the `.quiver.json` format is needed; to be confirmed when I build it.
 
-**As built** (the Style panel, always shown under the tabs of the dock; [screenshot](images/style-panel.png)):
+**As built in 0.0.1** (the Style panel, under the tabs of the dock). *In 0.0.2 this panel became
+[the inspector](#the-inspector-at-the-foot) at the foot of the window, with the detail of the selection beside the dials, and it compares any node, not only the
+end beer — see [the revised layout](#the-desktop-layout-revised-002) below; the rest of what follows still holds.*
 
 - The data and the rule come from UICore (`BJCP_STYLES`, 110 styles of the BJCP 2021 guidelines, and `style_check`); the app
   only draws. The style chosen for a product is kept in its view under `app.style` (the id, e.g. `"18B"`), the
@@ -89,6 +91,9 @@ the beer's color**. Dials were asked for; this is a spike of them, drawn with St
   style ranges converted with the same equivalence as the rest of the app; ABV is in % and IBU as they are.
 
 ## A narrow window (a phone)
+
+*0.0.2 replaced one panel at a time with the two regions of a wide window; see
+[the revised layout](#the-desktop-layout-revised-002). What a narrow window drops is still as follows.*
 
 Under 900 logical pixels of width the window shows one panel at a time, so that nothing is squeezed:
 
@@ -139,17 +144,16 @@ Still open:
   *(d)* BJCP styles and a style check (above).
 
 
-# The desktop layout, revised: a proposal
+# The desktop layout, revised (0.0.2)
 
-**Status: proposed, not built. Nothing here is implemented; it waits for review.** The screenshots come from a
-throwaway spike that reuses the app's own view functions in the new arrangement; it is not in the repository.
+**Status: built.** The screenshots are of the application, made with `julia --project tools/screenshots.jl`.
 
-Asked for after v0.0.1, and revised twice in review. What it comes to: the lots get a tab of their own, first;
+Asked for after v0.0.1, and revised three times in review. What it comes to: the lots get a tab of their own, first;
 the quiver moves under the tabs; the panel at the foot becomes **the inspector**, holding the glass, the dials and
 the detail of what is selected; the head becomes two columns, the brew over a toolbar that no longer repeats the
 menus, beside a narrow column with the logo and the version; and the style is never empty, for whichever vessel is picked.
 
-![The proposed layout, wide](images/redesign-wide.png)
+![The proposed layout, wide](images/layout-wide.png)
 
 *1440 × 900, the single batch, nothing selected: the dials are about the last product and the detail is empty.*
 
@@ -170,7 +174,9 @@ saves a trip to a menu: *Add lot*, *Delete*, *Arrange*, *Zoom in*, *Zoom out*, *
 | 6 | **Status bar**, unchanged | 26 | |
 
 The boundary between 3 and 4 is a **draggable split** (`begin_split!` of Strata), so a long table of lots and a
-large quiver each get their turn; 178 is only where it opens. Everything else keeps its height.
+large quiver each get their turn. **Each tab keeps its own split**, and opens where it suits: a table wants less
+room (0.36 of the body) than the history (0.52) or the timeline (0.62), which is drawn row by row and has nowhere
+to put what does not fit. Everything else keeps its height.
 
 ## The inspector at the foot
 
@@ -179,7 +185,7 @@ inspector used to show in a column of its own — the results, the arrows in and
 the fields that can be typed (the amount of a lot, the fields of an arrow), which work exactly as before. The
 detail scrolls; nothing is selected means it says so and the dials stay on the last product.
 
-![The kettle selected: its dials and its detail, together](images/redesign-wide-selected.png)
+![The kettle selected: its dials and its detail, together](images/layout-selected.png)
 
 This replaces the first round's *inspector only on a double click*: the panel never goes away, so there is nothing
 to open. A single click still selects, and the graph, the tables, the dials and the detail all follow the session's
@@ -191,26 +197,30 @@ A **selector** says which node the glass and the dials describe, and its popover
 the quiver by vessel — the mash tuns, the kettles, the fermentors, the bottles and the kegs. It opens on the
 selected product, else the last; selecting anything in the graph or the tables moves it there too.
 
-![The selector open: the nodes of the quiver, by vessel](images/redesign-wide-nodes.png)
+![The selector open: the nodes of the quiver, by vessel](images/layout-nodes.png)
 
 `style_check` reads a node summary, so it takes any node, and **what does not apply is left blank, never zeroed**:
 
-- a node that **holds no liquid** — a lot of malt, of hops, of yeast — draws the **glass empty**, the vessel alone
-  with nothing in it, and all five dials read `–` over their tracks, with a line saying there is nothing to compare;
+- a node that **holds no liquid** — a lot of malt, of hops, of yeast — draws the **glass empty**: the walls and the
+  foot alone, the inside filled back to the panel, so it reads as an empty vessel and not as a beer of no colour.
+  All five dials read `–` over their tracks, with a line saying there is nothing to compare;
 - a node the brew leaves without a number shows `–` on that dial alone;
 - a vessel in the middle of the brew answers honestly: the kettle above has not fermented, so its final gravity is
   its original gravity and its ABV is zero, and the dials say so in red.
 
-![A lot of malt: the glass is empty and every dial is blank](images/redesign-wide-dry.png)
+![A lot of malt: the glass is empty and every dial is blank](images/layout-dry.png)
 
 ## The style, from the start
 
 The panel is no longer empty when the quiver names no style. The app runs UICore's `style_check` over the 110 BJCP
 styles and shows the **closest**: the least average distance outside the ranges, counting only the measures the
-style fixes, worked out for the node on show. It is marked *closest match — not saved*: nothing is written to the
-file and no step goes into the history until a style is chosen in the chooser, which works as before. A style
-chosen for a node is kept in that node's own view (`app.style`), the convention that key already follows, so the
-`.quiver.json` format does not change.
+style fixes. It is worked out **for the beer of the quiver** (its last product), not for the node on show, and then
+used for whatever node the user looks at. That way a vessel in the middle of the brew is read against where the
+beer is going — the kettle against the target of the beer, not against the style its unfermented wort happens to
+sit nearest — and the dials do not change style as the user looks around. It is marked *closest match — not
+saved*: nothing is written to the file and no step goes into the history until a style is chosen in the chooser,
+which works as before. A style chosen for a node is kept in that node's own view (`app.style`), the convention that
+key already follows, so the `.quiver.json` format does not change.
 
 ## The Lots tab
 
@@ -229,19 +239,20 @@ First of the tabs, and the lots no longer appear as a collapsed group at the end
 - **Quantity** is the amount in the unit of its role, as the inspector shows it; a liquor is shown by its volume.
 - **Goes to** is what the lot feeds, from the arrows.
 - **Color** and **Gravity** are the contributions asked for. **They stay blank**: UICore has no per-lot
-  contribution, and working one out here would be brewing logic, which CLAUDE.md keeps out of this repository. An
-  issue goes to BrewQuiverUICore.jl asking for them (per lot: the share of the product's gravity points, of its
-  color, and of its bitterness for a hop), and the columns fill when it answers.
+  contribution, and working one out here would be brewing logic, which CLAUDE.md keeps out of this repository. [An
+  issue asks BrewQuiverUICore.jl for them](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/48) (per lot: the share of the product's gravity points, of its color,
+  and of its bitterness for a hop), and the columns fill when it answers.
 
-![The parti-gyle: the lots of a 45-node quiver](images/redesign-wide-parti-gyle.png)
+![The parti-gyle: the lots of a 45-node quiver](images/layout-parti-gyle.png)
 
 ## The logo panel
 
-The logo is [`images/logo.svg`](images/logo.svg), flattened to coloured polygons by a `tools/flatten_logo.jl`
-beside `tools/flatten_glass.jl`, so that the web build needs no SVG parser and the standalone bundle no file. The
-drawing's nine paths become nine polygon sets, each filled even-odd over its subpaths (the counters of the letters
-and the hole of the Q are holes), with the colours of the drawing. The spans are worked out once per size and kept,
-not recomputed per frame: 5132 vertices are too many for a scanline on every frame.
+The logo is [`images/logo.svg`](images/logo.svg), flattened to coloured polygons by `tools/flatten_logo.jl` beside
+`tools/flatten_glass.jl` into `src/logo_data.jl`, so that the web build needs no SVG parser and the standalone
+bundle no file. The drawing's nine paths become nine polygon sets — 52 subpaths, 5132 vertices — each filled
+even-odd over its subpaths (the counters of the letters and the hole of the Q are holes), with the colours of the
+drawing. The spans of the scanlines are worked out once per size and kept (`LogoSpans` in `src/logo.jl`): five
+thousand vertices are too many to scan on every frame.
 
 Its column is 190 wide and spans the brew's line and the toolbar, with the version of the package under the
 drawing. The name and the version leave the menu bar, which keeps only the GitHub mark.
@@ -256,12 +267,15 @@ keeping what BeerJSON already carries.
 
 ## A narrow window
 
-![The Lots tab over the quiver, 412 × 915](images/redesign-narrow-lots.png) ![The Inspect tab](images/redesign-narrow-inspect.png)
+![The Lots tab over the quiver, 412 × 915](images/phone-lots.png) ![The Inspect tab](images/phone-inspect.png)
 
 Putting the quiver under the tabs leaves a narrow window with six panels and five tabs' worth of room, so **a narrow
 window takes the same two regions as a wide one** — the tabs above, the quiver below — instead of one panel at a
 time. The tabs are the five there were, with *Inspect* in the place of *Style*: the glass, the dials three and two
 under it, and the detail below them. The structure is then the same code for both.
+
+The one exception is the *Inspect* tab, which **takes the whole body**: the glass, the dials and the detail do not
+fit over the quiver as well, and the quiver is a tap away on any of the other four tabs.
 
 What a narrow window drops: the labels of the toolbar, the author and the date of the brew's line, the version
 under the logo (which keeps only the drawing, on the first row, so the toolbar has the whole width), the last three
@@ -271,9 +285,10 @@ row of five.
 
 ## Still open
 
-- Whether a narrow window keeps one panel at a time or takes the two regions above.
 - Whether the brew's line should be editable once there is somewhere to keep what is typed, and whether the date is
   the brew day or the day the file was written.
 - `Culture` or `Yeast` in the Type column.
 - Whether the selector should list the lots too, or whether selecting one in the graph or the Lots tab is enough
   (it is what the empty-glass screenshot above does).
+- The colour and gravity contributions of a lot, which wait on
+  [BrewQuiverUICore.jl#48](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/48).

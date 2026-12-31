@@ -52,6 +52,7 @@ struct NodeInfo
     ph::String
     has_color::Bool
     color::ColorRGBA
+    has_liquid::Bool          # it holds a liquid: the glass of the inspector is filled, not empty
     warnings::Vector{String}
     changed::Bool
     selected::Bool
@@ -71,7 +72,29 @@ struct ArrowInfo
     selected::Bool
 end
 
-"The nodes of a vessel, in the order of the table. `name` is empty for the lots."
+"""
+One lot, as the Lots tab shows it: its `kind` (`"Fermentable"`, `"Hop"`, `"Culture"`, `"Agent"`, `"Water"`,
+`"Mixed"`), the `amount` in the unit of its role, what it feeds, and its contributions to the colour and to the
+gravity of the beer — `"–"` until UICore has them (BrewQuiverUICore.jl#48).
+"""
+struct LotInfo
+    node::Int                 # the index in `ViewModel.nodes`
+    title::String             # the marks and the label
+    contents::String
+    kind::String
+    amount::String
+    goes_to::String
+    color::String
+    gravity::String
+end
+
+"A node the inspector's glass and dials can be about, as the selector writes it."
+struct NodeChoice
+    label::Symbol
+    text::String              # "kettle · wort", or the label alone outside a vessel
+end
+
+"The nodes of one vessel, in the order of the Vessels tab. The lots have no vessel and a tab of their own."
 struct VesselInfo
     name::String
     nodes::Vector{Int}
@@ -152,18 +175,22 @@ struct StyleBar
 end
 
 """
-The end beer against a BJCP style, for the Style panel: the product the dials are about (the selected one, else
-the last), the style chosen for it (kept in the file, `app.style` of the product's view), and the five bars.
+One node against a BJCP style, for the inspector: the node the glass and the dials are about (the selected one,
+else the last product), the style chosen for it (kept in the file, `app.style` of its view) or the closest one to
+the beer, and the five bars.
 """
 struct StyleInfo
-    has_product::Bool
-    product::String
+    has_node::Bool
+    node::String              # the node the glass and the dials are about
     has_style::Bool
+    guessed::Bool             # the closest match, shown but not kept in the file
     style_id::String
     style_name::String
     category::String
     bars::Vector{StyleBar}
     fits::Bool
+    has_values::Bool          # any of the five is known
+    has_liquid::Bool          # else the glass is drawn empty
     has_color::Bool
     color::ColorRGBA
     summary::String           # "Fits the style." or what is outside it
@@ -173,6 +200,8 @@ struct ViewModel
     nodes::Vector{NodeInfo}
     arrows::Vector{ArrowInfo}
     vessels::Vector{VesselInfo}
+    lots::Vector{LotInfo}
+    choices::Vector{NodeChoice}
     detail::DetailInfo
     status::StatusInfo
     history::Vector{HistoryInfo}
@@ -183,8 +212,10 @@ end
 const NO_DETAIL = DetailInfo(DETAIL_NONE, "", "", KV[], KV[], KV[], KV[], String[], EditField[], "")
 const NO_STATUS = StatusInfo(false, 0, 0, 0, 0, "", "", false, "")
 const NO_TIMELINE = TimelineInfo(TimelineRow[], 0.0f0)
-const NO_STYLE = StyleInfo(false, "", false, "", "", "", StyleBar[], false, false, rgba(0, 0, 0), "")
-const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], NO_DETAIL, NO_STATUS, HistoryInfo[], NO_TIMELINE, NO_STYLE)
+const NO_STYLE = StyleInfo(false, "", false, false, "", "", "", StyleBar[], false, false, false, false,
+                           rgba(0, 0, 0), "")
+const EMPTY_MODEL = ViewModel(NodeInfo[], ArrowInfo[], VesselInfo[], LotInfo[], NodeChoice[], NO_DETAIL,
+                              NO_STATUS, HistoryInfo[], NO_TIMELINE, NO_STYLE)
 
 const DASH = "–"
 
@@ -226,12 +257,13 @@ quantity_text(x) = format(x)
 function node_info(sm::NodeSummary, pos::Vector{Float64})::NodeInfo
     kind = sm.kind === :lot ? KIND_LOT : (sm.kind === :product ? KIND_PRODUCT : KIND_STAGE)
     ph = sm.mash_ph === missing ? DASH : two_decimals(sm.mash_ph)
+    liquid = sm.volume !== missing && U.ustrip(sm.volume) > 0.0
     return NodeInfo(sm.label, string(sm.label), sm.vessel === nothing ? "" : string(sm.vessel), kind,
                     sm.contents, quantity_text(sm.volume), quantity_text(sm.gravity),
                     quantity_text(sm.abv), quantity_text(sm.ibu), quantity_text(sm.srm),
                     quantity_text(sm.temperature), ph,
                     sm.color !== nothing, sm.color === nothing ? rgba(0, 0, 0) : hex_color(sm.color),
-                    copy(sm.warnings), sm.changed, sm.selected,
+                    liquid, copy(sm.warnings), sm.changed, sm.selected,
                     Float32(pos[1]), Float32(pos[2]))
 end
 
@@ -351,6 +383,51 @@ function timeline_info(s::Session)::TimelineInfo
     return TimelineInfo(rows, minutes(vb.makespan))
 end
 
+"The word for the type of a lot, from the role UICore gives its amount."
+function lot_kind(role::Union{Nothing, Symbol}, liquid::Bool, solids::Bool)::String
+    role === :fermentable && return "Fermentable"
+    role === :hop && return "Hop"
+    role === :culture && return "Culture"
+    role === :agent && return "Agent"
+    return solids ? "Mixed" : (liquid ? "Water" : "–")
+end
+
+"""
+The lots of the quiver, for the Lots tab: their type, the amount in the unit of its role, and what each feeds.
+The contributions to the colour and to the gravity are `"–"`: UICore has no per-lot contribution yet
+(BrewQuiverUICore.jl#48), and working one out here would be brewing logic (see CLAUDE.md).
+"""
+function lot_infos(s::Session, nodes::Vector{NodeInfo}, arrows::Vector{ArrowInfo})::Vector{LotInfo}
+    out = LotInfo[]
+    q = quiver(s)
+    for (i, n) in enumerate(nodes)
+        n.kind == KIND_LOT || continue
+        d = node_detail(s, n.label)
+        solids = !isempty(d.initial.solids)
+        kind = lot_kind(amount_role(q[n.label].initial), n.has_liquid, solids)
+        amount = n.has_liquid && !solids ? n.volume : lot_amount_text(d)
+        goes = ""
+        for a in arrows
+            a.source == i || continue
+            name = string(nodes[a.destination].name)
+            isempty(goes) ? (goes = name) : (goes = string(goes, ", ", name))
+        end
+        push!(out, LotInfo(i, node_title(n), n.contents, kind, isempty(amount) ? DASH : amount,
+                           isempty(goes) ? DASH : goes, DASH, DASH))
+    end
+    return out
+end
+
+"The nodes the inspector's glass and dials can be about: every stage and product, by vessel."
+function node_choices(nodes::Vector{NodeInfo})::Vector{NodeChoice}
+    out = NodeChoice[]
+    for n in nodes
+        n.kind == KIND_LOT && continue
+        push!(out, NodeChoice(n.label, isempty(n.vessel) ? n.name : string(n.vessel, "  ·  ", n.name)))
+    end
+    return out
+end
+
 const STYLE_KEY = "app.style"      # in the view of the product: the id of its BJCP style
 
 "The id of the style chosen for the node `label`, or \"\"."
@@ -419,31 +496,96 @@ function style_by_id(id::String)::Union{Nothing, Style}
     return nothing
 end
 
-"What the Style panel shows: the product (the selected one, else the last), its style and the comparison."
-function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
-    final = 0; picked = 0
-    for (i, x) in enumerate(nodes)
-        x.kind == KIND_PRODUCT || continue
-        final = i
-        x.selected && (picked = i)
+"""
+The BJCP style closest to the node: the least average distance outside the ranges, over the measures the style
+fixes. Only a guess, to fill the dials until a style is chosen; it is never written to the file.
+"""
+function closest_style(s::Session, label::Symbol)::String
+    best = ""
+    best_d = Inf
+    for x in BJCP_STYLES
+        chk = style_check(s, label, x)
+        d = 0.0
+        ranged = 0
+        for m in chk.measures
+            (isnan(m.min) || isnan(m.value)) && continue
+            ranged += 1
+            w = m.max - m.min
+            w <= 0.0 && (w = max(abs(m.min) * 0.1, 1.0e-6))
+            m.inside || (d += (m.value < m.min ? m.min - m.value : m.value - m.max) / w)
+        end
+        ranged == 0 && continue
+        d /= ranged
+        if d < best_d
+            best = x.id
+            best_d = d
+        end
     end
-    p = picked != 0 ? picked : final
+    return best
+end
+
+"The last product of the quiver, else its last node: the beer the dials are about when nothing is selected."
+function final_node(nodes::Vector{NodeInfo})::Int
+    final = 0
+    for (i, x) in enumerate(nodes)
+        x.kind == KIND_PRODUCT && (final = i)
+    end
+    final == 0 && !isempty(nodes) && (final = length(nodes))
+    return final
+end
+
+"The node the inspector is about: the selected one, else the last product."
+function style_node(nodes::Vector{NodeInfo})::Int
+    for (i, x) in enumerate(nodes)
+        x.selected && return i
+    end
+    return final_node(nodes)
+end
+
+"""
+The style the dials show for a node that has none of its own: the one of the beer of the quiver, else the
+closest to it. It is the beer's and not the node's own closest, so that a vessel in the middle of the brew is
+read against where the beer is going — the kettle against the target of the beer, not against the style its
+unfermented wort happens to sit nearest — and so that the dials do not change style as the user looks around.
+"""
+function shown_style(s::Session, nodes::Vector{NodeInfo}, p::Int)::String
+    f = final_node(nodes)
+    if f != 0
+        id = style_of(s, nodes[f].label)
+        isempty(id) || return id
+        id = closest_style(s, nodes[f].label)
+        isempty(id) || return id
+    end
+    id = closest_style(s, nodes[p].label)
+    return isempty(id) ? first(BJCP_STYLES).id : id
+end
+
+"What the inspector shows: the node, its style (the one kept in the file, else the closest) and the comparison."
+function style_info(s::Session, nodes::Vector{NodeInfo})::StyleInfo
+    p = style_node(nodes)
     p == 0 && return NO_STYLE
     n = nodes[p]
     id = style_of(s, n.label)
+    guessed = isempty(id)
+    guessed && (id = shown_style(s, nodes, p))
     st = style_by_id(id)       # (no exception to catch: the WebAssembly build cannot read it)
     if st === nothing
-        return StyleInfo(true, string(n.label), false, "", "", "", StyleBar[], false, n.has_color, n.color, "")
+        return StyleInfo(true, n.name, false, false, "", "", "", StyleBar[], false, false, n.has_liquid,
+                         n.has_color, n.color, "")
     end
     chk = style_check(s, n.label, st)
     bars = StyleBar[]
+    known = false
     for m in chk.measures
         v, lo, hi, unit, dec, floor_ = bar_numbers(s, m)
         vt, rt = bar_texts(m.name, v, lo, hi, unit, dec)
+        isnan(v) || (known = true)
         push!(bars, StyleBar(m.name, bar_label(m.name, unit), v, lo, hi, vt, rt, m.inside, dec, floor_))
     end
-    return StyleInfo(true, string(n.label), true, st.id, st.name, st.category, bars, chk.fits,
-                     n.has_color, n.color, style_summary(bars, chk.fits))
+    summary = known ? style_summary(bars, chk.fits) :
+              string("Nothing here to compare with a style: ", n.name, " has no vital statistics.")
+    return StyleInfo(true, n.name, true, guessed, st.id, st.name, st.category, bars, chk.fits && known,
+                     known, n.has_liquid, n.has_color, n.color, summary)
 end
 
 "A sentence: that the beer fits, or which of its numbers are outside the style and on which side."
@@ -473,14 +615,12 @@ function build_model(s::Session)::ViewModel
     nodes = NodeInfo[node_info(x, pos[x.label]) for x in sums]
     index_of = Dict{Symbol, Int}(n.label => i for (i, n) in enumerate(nodes))
     arrows = ArrowInfo[arrow_info(a, index_of) for a in arrow_summaries(s)]
-    # the vessels in the order of the quiver's stages, with the lots (no vessel) last
+    # the vessels in the order of the quiver's stages; the lots (no vessel) have a tab of their own
     vessels = VesselInfo[]
-    lots = Int[]
     for (v, labels) in vessel_groups(s)
-        idx = Int[index_of[l] for l in labels]
-        v === nothing ? append!(lots, idx) : push!(vessels, VesselInfo(string(v), idx))
+        v === nothing && continue
+        push!(vessels, VesselInfo(string(v), Int[index_of[l] for l in labels]))
     end
-    isempty(lots) || push!(vessels, VesselInfo("", lots))
     path = filepath(s)
     nwarn = length(warnings(s))
     status = StatusInfo(isbrewed(s), length(nodes), length(arrows), nwarn,
@@ -488,6 +628,6 @@ function build_model(s::Session)::ViewModel
                         canredo(s) ? redo_description(s) : "", isdirty(s),
                         path === nothing ? "" : basename(path))
     hist = HistoryInfo[HistoryInfo(h.description, h.done, h.saved) for h in history(s)]
-    return ViewModel(nodes, arrows, vessels, detail_info(s), status, hist, timeline_info(s),
-                     style_info(s, nodes))
+    return ViewModel(nodes, arrows, vessels, lot_infos(s, nodes, arrows), node_choices(nodes),
+                     detail_info(s), status, hist, timeline_info(s), style_info(s, nodes))
 end

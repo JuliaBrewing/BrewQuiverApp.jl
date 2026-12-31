@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.0.2
+
+A new layout for the window, so that more of the quiver is on screen and what you need is where you look.
+
+- **The lots have a tab of their own**, the first one, with the columns that suit an ingredient: its type
+  (fermentable, hop, culture, agent, water), its amount in the unit of its role, and what it feeds. Columns for the
+  contributions to the colour and to the gravity of the beer are there and empty, waiting on BrewQuiver.
+- **The quiver is under the tabs**, not beside them, and the boundary between the two is dragged where you want it.
+  Each tab remembers where you left it.
+- **One inspector at the foot of the window**, always there: the glass and the five dials on the left, and on the
+  right what used to be the inspector column — the results of the selection, its arrows, its contents, its
+  warnings, and the fields you type in.
+- **The dials compare any vessel, not only the beer.** A selector picks a mash tun, a kettle, a fermentor, the
+  bottles or any other stage, and so does selecting one in the graph or in a table. A vessel in the middle of the
+  brew answers honestly: the kettle has not fermented, so its ABV reads zero and the dial says so.
+- **The dials are there from the start.** With no style chosen, the closest to your beer is shown and marked as a
+  guess; nothing is written to the file until you choose one.
+- **What does not apply is left blank, never zeroed.** A lot of malt or of hops draws the glass empty and all five
+  dials blank, and says there is nothing to compare.
+- **The logo** of BrewQuiver, with the version, in the corner of the window; and the brew, its author and its date
+  on the first line, still empty because a `.quiver.json` has nowhere to keep them.
+- Save, Undo and Redo leave the toolbar: they are File → Save and Edit → Undo and Edit → Redo.
+- **On a phone** the window now shows the tabs and the quiver together instead of one panel at a time, the
+  inspector has a tab of its own, and the dials wrap instead of being squeezed into a row of five. The status bar
+  is no longer cut off at the right edge.
+
 ## 0.0.1
 
 The first version: a graphical interface for [BrewQuiver.jl](https://github.com/JuliaBrewing/BrewQuiver.jl), as a
