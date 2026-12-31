@@ -146,8 +146,8 @@ throwaway spike that reuses the app's own view functions in the new arrangement;
 
 Asked for after v0.0.1, and revised twice in review. What it comes to: the lots get a tab of their own, first;
 the quiver moves under the tabs; the panel at the foot becomes **the inspector**, holding the glass, the dials and
-the detail of what is selected; the head becomes two columns, the brew over the toolbar beside a narrow column
-with the logo and the version; and the style is never empty, for whichever vessel is picked.
+the detail of what is selected; the head becomes two columns, the brew over a toolbar that no longer repeats the
+menus, beside a narrow column with the logo and the version; and the style is never empty, for whichever vessel is picked.
 
 ![The proposed layout, wide](images/redesign-wide.png)
 
@@ -159,6 +159,11 @@ with the logo and the version; and the style is never empty, for whichever vesse
 |---|---|---|---|
 | 1 | **Menu bar**: File, Edit, View, Help, and the GitHub mark at its right end | 34 | |
 | 2 | **The head**, two columns: at the left the brew's name, author and date over the **toolbar**; at the right a narrow column with the **logo** and the version under it | 102 | the version is back, where the logo says the name |
+
+The **toolbar no longer repeats the menus**: Save is File → Save, Undo and Redo are Edit → Undo and Edit → Redo,
+and the buttons for them are gone. What is left is what acts on the quiver and on the camera, where a button
+saves a trip to a menu: *Add lot*, *Delete*, *Arrange*, *Zoom in*, *Zoom out*, *Fit*, and then the file name.
+
 | 3 | **Tabs**: *Lots*, *Vessels*, *History*, *Timeline*, and the panel of the chosen one | 32 + 178 | the lots leave the vessels table |
 | 4 | **The quiver**, under a `QUIVER` rule | the rest, about 300 | the graph, with its camera and its editing as they are |
 | 5 | **Inspector**: the glass and the dials, and the detail of the selection beside them | about 200 | always shown |
