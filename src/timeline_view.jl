@@ -48,7 +48,7 @@ function timeline_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetI
         draw!(list, r, Fill(th.bg))
         if isempty(tl.rows) || tl.makespan <= 0.0f0
             draw_sdf_text!(list, ui.atlas, r.x + 12.0f0, r.y + 10.0f0, "Nothing to schedule: the quiver does not brew.",
-                           13.0f0, with_alpha(th.text, 0x99))
+                           13.0f0, th.text_muted)
         else
             x0 = r.x + TL_LABEL_W
             w = max(r.w - TL_LABEL_W - 16.0f0, 40.0f0)
@@ -59,7 +59,7 @@ function timeline_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetI
             while t <= tl.makespan + 0.001f0
                 x = x0 + t * scale
                 draw!(list, Rect(x, r.y + TL_AXIS_H - 4.0f0, 1.0f0, r.h - TL_AXIS_H + 4.0f0), Fill(with_alpha(th.text, 0x1c)))
-                draw_sdf_text!(list, ui.atlas, x + 3.0f0, r.y + 5.0f0, duration_text(t), 11.0f0, with_alpha(th.text, 0x99))
+                draw_sdf_text!(list, ui.atlas, x + 3.0f0, r.y + 5.0f0, duration_text(t), 11.0f0, th.text_muted)
                 t += step
             end
             mouse = Vec2(ui.input.mouse_x, ui.input.mouse_y)
@@ -75,12 +75,13 @@ function timeline_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetI
                     bar = Rect(bx, y + 4.0f0, bw, TL_ROW_H - 9.0f0)
                     i = node_index(st, b.label)
                     sel = i != 0 && st.model.nodes[i].selected
-                    base = b.overlap ? rgba(200, 70, 70) : th.accent
-                    draw!(list, RoundedRect(bar.x, bar.y, bar.w, bar.h, 4.0f0), Fill(with_alpha(base, sel ? 0xff : 0x99)))
+                    base = b.overlap ? th.danger : th.accent
+                    draw!(list, RoundedRect(bar.x, bar.y, bar.w, bar.h, 4.0f0), Fill(with_alpha(base, sel ? 0xff : 0x90)))
                     sel && draw!(list, RoundedRect(bar.x, bar.y, bar.w, bar.h, 4.0f0), Stroke(th.text, 1.5f0))
+                    ink = !sel ? th.text : (b.overlap ? ui.tokens.on_danger : ui.tokens.on_accent)
                     # the name, if it fits
                     tw = measure_text_width(ui.atlas, b.label, 11.0f0)
-                    tw + 8.0f0 <= bw && draw_sdf_text!(list, ui.atlas, bar.x + 4.0f0, bar.y + 4.0f0, b.label, 11.0f0, th.text)
+                    tw + 8.0f0 <= bw && draw_sdf_text!(list, ui.atlas, bar.x + 4.0f0, bar.y + 4.0f0, b.label, 11.0f0, ink)
                     if clicked && i != 0 && hit_test(bar, mouse)
                         select_node!(st, i)
                         st.reveal = true
@@ -88,7 +89,7 @@ function timeline_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetI
                 end
             end
             draw_sdf_text!(list, ui.atlas, r.x + 8.0f0, r.y + r.h - 18.0f0,
-                           string("The brew takes ", duration_text(tl.makespan), "."), 11.0f0, with_alpha(th.text, 0x99))
+                           string("The brew takes ", duration_text(tl.makespan), "."), 11.0f0, th.text_muted)
         end
     end
     end_canvas!(ui, list)

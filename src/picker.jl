@@ -28,7 +28,7 @@ function picker_view!(ui::UIContext, st::AppState)::Nothing
         ui_button!(ui, widget_id(string("pick_", i)), name; variant = VARIANT_SECONDARY, height = 26.0f0,
                    weight = 1.0f0) && (chosen = name)
     end
-    isempty(st.picker_hits) && ui_label!(ui, "No ingredient matches."; color = with_alpha(ui.theme.text, 0x99))
+    isempty(st.picker_hits) && ui_label!(ui, "No ingredient matches."; color = ui.theme.text_muted)
     end_scroll!(ui)
     # Enter takes the first hit
     if isempty(chosen) && ui.input.last_key == KEY_RETURN && !isempty(st.picker_hits)

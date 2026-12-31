@@ -37,10 +37,10 @@ function node_title(n::NodeInfo)::String
     return string(isempty(n.warnings) ? "" : "⚠ ", n.changed ? "✱ " : "", n.name)
 end
 
-function node_row(n::NodeInfo)::TableRow
+function node_row(n::NodeInfo, th::Theme)::TableRow
     first = n.kind == KIND_LOT ? TableCell(node_title(n); secondary = n.contents) :
                                  TableCell(node_title(n))
-    color = TableCell(n.srm; color = n.has_color ? n.color : nothing)
+    color = TableCell(n.srm; color = n.has_color ? readable(n.color, th) : nothing)
     return TableRow(TableCell[first, TableCell(n.volume), TableCell(n.gravity), TableCell(n.abv),
                               TableCell(n.ibu), color, TableCell(n.temperature), TableCell(n.ph)])
 end
@@ -64,13 +64,14 @@ end
 "Rebuilds the two tables of `st` from its model, keeping the groups as they were opened or closed."
 function rebuild_table!(st::AppState)::Nothing
     before = expanded_groups(st.table)
+    th = app_theme(st)
     rows = TableRow[]
     owners = Int[]
     for v in st.model.vessels
         push!(rows, table_group(v.name; expanded = get(before, v.name, true)))
         push!(owners, 0)
         for i in v.nodes
-            push!(rows, node_row(st.model.nodes[i]))
+            push!(rows, node_row(st.model.nodes[i], th))
             push!(owners, i)
         end
     end

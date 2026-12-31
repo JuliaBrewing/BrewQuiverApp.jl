@@ -20,9 +20,6 @@ const NARROW_GLASS = 88.0f0            # the glass on a phone
 const NARROW_CANVAS_HEIGHT = 300.0f0   # the glass and the dials there; the detail takes the rest
 const NODE_PICK = widget_id("node_pick")
 const NODE_PICKER = widget_id("node_picker")
-const DIAL_GREEN = rgba(80, 200, 120)
-const DIAL_AMBER = rgba(240, 180, 40)
-const DIAL_RED = rgba(230, 80, 80)
 const DIAL_SWEEP = 270.0f0        # degrees, open at the bottom
 const DIAL_START = 225.0f0        # the angle of the start of the scale, from the east, counterclockwise
 
@@ -37,12 +34,12 @@ function dial_scale(b::StyleBar)::Tuple{Float64, Float64}
     return max(lo, b.floor), hi
 end
 
-"Green inside, amber within a tenth of the range's width outside, red beyond."
-function dial_color(b::StyleBar)::ColorRGBA
-    b.inside && return DIAL_GREEN
+"The color of the arc of `b` in the theme `th`: green inside, amber within a tenth of the range's width outside, red beyond."
+function dial_color(b::StyleBar, th::Theme)::ColorRGBA
+    b.inside && return th.success
     w = b.hi - b.lo
     d = b.value < b.lo ? b.lo - b.value : b.value - b.hi
-    return d <= 0.1 * w ? DIAL_AMBER : DIAL_RED
+    return d <= 0.1 * w ? th.warning : th.danger
 end
 
 function dial_point(cx::Float32, cy::Float32, r::Float32, f::Float32)::Vec2
@@ -76,13 +73,13 @@ function dial!(list::DrawList, ui::UIContext, b::StyleBar, x::Float32, y::Float3
     cx = x + w / 2.0f0; cy = y + r + 14.0f0 * k
     thick = 11.0f0 * k
     path = VectorPath(80)
-    dial_arc!(list, path, cx, cy, r, 0.0f0, 1.0f0, thick, rgba(42, 52, 70))
+    dial_arc!(list, path, cx, cy, r, 0.0f0, 1.0f0, thick, mix(th.bg, th.text, 1))
     has_range = !isnan(b.lo)
     if has_range
         lo, hi = dial_scale(b)
         frac(v) = Float32(clamp((v - lo) / (hi - lo), 0.0, 1.0))
         dial_arc!(list, path, cx, cy, r, frac(b.lo), frac(b.hi), thick,
-                  isnan(b.value) ? with_alpha(th.text, 0x60) : dial_color(b))
+                  isnan(b.value) ? mix(th.bg, th.text, 3) : dial_color(b, th))
         if !isnan(b.value)
             f = frac(b.value)
             p0 = dial_point(cx, cy, r - 15.0f0 * k, f); p1 = dial_point(cx, cy, r + 10.0f0 * k, f)
@@ -201,17 +198,17 @@ function style_line!(ui::UIContext, st::AppState)::Nothing
     sy = st.model.style
     begin_hstack!(ui; gap = 8.0f0, height = 30.0f0)
     ui_label!(ui, string(sy.style_id, "  ", sy.style_name); bold = true)
-    ui_label!(ui, "for"; color = with_alpha(ui.theme.text, 0x99))
+    ui_label!(ui, "for"; color = ui.theme.text_muted)
     ui_button!(ui, NODE_PICK, string(sy.node, "  ▾"); height = 26.0f0, variant = VARIANT_SECONDARY) &&
         (st.node_pick_open = !st.node_pick_open)
     sy.guessed && ui_label!(ui, "closest match — not saved"; size_px = 11.0f0,
-                            color = with_alpha(ui.theme.text, 0x77))
+                            color = ui.theme.text_muted)
     ui_button!(ui, widget_id("style_choose"), sy.guessed ? "Choose a style…" : "Change the style…";
                height = 26.0f0) && open_style_chooser!(st)
     sy.guessed || ui_button!(ui, widget_id("style_clear"), "Clear"; height = 26.0f0,
                              variant = VARIANT_SECONDARY) && choose_style!(st, "")
     ui_label!(ui, string("  ", sy.summary); weight = 1.0f0,
-              color = sy.fits ? DIAL_GREEN : with_alpha(ui.theme.text, 0xd0))
+              color = sy.fits ? ui.theme.success : with_alpha(ui.theme.text, 0xd0))
     end_container!(ui)
     return nothing
 end
@@ -221,10 +218,10 @@ The inspector at the foot of the window: the glass and the dials of one node bes
 selected. It is always there, so there is nothing to open.
 """
 function inspector_panel!(ui::UIContext, st::AppState; height::Float32 = 150.0f0)::Nothing
-    ui_label!(ui, "INSPECTOR"; size_px = 11.0f0, color = with_alpha(ui.theme.text, 0x99), bold = true)
+    ui_label!(ui, "INSPECTOR"; size_px = 11.0f0, color = ui.theme.text_muted, bold = true)
     sy = st.model.style
     if !sy.has_node
-        ui_label!(ui, "The quiver is empty."; color = with_alpha(ui.theme.text, 0x99))
+        ui_label!(ui, "The quiver is empty."; color = ui.theme.text_muted)
         return nothing
     end
     sy.has_style && style_line!(ui, st)
@@ -244,9 +241,9 @@ left over the detail, and the glass and the dials follow it, so that nothing is 
 """
 function narrow_inspector!(ui::UIContext, st::AppState)::Nothing
     sy = st.model.style
-    ui_label!(ui, "INSPECTOR"; size_px = 11.0f0, color = with_alpha(ui.theme.text, 0x99), bold = true)
+    ui_label!(ui, "INSPECTOR"; size_px = 11.0f0, color = ui.theme.text_muted, bold = true)
     if !sy.has_node
-        ui_label!(ui, "The quiver is empty."; color = with_alpha(ui.theme.text, 0x99))
+        ui_label!(ui, "The quiver is empty."; color = ui.theme.text_muted)
         return nothing
     end
     if sy.has_style
@@ -256,14 +253,14 @@ function narrow_inspector!(ui::UIContext, st::AppState)::Nothing
             open_style_chooser!(st)
         end_container!(ui)
         begin_hstack!(ui; gap = 8.0f0, padding = Edges(0.0f0, 10.0f0), height = 28.0f0)
-        ui_label!(ui, "for"; color = with_alpha(ui.theme.text, 0x99))
+        ui_label!(ui, "for"; color = ui.theme.text_muted)
         ui_button!(ui, NODE_PICK, string(sy.node, "  ▾"); height = 26.0f0, variant = VARIANT_SECONDARY) &&
             (st.node_pick_open = !st.node_pick_open)
         ui_spacer!(ui; weight = 1.0f0)
         sy.guessed && ui_label!(ui, "closest match"; size_px = 11.0f0,
-                                color = with_alpha(ui.theme.text, 0x77))
+                                color = ui.theme.text_muted)
         end_container!(ui)
-        ui_label!(ui, sy.summary; color = sy.fits ? DIAL_GREEN : with_alpha(ui.theme.text, 0xd0))
+        ui_label!(ui, sy.summary; color = sy.fits ? ui.theme.success : with_alpha(ui.theme.text, 0xd0))
         ui_canvas!(ui, STYLE_ID; height = NARROW_CANVAS_HEIGHT, weight = 0.0f0)
     end
     begin_scroll!(ui, widget_id("narrow_detail"); weight = 1.0f0)
@@ -319,7 +316,7 @@ function style_chooser_view!(ui::UIContext, st::AppState)::Nothing
     end
     begin_scroll!(ui, widget_id("style_hits"); weight = 1.0f0)
     chosen = 0
-    isempty(st.style_hits) && ui_label!(ui, "No style matches."; color = with_alpha(ui.theme.text, 0x99))
+    isempty(st.style_hits) && ui_label!(ui, "No style matches."; color = ui.theme.text_muted)
     for (i, h) in enumerate(st.style_hits)
         ui_button!(ui, widget_id(string("style_hit_", i)), h; height = 28.0f0, variant = VARIANT_SECONDARY) && (chosen = i)
     end

@@ -3,7 +3,7 @@
 
 function kv_row!(ui::UIContext, k::String, v::String)::Nothing
     begin_hstack!(ui; gap = 6.0f0)
-    ui_label!(ui, k; color = with_alpha(ui.theme.text, 0x99), weight = 1.0f0)
+    ui_label!(ui, k; color = ui.theme.text_muted, weight = 1.0f0)
     ui_label!(ui, v; mono = true)
     end_container!(ui)
     return nothing
@@ -64,7 +64,7 @@ function edit_rows!(ui::UIContext, st::AppState, d::DetailInfo)::Nothing
     if begin_section!(ui, widget_id("sec_edit"), d.kind == DETAIL_NODE ? "Lot" : "Arrow"; default_open = true)
         for (i, e) in enumerate(d.edits)
             begin_hstack!(ui; gap = 6.0f0)
-            ui_label!(ui, e.label; color = with_alpha(ui.theme.text, 0x99), weight = 1.0f0)
+            ui_label!(ui, e.label; color = ui.theme.text_muted, weight = 1.0f0)
             ui_text_input!(ui, edit_id(i), st.edit_bufs[i]; width = 130.0f0, height = 26.0f0, text_align = TEXT_END)
             end_container!(ui)
             if ui.focus.focused_id == edit_id(i)
@@ -92,11 +92,11 @@ end
 function inspector_view!(ui::UIContext, st::AppState)::Nothing
     d = st.model.detail
     if d.kind == DETAIL_NONE
-        ui_label!(ui, "Nothing selected"; color = with_alpha(ui.theme.text, 0x99))
+        ui_label!(ui, "Nothing selected"; color = ui.theme.text_muted)
         return nothing
     end
     ui_label!(ui, d.title; bold = true, size_px = 20.0f0)
-    ui_label!(ui, d.subtitle; color = with_alpha(ui.theme.text, 0x99))
+    ui_label!(ui, d.subtitle; color = ui.theme.text_muted)
     for w in d.warnings
         ui_label!(ui, string("⚠ ", w); color = ui.theme.danger)
     end

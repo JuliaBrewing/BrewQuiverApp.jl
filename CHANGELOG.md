@@ -21,6 +21,9 @@ A new layout for the window, so that more of the quiver is on screen and what yo
   dials blank, and says there is nothing to compare.
 - **The logo** of BrewQuiver, with the version, in the corner of the window; and the brew, its author and its date
   on the first line, still empty because a `.quiver.json` has nowhere to keep them.
+- **A dark theme and a light one**, of roasted and of pale malt, with the green of hops. The sun, or the moon, on the
+  menu bar goes from one to the other, and so do the View menu and the preferences. The choice is not kept yet: the
+  application starts in the dark one.
 - Save, Undo and Redo leave the toolbar: they are File → Save and Edit → Undo and Edit → Redo.
 - **On a phone** the window now shows the tabs and the quiver together instead of one panel at a time, the
   inspector has a tab of its own, and the dials wrap instead of being squeezed into a row of five. The status bar

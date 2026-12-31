@@ -334,9 +334,12 @@ function draw_cards!(list::DrawList, ui::UIContext, st::AppState, r::Rect)::Noth
         (c.x > r.x + r.w || c.y > r.y + r.h || c.x + c.w < r.x || c.y + c.h < r.y) && continue
         draw!(list, RoundedRect(c.x, c.y, c.w, c.h, 7.0f0 * z), Fill(th.surface))
         draw!(list, RoundedRect(c.x, c.y, c.w, c.h, 7.0f0 * z),
-              Stroke(n.selected ? th.accent : th.border, n.selected ? 2.6f0 : 1.0f0))
+              Stroke(n.selected ? th.border_focus : th.border, n.selected ? 2.6f0 : 1.0f0))
         sw = n.has_color ? n.color : with_alpha(th.text, 0x40)
         draw!(list, RoundedRect(c.x + 5.0f0 * z, c.y + 6.0f0 * z, 7.0f0 * z, c.h - 12.0f0 * z, 3.0f0 * z), Fill(sw))
+        # outlined, as a beer can be nearly the color of the card
+        n.has_color && draw!(list, RoundedRect(c.x + 5.0f0 * z, c.y + 6.0f0 * z, 7.0f0 * z, c.h - 12.0f0 * z, 3.0f0 * z),
+                             Stroke(with_alpha(th.text, 0x60), 1.0f0))
         if z >= TEXT_ZOOM
             tx = c.x + 18.0f0 * z
             ts = 14.0f0 * max(z, 0.85f0)
@@ -348,7 +351,7 @@ function draw_cards!(list::DrawList, ui::UIContext, st::AppState, r::Rect)::Noth
         if n.selected && z >= TEXT_ZOOM
             draw!(list, Circle(c.x + c.w, c.y + c.h / 2.0f0, PORT_R * max(z, 0.85f0)), Fill(th.accent))
         end
-        n.changed && draw!(list, Circle(c.x + c.w - 8.0f0 * z, c.y + 8.0f0 * z, 4.5f0 * z), Fill(rgba(255, 170, 40)))
+        n.changed && draw!(list, Circle(c.x + c.w - 8.0f0 * z, c.y + 8.0f0 * z, 4.5f0 * z), Fill(th.warning))
         isempty(n.warnings) || draw!(list, Circle(c.x + c.w - 20.0f0 * z, c.y + 8.0f0 * z, 4.5f0 * z), Fill(th.danger))
     end
     return nothing

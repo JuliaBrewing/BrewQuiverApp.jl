@@ -30,6 +30,7 @@ using PrecompileTools: @setup_workload, @compile_workload
 include("model.jl")
 include("logo.jl")
 include("state.jl")
+include("theme.jl")
 include("edit.jl")
 include("table.jl")
 include("graph.jl")

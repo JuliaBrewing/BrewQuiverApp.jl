@@ -148,6 +148,7 @@ src/
   brand.jl              the logo panel in the corner, with the version (that of Project.toml), and the GitHub mark;
                         github_mark.jl: the mark (generated from Octicons)
   files_view.jl         the windows of the files: unsaved changes, which recipe, the file dialog
+  theme.jl              the dark and the light themes
   solve.jl, preferences.jl, help_view.jl   the windows of the solver, the units and models, the shortcuts
   view.jl               render!: the frame
   headless.jl           snapshot: a frame on the CPU, for tests and screenshots

@@ -28,9 +28,17 @@ function preferences_view!(ui::UIContext, st::AppState)::Nothing
         return nothing
     end
     begin_scroll!(ui, widget_id("prefs_scroll"); weight = 1.0f0)
+    ui_label!(ui, "Appearance"; bold = true)
+    begin_hstack!(ui; gap = 8.0f0, height = 34.0f0)
+    ui_label!(ui, "Theme"; weight = 1.0f0)
+    cur = st.light ? Int32(2) : Int32(1)
+    i = ui_dropdown!(ui, widget_id("pf_theme"), cur, ["Dark", "Light"]; width = 140.0f0, height = 30.0f0)
+    end_container!(ui)
+    i != cur && set_light!(st, i == Int32(2))
+    ui_separator!(ui)
     ui_label!(ui, "Units"; bold = true)
     ui_label!(ui, "Shown and typed in these, for every frontend of BrewQuiver.";
-              color = with_alpha(ui.theme.text, 0x99))
+              color = ui.theme.text_muted)
     for c in unit_choices(st.prefs)
         cur = Int32(c.chosen)
         begin_hstack!(ui; gap = 8.0f0, height = 34.0f0)
@@ -45,10 +53,10 @@ function preferences_view!(ui::UIContext, st::AppState)::Nothing
     s = st.session
     if s === nothing
         ui_label!(ui, "Open a quiver to choose the models it is brewed with.";
-                  color = with_alpha(ui.theme.text, 0x99))
+                  color = ui.theme.text_muted)
     else
         ui_label!(ui, "Each change brews the quiver again, and can be undone.";
-                  color = with_alpha(ui.theme.text, 0x99))
+                  color = ui.theme.text_muted)
         for c in model_choices(s)
             cur = Int32(c.chosen)
             begin_hstack!(ui; gap = 8.0f0, height = 34.0f0)
