@@ -143,6 +143,9 @@ Still open:
 **Status: proposed, not built. Nothing here is implemented; it waits for review.** The screenshots come from a
 throwaway spike that reuses the app's own view functions in the new arrangement; it is not in the repository.
 
+Revised once in review: the menus went back on top, above the brew's line and the logo; the glass and the dials
+shrank to make room for a selector of the vessel they are about; and the logo grew.
+
 Asked for after v0.0.1, in seven points: the inspector only on demand; the lots on a tab of their own, first, with
 columns that suit them; the quiver under the tabs; the glass and the dials from the start; a panel with the logo,
 always visible, in the upper right corner; and a first line with the name of the brew, its author and its date.
@@ -155,12 +158,12 @@ always visible, in the upper right corner; and a first line with the name of the
 
 | | Region | Height (1440 × 900) | |
 |---|---|---|---|
-| 1 | **The first line**: the brew, the author and the date, with the **logo panel** at its right | 84 | the three are blank; see below |
-| 2 | **Menu bar**: File, Edit, View, Help, and the GitHub mark at its right end | 34 | the name and the version leave it: the logo says them |
+| 1 | **Menu bar**: File, Edit, View, Help, and the GitHub mark at its right end | 34 | the name and the version leave it: the logo says them |
+| 2 | **The brew**: its name, its author and its date, with the **logo panel** at its right | 98 | the three are blank; see below |
 | 3 | **Toolbar**, unchanged, with the file name | 46 | |
 | 4 | **Tabs**: *Lots*, *Vessels*, *History*, *Timeline*, and the panel of the chosen one | 32 + 178 | the lots leave the vessels table |
 | 5 | **The quiver**, under a `QUIVER` rule | the rest, about 290 | the graph, with its camera and its editing as they are |
-| 6 | **Style**: the chosen or the closest BJCP style, the glass and the five dials | about 190 | always shown, never empty |
+| 6 | **Style**: the chosen or the closest BJCP style, the glass and the five dials | about 180 | always shown, never empty |
 | 7 | **Status bar**, unchanged | 26 | |
 
 The boundary between 4 and 5 is a **draggable split** (`begin_split!` of Strata), so a long table of lots and a
@@ -197,12 +200,29 @@ First of the tabs, and the lots no longer appear as a collapsed group at the end
   issue goes to BrewQuiverUICore.jl asking for them (per lot: the share of the product's gravity points, of its
   color, and of its bitterness for a hop), and the columns fill when it answers.
 
-## The style, from the start
+## The style, from the start, for the vessel you pick
 
 The panel is no longer empty when the quiver names no style. The app runs UICore's `style_check` over the 110 BJCP
 styles and shows the **closest**: the least average distance outside the ranges, counting only the measures the
 style fixes. It is marked *closest match — not saved*: nothing is written to the file and no step goes into the
 history until a style is chosen in the chooser, which works as before.
+
+The comparison is no longer tied to the last product. A **selector beside the style** says which node the glass and
+the dials are about, and its popover lists every stage and product of the quiver by vessel — the mash tuns, the
+kettles, the fermentors, the bottles and the kegs. It opens on the selected product, else the last.
+
+![The selector open: the nodes of the quiver, by vessel](images/redesign-style-node.png)
+
+`style_check` reads a node summary, so it takes any node; a node whose numbers the brew does not give shows `–` on
+that dial rather than an invented one. A vessel in the middle of the brew answers honestly and usually sits well
+outside a beer style — the kettle below has not fermented, so its FG is its OG and its ABV is zero. The style
+chosen for a node is kept in that node's own view (`app.style`), the convention `app.style` already follows, and
+the closest match is worked out for the node on show.
+
+![The dials for the kettle: unfermented, and the style says so](images/redesign-style-kettle.png)
+
+The glass and the dials are a little smaller than they were (the glass 108 px, a dial at most 146), which is what
+pays for the selector and leaves the quiver its room.
 
 ![The parti-gyle: the closest style fits, and the lots of a 45-node quiver](images/redesign-wide-parti-gyle.png)
 
@@ -214,12 +234,12 @@ drawing's nine paths become nine polygon sets, each filled even-odd over its sub
 and the hole of the Q are holes), with the colours of the drawing. The spans are worked out once per size and kept,
 not recomputed per frame: 5132 vertices are too many for a scanline on every frame.
 
-It sits in the upper right corner, 206 × 84, beside the first line. The name and the version leave the menu bar,
+It sits in the upper right corner, 248 × 98, beside the brew's line. The name and the version leave the menu bar,
 which keeps only the GitHub mark.
 
-## The first line
+## The brew's line
 
-The brew, the author and the date, as three blank slots. **A `.quiver.json` has nowhere to keep them**: BrewQuiver
+Under the menus: the brew, the author and the date, as three blank slots. **A `.quiver.json` has nowhere to keep them**: BrewQuiver
 stores free data per node (where `app.style` lives) and nothing on the quiver itself, and an import drops the
 recipe's name and its author. So for now they are shown and not filled, and nothing is stored or editable.
 Filling them needs either quiver-level metadata in BrewQuiver, which is a change to the format, or the import
@@ -233,7 +253,7 @@ Putting the quiver under the tabs leaves a narrow window with six panels and fiv
 Vessels, Quiver, History, Timeline, Style* does not fit across 412 px. **So the proposal is that a narrow window
 takes the same two regions as a wide one** — the tabs above, the quiver below — instead of one panel at a time.
 The tabs are then the five there were, the structure is the same code for both, and the quiver is never more than a
-scroll away. What a narrow window still drops: the labels of the toolbar, the author and the date of the first line,
+scroll away. What a narrow window still drops: the labels of the toolbar, the author and the date of the brew's line,
 the last three columns of the Lots tab, and some of the status bar.
 
 Two things that were cut at the right edge are fixed on the way: the **status bar**, which now shows what fits, and
@@ -243,7 +263,7 @@ the **dials**, which wrap three and two under the glass instead of being squeeze
 
 - Whether a narrow window keeps one panel at a time (then the sixth tab needs an answer) or takes the two regions
   above.
-- Whether the first line should be editable once there is somewhere to keep what is typed, and whether the date is
+- Whether the brew's line should be editable once there is somewhere to keep what is typed, and whether the date is
   the brew day or the day the file was written.
 - `Culture` or `Yeast` in the Type column.
 - The order of regions 5 and 6: the style strip is under the quiver here; it could as well sit between the tabs and
