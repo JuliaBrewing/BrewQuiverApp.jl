@@ -124,12 +124,59 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         b = A.snapshot(st; width = 960, height = 600)
         @test a.pixels == b.pixels                        # deterministic
         blank = Framebuffer(960, 600)
-        clear!(blank, dark_theme().bg)
+        clear!(blank, A.APP_DARK.bg)
         @test a.pixels != blank.pixels
         # no quiver open: still a frame
         empty_blank = Framebuffer(640, 360)
-        clear!(empty_blank, dark_theme().bg)
+        clear!(empty_blank, A.APP_DARK.bg)
         @test A.snapshot(A.AppState(); width = 640, height = 360).pixels != empty_blank.pixels
+    end
+
+    @testset "the dark and the light themes" begin
+        for th in (A.APP_DARK, A.APP_LIGHT)
+            for back in (th.bg, th.surface, th.surface_alt)
+                for ink in (th.text, th.text_muted, th.success, th.danger)
+                    @test wcag_contrast_ratio(ink, back) >= 4.5
+                end
+                for mark in (th.warning, th.border_focus)
+                    @test wcag_contrast_ratio(mark, back) >= 3
+                end
+            end
+            # the accent fills the buttons and the tabs, which are not on the surface of the cards
+            @test wcag_contrast_ratio(th.accent, th.bg) >= 3 && wcag_contrast_ratio(th.accent, th.surface_alt) >= 3
+            tk = theme_tokens(th)
+            @test wcag_contrast_ratio(tk.on_accent, th.accent) >= 4.5
+            # the colors of the beers as text, from a pale lager to a stout
+            for c in (rgba(255, 230, 153), rgba(244, 159, 0), rgba(120, 30, 5), rgba(10, 2, 2))
+                @test wcag_contrast_ratio(A.readable(c, th), th.surface) >= 4.5
+            end
+        end
+        @test A.readable(rgba(244, 159, 0), A.APP_DARK) == rgba(244, 159, 0)      # readable as it is
+        st = A.AppState(SINGLE); win = Window(st)
+        @test win.ui.theme == A.APP_DARK
+        dark = A.snapshot(st; width = 960, height = 600)
+        A.set_light!(st, true); frames!(win)
+        @test win.ui.theme == A.APP_LIGHT
+        @test A.snapshot(st; width = 960, height = 600).pixels != dark.pixels
+        A.set_light!(st, false)
+        @test A.snapshot(st; width = 960, height = 600).pixels == dark.pixels
+        # the button of the menu bar, in a window and on a phone, there and back
+        for (w, h) in ((1440, 900), (412, 915))
+            win = Window(A.AppState(SINGLE); w, h)
+            r = widget_rect(win.ui, A.THEME_ID); g = widget_rect(win.ui, A.GITHUB_ID)
+            @test r.w > 0 && r.x + r.w <= g.x && g.x + g.w <= w
+            n = something(findfirst(n -> n.label === :kettle, win.st.model.nodes))
+            A.select_node!(win.st, n); frames!(win)
+            click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+            @test win.st.light && win.ui.theme == A.APP_LIGHT
+            @test selected_labels(win.st) == [:kettle] && isempty(win.st.link)     # and nothing else happened
+            click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win)
+            @test !win.st.light && win.ui.theme == A.APP_DARK
+        end
+        win = Window(st)
+        # the zoom of the window (Ctrl+plus) stays
+        win.ui.ui_scale = 1.2f0; frames!(win)
+        @test win.ui.theme == scale_theme(A.APP_DARK, 1.2f0)
     end
 
     @testset "clicking a card selects the node, in the graph and in the table" begin
@@ -872,10 +919,10 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         lo, hi = A.dial_scale(b("FG", 1.012, 1.010, 1.015)); @test lo >= 1.0
         lo, hi = A.dial_scale(b("ABV", 1.0, 0.2, 0.4)); @test lo >= 0.0
         # green inside, amber within a tenth of the width, red beyond
-        @test A.dial_color(b("IBU", 40.0, 30.0, 50.0)) == A.DIAL_GREEN
-        @test A.dial_color(b("IBU", 51.5, 30.0, 50.0)) == A.DIAL_AMBER
-        @test A.dial_color(b("IBU", 28.5, 30.0, 50.0)) == A.DIAL_AMBER
-        @test A.dial_color(b("IBU", 60.0, 30.0, 50.0)) == A.DIAL_RED
+        @test A.dial_color(b("IBU", 40.0, 30.0, 50.0), A.APP_DARK) == A.APP_DARK.success
+        @test A.dial_color(b("IBU", 51.5, 30.0, 50.0), A.APP_DARK) == A.APP_DARK.warning
+        @test A.dial_color(b("IBU", 28.5, 30.0, 50.0), A.APP_DARK) == A.APP_DARK.warning
+        @test A.dial_color(b("IBU", 60.0, 30.0, 50.0), A.APP_DARK) == A.APP_DARK.danger
         @test A.fixed(21.0, 0) == "21" && A.fixed(5.66, 1) == "5.7" && A.fixed(1.0554, 3) == "1.055" &&
               A.fixed(NaN, 1) == "–" && A.fixed(-0.5, 1) == "-0.5"
         # the glass: its polygons are there, and fill

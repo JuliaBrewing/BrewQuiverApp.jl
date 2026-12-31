@@ -24,6 +24,7 @@ Base.@kwdef mutable struct AppState
     ntab::Int32 = Int32(1)            # its tab: 1 lots, 2 vessels, 3 history, 4 timeline, 5 inspect
     logo::LogoSpans = LogoSpans()     # the scanlines of the logo at the size it is drawn
     node_pick_open::Bool = false      # the selector of the node the glass and the dials are about
+    light::Bool = false               # the light theme, rather than the dark one (see theme.jl)
     message::String = ""              # what the last command refused, for the status bar
     # the camera of the graph
     zoom::Float32 = 1.0f0

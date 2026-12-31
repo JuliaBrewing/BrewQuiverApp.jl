@@ -30,7 +30,7 @@ function logo_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetID)::
                 t = string("v", APP_VERSION)
                 tw = measure_text_width(ui.atlas, t, LOGO_VERSION_SIZE)
                 draw_sdf_text!(list, ui.atlas, r.x + (r.w - tw) / 2.0f0, y + gh + 3.0f0, t,
-                               LOGO_VERSION_SIZE, with_alpha(ui.theme.text, 0x99))
+                               LOGO_VERSION_SIZE, ui.theme.text_muted)
             end
             inp = ui.input
             inside = can_interact && inp.mouse_x >= r.x && inp.mouse_x <= r.x + r.w &&

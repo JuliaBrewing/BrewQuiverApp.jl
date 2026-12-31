@@ -4,7 +4,7 @@
 function history_view!(ui::UIContext, h::Vector{HistoryInfo})::Nothing
     begin_scroll!(ui, widget_id("history_scroll"); height = 290.0f0, weight = 0.0f0)
     if isempty(h)
-        ui_label!(ui, "Nothing has been edited."; color = with_alpha(ui.theme.text, 0x99))
+        ui_label!(ui, "Nothing has been edited."; color = ui.theme.text_muted)
     end
     for k in length(h):-1:1
         e = h[k]

@@ -61,6 +61,18 @@ function toolbar_view!(ui::UIContext, st::AppState)::Nothing
     return nothing
 end
 
+const THEME_ID = widget_id("theme_button")
+
+"The button that goes from one theme to the other: it shows the one it goes to, the sun or the moon."
+function theme_button!(ui::UIContext, st::AppState)::Nothing
+    light = st.light
+    ui_icon_button!(ui, THEME_ID, light ? ICON_MOON : ICON_SUN; variant = VARIANT_GHOST,
+                    size = light ? 23.0f0 : 17.0f0,          # the moon is drawn smaller than the sun
+                    min_w = 30.0f0, height = 26.0f0) && set_light!(st, !light)
+    ui_tooltip!(ui, THEME_ID, light ? "Dark theme" : "Light theme")
+    return nothing
+end
+
 function menu_view!(ui::UIContext, st::AppState)::Nothing
     r = graph_rect(ui)
     stat = st.model.status
@@ -103,6 +115,7 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
     end
     if begin_menu!(ui, widget_id("menu_view"), "View")
         ui_menu_item!(ui, widget_id("mi_prefs"), "Preferences…"; shortcut = "Ctrl+,") && (st.prefs_open = true)
+        ui_menu_item!(ui, widget_id("mi_theme"), st.light ? "Dark theme" : "Light theme") && set_light!(st, !st.light)
         ui_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_zoom_in"), "Zoom in"; shortcut = "+") && zoom_by!(st, r, ZOOM_STEP)
         ui_menu_item!(ui, widget_id("mi_zoom_out"), "Zoom out"; shortcut = "-") && zoom_by!(st, r, 1.0f0 / ZOOM_STEP)
@@ -114,6 +127,7 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
         end_menu!(ui)
     end
     ui_spacer!(ui; weight = 1.0f0)
+    theme_button!(ui, st)
     ui_canvas!(ui, GITHUB_ID; width = GITHUB_SIZE + 4.0f0, height = GITHUB_SIZE + 4.0f0, weight = 0.0f0)
     end_menu_bar!(ui)
     return nothing
@@ -168,7 +182,7 @@ end
 "One field of the brew's line: its name over its value, or a dash while there is nothing to put there."
 function slot!(ui::UIContext, name::String, value::String, width::Float32; big::Bool = false)::Nothing
     width > 0.0f0 ? begin_vstack!(ui; gap = 0.0f0, width = width) : begin_vstack!(ui; gap = 0.0f0)
-    ui_label!(ui, name; size_px = 10.0f0, bold = true, color = with_alpha(ui.theme.text, 0x77))
+    ui_label!(ui, name; size_px = 10.0f0, bold = true, color = ui.theme.text_muted)
     ui_label!(ui, isempty(value) ? DASH : value; size_px = big ? 17.0f0 : 14.0f0,
               bold = big, color = with_alpha(ui.theme.text, isempty(value) ? 0x66 : 0xff))
     end_container!(ui)
@@ -266,7 +280,7 @@ function body!(ui::UIContext, st::AppState)::Nothing
         ui_canvas!(ui, TIMELINE_ID; weight = 1.0f0)
     end
     split_second!(ui)
-    ui_label!(ui, "QUIVER"; size_px = 11.0f0, color = with_alpha(ui.theme.text, 0x99), bold = true)
+    ui_label!(ui, "QUIVER"; size_px = 11.0f0, color = ui.theme.text_muted, bold = true)
     ui_canvas!(ui, GRAPH_ID; weight = 1.0f0)
     end_split!(ui)
     return nothing
@@ -282,6 +296,9 @@ in the graph or in a table is selected in the session and shows everywhere.
 function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Float32,
                  metrics::AppMetrics)
     reset!(list)
+    # at every frame: it is what the user chose, at the zoom of the window (Ctrl+plus), which Strata would
+    # otherwise apply to the theme it started with
+    set_theme!(ui, scale_theme(app_theme(st), ui.ui_scale))
     set_density!(ui, DENSITY_COMPACT)
     begin_frame!(ui, Rect(0.0f0, 0.0f0, w, h), 0.016f0)
     # the window being closed with unsaved changes: ask first
@@ -318,6 +335,7 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     solve_view!(ui, st)
     preferences_view!(ui, st)
     help_view!(ui, st)
+    ui.theme.bg == app_theme(st).bg || Strata.ui_request_frame!(ui)      # the theme just changed: draw it now
     end_base!(ui, list)
     github_view!(list, ui, st, GITHUB_ID)       # on the menu bar: drawn after the widgets, which cover it
     end_overlays!(ui, list)
