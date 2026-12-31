@@ -26,6 +26,8 @@ A new layout for the window, so that more of the quiver is on screen and what yo
   beside the first three rows.
 - **Add a stage** joins Add lot, Delete and Arrange in the toolbar; Save, Undo and Redo leave it, as they are
   already File → Save and Edit → Undo and Edit → Redo.
+- The toolbar says **unsaved quiver** for a quiver that has no file — one started from a template, and every
+  quiver in the browser — where it used to say *no quiver open* beside an open one.
 - **A dark theme and a light one**, of roasted and of pale malt, with the green of hops. The sun, or the moon, on
   the menu bar goes from one to the other, and so do the View menu and the preferences. The choice is not kept
   yet: the application starts in the dark one.

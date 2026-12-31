@@ -56,8 +56,9 @@ function toolbar_view!(ui::UIContext, st::AppState)::Nothing
     ui_icon_button!(ui, widget_id("tb_zoom_in"), ICON_ZOOM_IN, tb_label(narrow, "Zoom in")) && zoom_by!(st, r, ZOOM_STEP)
     ui_icon_button!(ui, widget_id("tb_zoom_out"), ICON_ZOOM_OUT, tb_label(narrow, "Zoom out")) && zoom_by!(st, r, 1.0f0 / ZOOM_STEP)
     ui_icon_button!(ui, widget_id("tb_fit"), ICON_EXPAND, tb_label(narrow, "Fit")) && fit!(st, r)
-    narrow || ui_label!(ui, string("  ", isempty(stat.file) ? "no quiver open" : stat.file, stat.dirty ? " •" : "");
-                        weight = 1.0f0)
+    # a quiver with no file: new from a template, or the web, where there is no file system to name
+    name = isempty(stat.file) ? (open_quiver ? "unsaved quiver" : "no quiver open") : stat.file
+    narrow || ui_label!(ui, string("  ", name, stat.dirty ? " •" : ""); weight = 1.0f0)
     end_container!(ui)
     return nothing
 end
