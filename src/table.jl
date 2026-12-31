@@ -2,7 +2,7 @@
 # results of each stage. Both show the same selection and the same marks as the graph.
 
 const TABLE_NAMES = ("Node", "Volume", "Gravity", "ABV", "IBU", "Color", "Temp.", "pH")
-const LOT_NAMES = ("Lot", "Type", "Quantity", "Goes to", "Color", "Gravity")
+const LOT_NAMES = ("Lot", "Type", "Quantity", "Goes to", "Color", "Gravity", "Bitterness")
 
 function table_columns()::Vector{TableColumn}
     cols = TableColumn[TableColumn(TABLE_NAMES[1]; width = 200.0f0, weight = 1.0f0, sortable = false)]
@@ -15,20 +15,19 @@ function table_columns()::Vector{TableColumn}
 end
 
 """
-The columns of the Lots tab. A narrow window keeps the first three: the rest do not fit, and the two
-contributions are empty anyway until UICore has them.
+The columns of the Lots tab: what the lot is and how much of it, then what it gives to the beer. A narrow
+window keeps the first three; the rest do not fit beside them.
 """
 function lot_columns(narrow::Bool)::Vector{TableColumn}
-    cols = TableColumn[TableColumn(LOT_NAMES[1]; width = 190.0f0, weight = 1.0f0, sortable = false),
-                       TableColumn(LOT_NAMES[2]; width = 110.0f0, sortable = false),
-                       TableColumn(LOT_NAMES[3]; width = 110.0f0, align = ALIGN_END, mono = true,
+    cols = TableColumn[TableColumn(LOT_NAMES[1]; width = 170.0f0, weight = 1.0f0, sortable = false),
+                       TableColumn(LOT_NAMES[2]; width = 112.0f0, sortable = false),
+                       TableColumn(LOT_NAMES[3]; width = 96.0f0, align = ALIGN_END, mono = true,
                                    sortable = false)]
     narrow && return cols
-    push!(cols, TableColumn(LOT_NAMES[4]; width = 140.0f0, sortable = false))
-    for i in 5:6
-        push!(cols, TableColumn(LOT_NAMES[i]; width = 130.0f0, align = ALIGN_END, mono = true,
-                                sortable = false))
-    end
+    push!(cols, TableColumn(LOT_NAMES[4]; width = 100.0f0, sortable = false),
+                TableColumn(LOT_NAMES[5]; width = 64.0f0, align = ALIGN_END, mono = true, sortable = false),
+                TableColumn(LOT_NAMES[6]; width = 164.0f0, align = ALIGN_END, mono = true, sortable = false),
+                TableColumn(LOT_NAMES[7]; width = 150.0f0, align = ALIGN_END, mono = true, sortable = false))
     return cols
 end
 
@@ -48,7 +47,7 @@ end
 function lot_row(l::LotInfo, narrow::Bool)::TableRow
     cells = TableCell[TableCell(l.title; secondary = l.contents), TableCell(l.kind), TableCell(l.amount)]
     narrow && return TableRow(cells)
-    push!(cells, TableCell(l.goes_to), TableCell(l.color), TableCell(l.gravity))
+    push!(cells, TableCell(l.goes_to), TableCell(l.color), TableCell(l.gravity), TableCell(l.bitterness))
     return TableRow(cells)
 end
 

@@ -19,9 +19,10 @@ const server = http.createServer((req, res) => {
 const MENU_FILE = [37, 15];     // the File menu of the menu bar and its Import item
 const MENU_SAVE = [60, 89];
 const MENU_IMPORT = [100, 133];
-const LOT_ROW = [125, 226];     // the first row of the Lots tab, the tab the window opens on
-const AMOUNT = [1349, 834];     // the amount of the selected lot, in the inspector at the foot
-const PHONE_TAB = (i) => [41 + 82 * i, 142];   // the i-th tab of a phone: 0 Lots, 1 Vessels, ... 4 Inspect
+const LOT_ROW = [125, 190];     // the first row of the Lots tab, the tab the window opens on
+const AMOUNT = [325, 801];      // the amount of the selected lot, in the inspector along the foot
+const PHONE_TAB_X = [28, 105, 193, 272, 351];  // the tabs of a phone: Lots, Vessels, History, Time, Inspect
+const PHONE_TAB = (i) => [PHONE_TAB_X[i], 124];
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = 'http://127.0.0.1:' + server.address().port + '/?hud=1';

@@ -46,17 +46,19 @@ function toolbar_view!(ui::UIContext, st::AppState)::Nothing
     narrow = st.narrow
     stat = st.model.status
     open_quiver = st.session !== nothing
-    begin_hstack!(ui; gap = 4.0f0, padding = Edges(6.0f0, 8.0f0, 6.0f0, 8.0f0), height = 46.0f0)
+    begin_hstack!(ui; gap = 4.0f0, padding = Edges(6.0f0, 8.0f0, 6.0f0, 8.0f0), height = TOOLBAR_HEIGHT)
     ui_icon_button!(ui, widget_id("tb_add"), ICON_PLUS, tb_label(narrow, "Add lot"); disabled = !open_quiver) && open_picker!(st, false)
     ui_icon_button!(ui, widget_id("tb_delete"), ICON_TRASH, tb_label(narrow, "Delete");
                     disabled = !open_quiver || st.model.detail.kind == DETAIL_NONE) && delete_selection!(st)
+    ui_icon_button!(ui, widget_id("tb_stage"), ICON_ROUTE, tb_label(narrow, "Add stage"); disabled = !open_quiver) && add_stage!(st)
     ui_icon_button!(ui, widget_id("tb_arrange"), ICON_GRID, tb_label(narrow, "Arrange"); disabled = !open_quiver) && arrange!(st)
     ui_separator!(ui; vertical = true)
     ui_icon_button!(ui, widget_id("tb_zoom_in"), ICON_ZOOM_IN, tb_label(narrow, "Zoom in")) && zoom_by!(st, r, ZOOM_STEP)
     ui_icon_button!(ui, widget_id("tb_zoom_out"), ICON_ZOOM_OUT, tb_label(narrow, "Zoom out")) && zoom_by!(st, r, 1.0f0 / ZOOM_STEP)
     ui_icon_button!(ui, widget_id("tb_fit"), ICON_EXPAND, tb_label(narrow, "Fit")) && fit!(st, r)
-    narrow || ui_label!(ui, string("  ", isempty(stat.file) ? "no quiver open" : stat.file, stat.dirty ? " •" : "");
-                        weight = 1.0f0)
+    # a quiver with no file: new from a template, or the web, where there is no file system to name
+    name = isempty(stat.file) ? (open_quiver ? "unsaved quiver" : "no quiver open") : stat.file
+    narrow || ui_label!(ui, string("  ", name, stat.dirty ? " •" : ""); weight = 1.0f0)
     end_container!(ui)
     return nothing
 end
@@ -179,12 +181,12 @@ function keys!(ui::UIContext, st::AppState)::Nothing
     return nothing
 end
 
-"One field of the brew's line: its name over its value, or a dash while there is nothing to put there."
-function slot!(ui::UIContext, name::String, value::String, width::Float32; big::Bool = false)::Nothing
-    width > 0.0f0 ? begin_vstack!(ui; gap = 0.0f0, width = width) : begin_vstack!(ui; gap = 0.0f0)
-    ui_label!(ui, name; size_px = 10.0f0, bold = true, color = ui.theme.text_muted)
-    ui_label!(ui, isempty(value) ? DASH : value; size_px = big ? 17.0f0 : 14.0f0,
-              bold = big, color = with_alpha(ui.theme.text, isempty(value) ? 0x66 : 0xff))
+"One field of the brew's line: its name, then its value beside it, or a dash while there is nothing to put there."
+function slot!(ui::UIContext, name::String, value::String, width::Float32)::Nothing
+    width > 0.0f0 ? begin_hstack!(ui; gap = 6.0f0, width = width) : begin_hstack!(ui; gap = 6.0f0)
+    ui_label!(ui, name; size_px = 12.0f0, bold = true, color = ui.theme.text_muted)
+    ui_label!(ui, isempty(value) ? DASH : value; size_px = 13.0f0,
+              color = with_alpha(ui.theme.text, isempty(value) ? 0x66 : 0xff))
     end_container!(ui)
     return nothing
 end
@@ -196,12 +198,13 @@ recipe. They are shown so that the window has the place for them; filling them w
 """
 function brew_line!(ui::UIContext, st::AppState)::Nothing
     narrow = st.narrow
-    narrow ? begin_hstack!(ui; gap = 18.0f0, padding = Edges(6.0f0, 12.0f0, 2.0f0, 12.0f0), weight = 1.0f0) :
-             begin_hstack!(ui; gap = 24.0f0, padding = Edges(8.0f0, 14.0f0, 4.0f0, 14.0f0), height = 56.0f0)
-    slot!(ui, "BREW", "", narrow ? 0.0f0 : 340.0f0; big = !narrow)
+    begin_hstack!(ui; gap = narrow ? 16.0f0 : 28.0f0,
+                  padding = Edges(5.0f0, narrow ? 12.0f0 : 14.0f0, 3.0f0, narrow ? 12.0f0 : 14.0f0),
+                  height = BREW_HEIGHT)
+    slot!(ui, "Brew:", "", narrow ? 0.0f0 : 320.0f0)
     if !narrow
-        slot!(ui, "AUTHOR", "", 300.0f0)
-        slot!(ui, "DATE", "", 160.0f0)
+        slot!(ui, "Author(s):", "", 300.0f0)
+        slot!(ui, "Date:", "", 150.0f0)
     end
     ui_spacer!(ui; weight = 1.0f0)
     end_container!(ui)
@@ -209,67 +212,56 @@ function brew_line!(ui::UIContext, st::AppState)::Nothing
 end
 
 """
-The head: two columns, the brew's line over the toolbar at the left, and at the right a narrow column with the
-logo and the version of the package. A narrow window has no room for both beside the toolbar, so there the logo
-takes the first row alone and the toolbar the whole width.
+The head: two columns. At the left three rows — the brew's line, the toolbar and the tabs of the dock — and at
+the right a narrow column beside all three, with the logo and the version of the package. A narrow window has
+no room for the logo beside the toolbar, so there it takes the brew's row alone and the rest the whole width.
 """
 function head!(ui::UIContext, st::AppState)::Nothing
     if st.narrow
-        begin_hstack!(ui; gap = 0.0f0, height = 46.0f0)
+        # the brew's row is one line high, too little for the logo: it stands beside the toolbar instead
         brew_line!(ui, st)
-        ui_canvas!(ui, LOGO_ID; width = 96.0f0, height = 46.0f0, weight = 0.0f0)
-        end_container!(ui)
+        begin_hstack!(ui; gap = 0.0f0, height = TOOLBAR_HEIGHT)
         toolbar_view!(ui, st)
+        ui_canvas!(ui, LOGO_ID; width = 104.0f0, height = TOOLBAR_HEIGHT, weight = 0.0f0)
+        end_container!(ui)
+        tabs!(ui, st)
         return nothing
     end
     begin_hstack!(ui; gap = 0.0f0, height = HEAD_HEIGHT)
     begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
     brew_line!(ui, st)
     toolbar_view!(ui, st)
+    tabs!(ui, st)
     end_container!(ui)
     ui_canvas!(ui, LOGO_ID; width = LOGO_WIDE_WIDTH, height = HEAD_HEIGHT, weight = 0.0f0)
     end_container!(ui)
     return nothing
 end
 
-"The height of the head, the brew's line over the toolbar."
-const HEAD_HEIGHT = 102.0f0
+"The rows of the head: the brew's line, the toolbar and the tabs, which the logo stands beside."
+const BREW_HEIGHT = 28.0f0
+const TOOLBAR_HEIGHT = 46.0f0
+const TABS_HEIGHT = 32.0f0
+const HEAD_HEIGHT = BREW_HEIGHT + TOOLBAR_HEIGHT + TABS_HEIGHT
 const LOGO_WIDE_WIDTH = 190.0f0
 
 "Where the split between a tab's panel and the quiver opens, the first time that tab is shown."
-const SPLIT_RATIOS = (0.36f0, 0.36f0, 0.52f0, 0.62f0)
+const SPLIT_RATIOS = (0.46f0, 0.46f0, 0.46f0, 0.66f0)
+
+"The least the panel of a tab may be dragged to: the header and about two rows."
+const MIN_PANEL = 110.0f0
 
 "The tabs of the dock, and the one the user is on."
 function tabs!(ui::UIContext, st::AppState)::Int32
     st.narrow && return (st.ntab = ui_tab_bar!(ui, widget_id("narrow_tabs"), st.ntab,
                                                ["Lots", "Vessels", "History", "Time", "Inspect"];
-                                               height = 32.0f0))
+                                               height = TABS_HEIGHT))
     return (st.tab = ui_tab_bar!(ui, widget_id("dock_tabs"), st.tab,
-                                 ["Lots", "Vessels", "History", "Timeline"]; height = 32.0f0))
+                                 ["Lots", "Vessels", "History", "Timeline"]; height = TABS_HEIGHT))
 end
 
-"""
-The body: the tabs and their panel above, the quiver below, with a split between them that the user can drag.
-A narrow window takes the same two regions, with the inspector as a tab of its own in the place of the panel
-at the foot; on that tab it takes the whole body.
-"""
-function body!(ui::UIContext, st::AppState)::Nothing
-    narrow = st.narrow
-    # on a phone the Inspect tab takes the whole body: the glass, the dials and the detail do not fit over
-    # the quiver as well, and the quiver is a tap away on any of the other tabs
-    if narrow && st.ntab == Int32(5)
-        begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
-        tabs!(ui, st)
-        narrow_inspector!(ui, st)
-        end_container!(ui)
-        return nothing
-    end
-    # each tab keeps the split where the user left it, and opens where it suits: a table wants less room
-    # than the timeline, which is drawn row by row and has nowhere to put what does not fit
-    at = narrow ? st.ntab : st.tab
-    begin_split!(ui, widget_id(string("body_split_", at)); vertical = true,
-                 default_ratio = SPLIT_RATIOS[clamp(Int(at), 1, 4)], min_px = 90.0f0, weight = 1.0f0)
-    tab = tabs!(ui, st)
+"The panel of the tab the user is on: a table, the history or the timeline."
+function tab_panel!(ui::UIContext, st::AppState, tab::Int32)::Nothing
     if tab == Int32(1)
         lots_view!(ui, st; height = 0.0f0, weight = 1.0f0)
     elseif tab == Int32(2)
@@ -278,6 +270,37 @@ function body!(ui::UIContext, st::AppState)::Nothing
         history_view!(ui, st.model.history)
     else
         ui_canvas!(ui, TIMELINE_ID; weight = 1.0f0)
+    end
+    return nothing
+end
+
+"""
+The body: the panel of the tab above with the glass and the dials beside it, the quiver below, and a split
+between them that the user can drag. A narrow window has no room for a second column, so there the glass and
+the dials are a tab of their own, which takes the whole body.
+"""
+function body!(ui::UIContext, st::AppState)::Nothing
+    narrow = st.narrow
+    # on a phone the Inspect tab takes the whole body: the glass, the dials and the detail do not fit over
+    # the quiver as well, and the quiver is a tap away on any of the other tabs
+    if narrow && st.ntab == Int32(5)
+        narrow_inspector!(ui, st)
+        return nothing
+    end
+    # each tab keeps the split where the user left it, and opens where it suits: a table wants less room
+    # than the timeline, which is drawn row by row and has nowhere to put what does not fit
+    at = narrow ? st.ntab : st.tab
+    begin_split!(ui, widget_id(string("body_split_", at)); vertical = true,
+                 default_ratio = SPLIT_RATIOS[clamp(Int(at), 1, 4)], min_px = MIN_PANEL, weight = 1.0f0)
+    if narrow
+        tab_panel!(ui, st, st.ntab)
+    else
+        begin_hstack!(ui; gap = 0.0f0, weight = 1.0f0)
+        begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
+        tab_panel!(ui, st, st.tab)
+        end_container!(ui)
+        dial_panel!(ui, st)
+        end_container!(ui)
     end
     split_second!(ui)
     ui_label!(ui, "QUIVER"; size_px = 11.0f0, color = ui.theme.text_muted, bold = true)
@@ -320,6 +343,8 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     inspecting || graph_view!(list, ui, st, GRAPH_ID)
     timeline_view!(list, ui, st, TIMELINE_ID)
     (!st.narrow || inspecting) && style_view!(list, ui, st, STYLE_ID)
+    # only the foot of a wide window draws the still life, and only for a lot that has one
+    (!st.narrow && st.model.detail.art != ART_NONE) && art_view!(list, ui, st, ART_ID)
     logo_view!(list, ui, st, LOGO_ID)
     begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
     menu_view!(ui, st)

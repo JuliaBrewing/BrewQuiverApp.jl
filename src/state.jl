@@ -3,6 +3,13 @@
 # and what is only about the window (the camera of the graph, the table, the dragging).
 
 """
+The units the application starts with: UICore's own, with the color in EBC rather than in SRM. Everything
+else here is metric, and so is the brewing the application is for; a user who wants SRM, or degrees Lovibond,
+picks it in the preferences and it is kept with the rest.
+"""
+const DEFAULT_PREFS = with_unit(UnitPreferences(), :color, UNIT_CHOICES.color[2])
+
+"""
     AppState(path = nothing)
 
 The state of the application: the editing session of the quiver in `path` (or none yet), the
@@ -23,7 +30,8 @@ Base.@kwdef mutable struct AppState
     narrow::Bool = false              # a narrow window (a phone): shorter labels and fewer columns
     ntab::Int32 = Int32(1)            # its tab: 1 lots, 2 vessels, 3 history, 4 timeline, 5 inspect
     logo::LogoSpans = LogoSpans()     # the scanlines of the logo at the size it is drawn
-    node_pick_open::Bool = false      # the selector of the node the glass and the dials are about
+    dial_node::Symbol = Symbol("")    # the node the glass and the dials are about; "" until one is picked
+    node_pick_open::Bool = false      # its selector
     light::Bool = false               # the light theme, rather than the dark one (see theme.jl)
     message::String = ""              # what the last command refused, for the status bar
     # the camera of the graph
@@ -64,7 +72,7 @@ Base.@kwdef mutable struct AppState
     import_path::String = ""          # the BeerJSON document being imported, and the names of its recipes
     import_names::Vector{String} = String[]
     import_text::String = ""         # ... or its text, in the web version, which has no file
-    prefs::UnitPreferences = UnitPreferences()   # the units shown and typed, given to every session
+    prefs::UnitPreferences = DEFAULT_PREFS       # the units shown and typed, given to every session
     prefs_path::String = ""           # where they are saved; "" is UICore's units_path()
     last_dir::String = "."            # where the file dialog opens
     open_links::Bool = true           # whether a link opens the browser (tests turn it off)
@@ -106,7 +114,8 @@ the session (a selection, a command, an undo).
 """
 function refresh!(st::AppState)::Nothing
     s = st.session
-    st.model = s === nothing ? EMPTY_MODEL : build_model(s)
+    st.model = s === nothing ? EMPTY_MODEL : build_model(s, st.dial_node)
+    st.dial_node = st.model.style.label     # it fell back to another node: stay on that one
     rebuild_table!(st)
     return nothing
 end
@@ -137,7 +146,11 @@ function select_node!(st::AppState, i::Int)::Nothing
     if i == 0
         clear_selection!(s)
     else
-        select!(s, NodeRef(st.model.nodes[i].label))
+        n = st.model.nodes[i]
+        select!(s, NodeRef(n.label))
+        # the glass and the dials follow a compartment that holds a liquid, and stay where they are for
+        # anything else: a lot, or a vessel still empty, has no vital statistics to compare
+        n.kind != KIND_LOT && n.has_liquid && (st.dial_node = n.label)
     end
     refresh!(st)
     return nothing

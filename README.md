@@ -35,10 +35,10 @@ session and sends it commands.
 ![The single batch of BrewQuiver in the viewer, kettle selected](docs/images/viewer-single-batch.png)
 
 Opens a `.quiver.json` file and shows the quiver: the tabs of the dock over the graph, which has a band for each
-vessel (a card per node with its volume and gravity, arrows labeled with what they do), and the inspector at the
-foot. The *Lots* tab lists the ingredients with their type, their amount and what each feeds (and, once
-[BrewQuiverUICore.jl#48](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/48) answers, what each contributes to the colour and the gravity); the *Vessels* tab the
-stages of each vessel with their results. A click on a card, an arrow or a row selects it, in the graph, the tables
+vessel (a card per node with its volume and gravity, arrows labeled with what they do), the glass and the dials
+beside the tabs, and the inspector along the foot. The *Lots* tab lists the ingredients with their type, their
+amount, what each feeds and what each gives to the beer — its share of the colour, of the gravity and of the
+bitterness; the *Vessels* tab the stages of each vessel with their results. A click on a card, an arrow or a row selects it, in the graph, the tables
 and the inspector at once; dragging pans, the wheel and `+`/`-` zoom, `0` fits the whole quiver, Esc clears the
 selection. The split between the tabs and the graph is dragged, and each tab keeps where the user left it. Editing comes in milestone 2, and the file dialog with saving in
 milestone 3, so for now the file is the argument of `run`.
@@ -87,18 +87,20 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
   is that unit; BeerJSON files and quivers keep writing `"vols"`, which means volumes of CO₂.
 - **Timeline** (the third tab): when each vessel is busy, a bar per node on a time axis; clashes in red; clicking a bar
   selects the node.
-- **The inspector** (the panel at the foot, always shown): on the left a glass and five dials (OG, FG, ABV, IBU,
-  color) comparing one node with one of the 110 BJCP styles; on the right the detail of what is selected — the
-  results, the arrows in and out, the contents, the warnings, and the fields that can be typed. The node is the
-  selected one, else the last product, and a selector picks any node of the quiver, the lots included. With no style
-  chosen, the closest to the beer is shown and marked *closest match — not saved*; a search chooses one, kept in
-  the file (`app.style` in that node's view, no change to the format). What does not apply is left blank: a node
-  that holds no liquid draws the glass empty and all five dials read `–`.
+- **The glass and the dials** (the column beside the tabs, always shown): a glass of the liquid, and OG, FG and
+  ABV over the bitterness and the colour, comparing one compartment with one of the 110 BJCP styles. It is not
+  about the selection: it opens on the last compartment that holds a liquid and follows you when you select
+  another, so looking at a lot does not empty it; its own selector lists the compartments that hold a liquid.
+  With no style chosen, the closest to the beer is shown and marked *closest match — not saved*; a search chooses
+  one, kept in the file (`app.style` in that node's view, no change to the format). The colour is read in EBC.
+- **The inspector** (along the foot, always shown): a drawing of what the selected lot holds — grains in the
+  colour of the malt, hop cones, yeast, a pile of salt, droplets of water — then its name and the fields that can
+  be typed, then its results, its arrows and its contents, each in a column of its own.
 - **Help** (F1): the keyboard shortcuts.
 
 ![Solving for a gravity](docs/images/solve.png)
 
-![The inspector: the kettle, its dials and its detail](docs/images/layout-selected.png)
+![The kettle in the glass, and its detail at the foot](docs/images/layout-selected.png)
 
 ## The web version (milestone 4)
 
@@ -120,7 +122,7 @@ warnings of an import are not kept.
 ![The web version, editing the amount of a lot](docs/images/web-edit.png)
 
 On a narrow screen (a phone) the window keeps the same two regions, with shorter labels and fewer columns, and the
-inspector is a tab of its own; see [docs/design.md](docs/design.md).
+glass and the dials are a tab of their own; see [docs/design.md](docs/design.md).
 
 ![The web version on a phone, the Vessels tab](docs/images/web-phone-table.png) ![The Inspect tab](docs/images/web-phone-inspect.png)
 
@@ -138,11 +140,13 @@ src/
   edit.jl               the edits: what the user does, as UICore commands (the other boundary with UICore)
   graph.jl              the graph: camera, hit testing, pointer (pan, move, connect), drawing
   table.jl              the Lots tab and the table of the vessels
-  inspector.jl          the inspector, with the text fields
+  inspector.jl          the inspector along the foot, with the text fields and the still life of the ingredient
+  ingredient_art.jl     what a lot holds, drawn: grains, cones, cells, a pile of powder, droplets
+  shapes.jl             the flat scanline fill the still lifes and the glass share
   picker.jl             the ingredient picker
   history_view.jl       the History tab
   timeline_view.jl      the Timeline tab
-  style_view.jl         the inspector at the foot: the glass, the dials, the node selector, the style chooser;
+  style_view.jl         the glass and the dials beside the tabs, their selector and the style chooser;
                         glass_data.jl: the glass (generated)
   logo.jl               the logo of BrewQuiver, its scanlines kept per size; logo_data.jl: it (generated)
   brand.jl              the logo panel in the corner, with the version (that of Project.toml), and the GitHub mark;
