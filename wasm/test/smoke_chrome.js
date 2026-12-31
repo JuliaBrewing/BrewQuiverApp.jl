@@ -15,8 +15,13 @@ const server = http.createServer((req, res) => {
     res.end(d);
   });
 });
-const MENU_FILE = [37, 15];     // the File menu of the menu bar and its Import item (1440 x 900)
+// the places of the frame at 1440 x 900 (and of the tabs at 412 x 915): see src/view.jl
+const MENU_FILE = [37, 15];     // the File menu of the menu bar and its Import item
+const MENU_SAVE = [60, 89];
 const MENU_IMPORT = [100, 133];
+const LOT_ROW = [125, 226];     // the first row of the Lots tab, the tab the window opens on
+const AMOUNT = [1349, 834];     // the amount of the selected lot, in the inspector at the foot
+const PHONE_TAB = (i) => [41 + 82 * i, 142];   // the i-th tab of a phone: 0 Lots, 1 Vessels, ... 4 Inspect
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = 'http://127.0.0.1:' + server.address().port + '/?hud=1';
@@ -29,15 +34,19 @@ const MENU_IMPORT = [100, 133];
   const box = await (await p.$('#c')).boundingBox();
   const at = (x, y) => [box.x + x * box.width / 1440, box.y + y * box.height / 900];
   const before = await p.screenshot();
-  await p.mouse.click(...at(125, 172));
+  await p.mouse.click(...at(...LOT_ROW));
   await p.waitForTimeout(400);
-  await p.mouse.click(...at(1348, 245));
+  await p.mouse.click(...at(...AMOUNT));
   await p.keyboard.press('Control+A');
   await p.keyboard.type('5.2 kg');
   await p.keyboard.press('Enter');
   await p.waitForTimeout(500);
-  // save: the toolbar button downloads the file of quivers with the edit in it
-  const [download] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }), p.mouse.click(...at(47, 56))]);
+  // save: File > Save downloads the file of quivers with the edit in it (Save left the toolbar in 0.0.2;
+  // Ctrl+S would not do here, because the amount field still has the keyboard after the edit)
+  await p.mouse.click(...at(...MENU_FILE));
+  await p.waitForTimeout(300);
+  const [download] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }),
+                                        p.mouse.click(...at(...MENU_SAVE))]);
   const text = fs.readFileSync(await download.path(), 'utf8');
   if (!text.includes('"beerjson"') && !text.includes('pale')) { console.error('the saved file has no quiver'); process.exit(1); }
   JSON.parse(text);
@@ -76,21 +85,21 @@ const MENU_IMPORT = [100, 133];
   const units = await up.evaluate(() => window.__prefsText());
   if (units !== '4,1,1,1,1,1,1,1,1,1,1') { console.error('the units did not round trip: ' + units); process.exit(1); }
   if (Buffer.compare(await up.screenshot(), before) === 0) { console.error('the stored units changed nothing'); process.exit(1); }
-  // a phone: one panel at a time; a tap on the "Table" tab changes the screen
+  // a phone: the tabs over the quiver; a tap on the "Vessels" tab changes the screen
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const ph = await ctx.newPage();
   ph.on('pageerror', (e) => errors.push(e.message));
   await ph.goto(url);
   await ph.waitForTimeout(3000);
   const phone0 = await ph.screenshot();
-  await ph.touchscreen.tap(110, 95);
+  await ph.touchscreen.tap(...PHONE_TAB(1));
   await ph.waitForTimeout(500);
   const phone1 = await ph.screenshot({ path: path.join(root, '..', 'smoke-phone.png') });
   if (Buffer.compare(phone0, phone1) === 0) { console.error('the tap on the tab changed nothing'); process.exit(1); }
   // touch: one finger drags the graph, two fingers moving are the wheel (zoom)
   const cdp = await ctx.newCDPSession(ph);
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q[0], y: q[1], id: i })) });
-  await ph.touchscreen.tap(30, 95);                     // back to the Graph tab
+  await ph.touchscreen.tap(...PHONE_TAB(0));            // back to the Lots tab, over the quiver
   await ph.waitForTimeout(400);
   const g0 = await ph.screenshot();
   await touch('touchStart', [[300, 600]]);

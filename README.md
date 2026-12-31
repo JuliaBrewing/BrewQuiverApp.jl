@@ -122,7 +122,7 @@ warnings of an import are not kept.
 On a narrow screen (a phone) the window keeps the same two regions, with shorter labels and fewer columns, and the
 inspector is a tab of its own; see [docs/design.md](docs/design.md).
 
-![The web version on a phone, the table tab](docs/images/web-phone-table.png)
+![The web version on a phone, the Vessels tab](docs/images/web-phone-table.png) ![The Inspect tab](docs/images/web-phone-inspect.png)
 
 ## Repository layout
 

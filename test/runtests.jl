@@ -902,6 +902,15 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             @test st.narrow && st.ntab == tab
             @test any(!=(fb.pixels[1]), fb.pixels)
         end
+        # switching tabs leaves nothing of the last one behind: a canvas the frame does not lay out keeps
+        # the rectangle it had, so the graph must not go on being drawn under the Inspect tab, which takes
+        # the whole body (only a window that keeps its context between frames shows this, not a snapshot)
+        w1 = Window(A.AppState(SINGLE); w = 412, h = 915)         # the Lots tab, with the quiver under it
+        w1.st.ntab = Int32(5); frames!(w1, 3)
+        fresh = A.AppState(SINGLE); fresh.ntab = Int32(5)
+        w2 = Window(fresh; w = 412, h = 915)                      # the Inspect tab from the first frame
+        frames!(w2, 3)
+        @test w1.list.count == w2.list.count
         # the Lots tab drops its last three columns, and takes them back in a wide window
         st = A.AppState(SINGLE)
         A.snapshot(st; width = 412, height = 915)

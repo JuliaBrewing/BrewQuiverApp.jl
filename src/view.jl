@@ -297,10 +297,12 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     changed && rebuild_table!(st)                  # a narrow Lots tab drops its last three columns
     # The graph is drawn first, in the rectangle of the last frame, under the widgets (its own is
     # transparent): so that the popover of the picker, a widget, is above it, as a canvas drawn after
-    # the base layer would be above every widget.
-    graph_view!(list, ui, st, GRAPH_ID)
+    # the base layer would be above every widget. A canvas the frame does not lay out keeps the
+    # rectangle it had, so each is drawn only while its place is on the screen.
+    inspecting = st.narrow && st.ntab == Int32(5)     # the Inspect tab of a phone takes the whole body
+    inspecting || graph_view!(list, ui, st, GRAPH_ID)
     timeline_view!(list, ui, st, TIMELINE_ID)
-    style_view!(list, ui, st, STYLE_ID)
+    (!st.narrow || inspecting) && style_view!(list, ui, st, STYLE_ID)
     logo_view!(list, ui, st, LOGO_ID)
     begin_vstack!(ui; gap = 0.0f0, weight = 1.0f0)
     menu_view!(ui, st)
