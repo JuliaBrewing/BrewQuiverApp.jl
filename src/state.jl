@@ -13,12 +13,17 @@ The model is rebuilt by [`refresh!`](@ref) after anything that changes the sessi
 Base.@kwdef mutable struct AppState
     session::Union{Nothing, AppSession} = nothing
     model::ViewModel = EMPTY_MODEL
-    table::RichTable = RichTable(TableColumn[], TableRow[])
+    table::RichTable = RichTable(TableColumn[], TableRow[])     # the vessels
     table_nodes::Vector{Int} = Int[]  # the node (index in `model.nodes`) of each row of the table; 0 for a group
     table_row::Int32 = Int32(0)       # the row of the table last seen selected
-    tab::Int32 = Int32(1)             # the tab of the dock
-    narrow::Bool = false              # a narrow window (a phone): one panel at a time, see `render!`
-    ntab::Int32 = Int32(1)            # its tab: 1 graph, 2 vessels, 3 history, 4 timeline, 5 style
+    lots::RichTable = RichTable(TableColumn[], TableRow[])       # the lots, on their own tab
+    lot_nodes::Vector{Int} = Int[]
+    lot_row::Int32 = Int32(0)
+    tab::Int32 = Int32(1)             # the tab of the dock: 1 lots, 2 vessels, 3 history, 4 timeline
+    narrow::Bool = false              # a narrow window (a phone): shorter labels and fewer columns
+    ntab::Int32 = Int32(1)            # its tab: 1 lots, 2 vessels, 3 history, 4 timeline, 5 inspect
+    logo::LogoSpans = LogoSpans()     # the scanlines of the logo at the size it is drawn
+    node_pick_open::Bool = false      # the selector of the node the glass and the dials are about
     message::String = ""              # what the last command refused, for the status bar
     # the camera of the graph
     zoom::Float32 = 1.0f0
@@ -120,6 +125,9 @@ function selected_arrow(st::AppState)::Int
     end
     return 0
 end
+
+"The tab of the dock the window is on: a narrow window has its own, with the inspector as the fifth."
+dock_tab(st::AppState)::Int32 = st.narrow ? st.ntab : st.tab
 
 "Selects the node `i` of the model (0 clears the selection) in the session."
 function select_node!(st::AppState, i::Int)::Nothing

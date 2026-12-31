@@ -34,11 +34,13 @@ session and sends it commands.
 
 ![The single batch of BrewQuiver in the viewer, kettle selected](docs/images/viewer-single-batch.png)
 
-Opens a `.quiver.json` file and shows the quiver: the graph with a band for each vessel (a card per node
-with its volume and gravity, arrows labeled with what they do), the table of the vessels (stages by vessel, the lots
-in a collapsed group), the inspector of the selected node or arrow, and the status bar. A click on a card, an arrow
-or a row selects it, in the graph, the table and the inspector at once; dragging pans, the wheel and `+`/`-` zoom,
-`0` fits the whole quiver, Esc clears the selection. Editing comes in milestone 2, and the file dialog with saving in
+Opens a `.quiver.json` file and shows the quiver: the tabs of the dock over the graph, which has a band for each
+vessel (a card per node with its volume and gravity, arrows labeled with what they do), and the inspector at the
+foot. The *Lots* tab lists the ingredients with their type, their amount and what each feeds (and, once
+[BrewQuiverUICore.jl#48](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/48) answers, what each contributes to the colour and the gravity); the *Vessels* tab the
+stages of each vessel with their results. A click on a card, an arrow or a row selects it, in the graph, the tables
+and the inspector at once; dragging pans, the wheel and `+`/`-` zoom, `0` fits the whole quiver, Esc clears the
+selection. The split between the tabs and the graph is dragged, and each tab keeps where the user left it. Editing comes in milestone 2, and the file dialog with saving in
 milestone 3, so for now the file is the argument of `run`.
 
 ## Editing (milestone 2)
@@ -85,14 +87,18 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
   is that unit; BeerJSON files and quivers keep writing `"vols"`, which means volumes of CO₂.
 - **Timeline** (the third tab): when each vessel is busy, a bar per node on a time axis; clashes in red; clicking a bar
   selects the node.
-- **Style** (a panel under the tabs of the dock, always shown): the end beer against one of the 110 BJCP styles, as five dials (OG, FG, ABV, IBU, color)
-  beside a glass in the beer's color; a search chooses the style, kept in the file (`app.style` in the product's view,
-  no change to the format). The product is the selected one, else the last.
+- **The inspector** (the panel at the foot, always shown): on the left a glass and five dials (OG, FG, ABV, IBU,
+  color) comparing one node with one of the 110 BJCP styles; on the right the detail of what is selected — the
+  results, the arrows in and out, the contents, the warnings, and the fields that can be typed. The node is the
+  selected one, else the last product, and a selector picks any node of the quiver, the lots included. With no style
+  chosen, the closest to the beer is shown and marked *closest match — not saved*; a search chooses one, kept in
+  the file (`app.style` in that node's view, no change to the format). What does not apply is left blank: a node
+  that holds no liquid draws the glass empty and all five dials read `–`.
 - **Help** (F1): the keyboard shortcuts.
 
 ![Solving for a gravity](docs/images/solve.png)
 
-![The style dials](docs/images/style-panel.png)
+![The inspector: the kettle, its dials and its detail](docs/images/layout-selected.png)
 
 ## The web version (milestone 4)
 
@@ -113,9 +119,10 @@ warnings of an import are not kept.
 
 ![The web version, editing the amount of a lot](docs/images/web-edit.png)
 
-On a narrow screen (a phone) one panel is shown at a time, chosen by tabs; see [docs/design.md](docs/design.md).
+On a narrow screen (a phone) the window keeps the same two regions, with shorter labels and fewer columns, and the
+inspector is a tab of its own; see [docs/design.md](docs/design.md).
 
-![The web version on a phone, the table tab](docs/images/web-phone-table.png)
+![The web version on a phone, the Vessels tab](docs/images/web-phone-table.png) ![The Inspect tab](docs/images/web-phone-inspect.png)
 
 ## Repository layout
 
@@ -130,13 +137,15 @@ src/
   state.jl              AppState: the session, the model, the camera of the graph; refresh!, select_node!, ...
   edit.jl               the edits: what the user does, as UICore commands (the other boundary with UICore)
   graph.jl              the graph: camera, hit testing, pointer (pan, move, connect), drawing
-  table.jl              the table of the vessels
+  table.jl              the Lots tab and the table of the vessels
   inspector.jl          the inspector, with the text fields
   picker.jl             the ingredient picker
   history_view.jl       the History tab
   timeline_view.jl      the Timeline tab
-  style_view.jl         the Style panel: the dials, the chooser; glass_data.jl: the glass (generated)
-  brand.jl              the first line of the window: the name, the version (that of Project.toml), the GitHub mark;
+  style_view.jl         the inspector at the foot: the glass, the dials, the node selector, the style chooser;
+                        glass_data.jl: the glass (generated)
+  logo.jl               the logo of BrewQuiver, its scanlines kept per size; logo_data.jl: it (generated)
+  brand.jl              the logo panel in the corner, with the version (that of Project.toml), and the GitHub mark;
                         github_mark.jl: the mark (generated from Octicons)
   files_view.jl         the windows of the files: unsaved changes, which recipe, the file dialog
   solve.jl, preferences.jl, help_view.jl   the windows of the solver, the units and models, the shortcuts
@@ -145,7 +154,8 @@ src/
   desktop.jl            the file system (open, save, import, the units file) and run: the native window (the web
                         build replaces what needs the system, see wasm/src/overlays.jl)
   precompile.jl         the workload compiled with the package
-tools/                  flatten_glass.jl: the glass drawing to polygons
+tools/                  flatten_glass.jl and flatten_logo.jl: the drawings to polygons; screenshots.jl: the
+                        pictures of docs/images that come from the application
 test/                   headless tests; fixtures in test/data
 docs/                   design.md and its images
 wasm/                   the web build, with its own environment (WasmTarget): src/ (the web entry, the overlays of what

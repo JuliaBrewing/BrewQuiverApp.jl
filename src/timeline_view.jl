@@ -40,7 +40,7 @@ function node_index(st::AppState, label::String)::Int
 end
 
 function timeline_view!(list::DrawList, ui::UIContext, st::AppState, id::WidgetID)::Nothing
-    st.tab == Int32(3) || return nothing
+    dock_tab(st) == Int32(4) || return nothing     # the Timeline tab; its canvas keeps the last rectangle
     r, can_interact = begin_canvas!(ui, list, id)
     if r.w > 0.0f0
         th = ui.theme

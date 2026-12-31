@@ -78,9 +78,10 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test kettle.volume == "27.0 L"            # formatted by UICore
         @test kettle.has_color && kettle.color == A.hex_color("#f49f00")
         @test all(n -> n.kind == A.KIND_LOT, m.nodes[[n.vessel == "" for n in m.nodes]])
-        # the vessels in order, the lots last and nameless
-        @test [v.name for v in m.vessels] == ["mashtun", "kettle", "fermentor", "bottles", ""]
-        @test sum(length(v.nodes) for v in m.vessels) == 17
+        # the vessels in order; the lots are no longer a group of the table, they have a tab of their own
+        @test [v.name for v in m.vessels] == ["mashtun", "kettle", "fermentor", "bottles"]
+        @test sum(length(v.nodes) for v in m.vessels) + length(m.lots) == 17
+        @test all(i -> m.nodes[i.node].kind == A.KIND_LOT, m.lots)
         @test m.status.brewed && m.status.node_count == 17 && m.status.file == "single_batch.quiver.json"
         @test m.status.warning_count == 1                 # the pH warning of the mash
         @test m.detail.kind == A.DETAIL_NONE
@@ -151,6 +152,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
     @testset "selecting a row of the table selects the node" begin
         win = Window(A.AppState(SINGLE))
         st = win.st
+        st.tab = Int32(2); frames!(win)                    # the Vessels tab: the Lots tab is the first
         row = findfirst(i -> i != 0 && st.model.nodes[i].label === :rested, st.table_nodes)
         Strata.table_select_row!(st.table.state, row)
         frames!(win)
@@ -642,7 +644,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test A.duration_text(0.0f0) == "0" && A.duration_text(90.0f0) == "1 h 30 min" &&
               A.duration_text(60.0f0 * 24 * 3) == "3 d" && A.duration_text(45.0f0) == "45 min"
         @test A.axis_step(100.0f0) == 15.0f0 && A.axis_step(60.0f0 * 24 * 14) == 2880.0f0
-        st.tab = Int32(3); frames!(win, 3)
+        st.tab = Int32(4); frames!(win, 3)
         @test win.list.count > 100
         # a click on a bar selects its node
         r = widget_rect(win.ui, A.TIMELINE_ID)
@@ -655,7 +657,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         click!(win, x, y); frames!(win)
         @test selected_labels(st) == [:fermentor1]
         # a quiver that does not brew has no timeline, and the tab says so
-        e = A.AppState(; prefs_path = "none.toml"); e.tab = Int32(3); frames!(Window(e), 2)
+        e = A.AppState(; prefs_path = "none.toml"); e.tab = Int32(4); frames!(Window(e), 2)
         @test isempty(e.model.timeline.rows)
         # the shortcuts window
         win.ui.input.last_key = A.KEY_F1; frames!(win, 2)
@@ -704,9 +706,11 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
     @testset "the style of the product: the dials" begin
         st = A.AppState(SINGLE); win = Window(st)
         sy = st.model.style
-        @test sy.has_product && sy.product == "bottles" && !sy.has_style
+        # no style chosen: the closest one is shown from the start, and marked as a guess
+        @test sy.has_node && sy.node == "bottles" && sy.has_style && sy.guessed && sy.has_values
+        @test sy.has_liquid && length(sy.bars) == 5
         frames!(win, 2)
-        @test win.list.count > 50                              # "choose a style"
+        @test win.list.count > 500                             # the glass and five dials, from the start
         # a style: kept in the file, one step of the history
         @test A.choose_style!(st, "18B")
         sy = st.model.style
@@ -716,9 +720,10 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test sy.bars[3].range_text == "4.5–6.2%" && sy.bars[4].value_text == "21" && !sy.bars[4].inside
         @test !sy.fits && sy.summary == "Outside the style: IBU low."
         @test undo_description(st.session) == "Set the app.style of :bottles" && st.model.status.dirty
+        @test !sy.guessed                                      # chosen, not guessed
         frames!(win, 2); @test win.list.count > 500             # the glass and five dials
         # the panel is there whatever the tab of the dock
-        for t in 1:3
+        for t in 1:4
             st.tab = Int32(t); frames!(win, 2)
             @test widget_rect(win.ui, widget_id("style_choose")).w > 0
         end
@@ -732,7 +737,7 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         # a refusal, the other styles, clearing, undoing
         @test !A.choose_style!(st, "ZZZ") && !isempty(st.message) && st.model.style.style_id == "18B"
         @test A.choose_style!(st, "21A") && st.model.style.style_name == "American IPA"
-        @test A.choose_style!(st, "") && !st.model.style.has_style
+        @test A.choose_style!(st, "") && st.model.style.guessed   # cleared: back to the closest match
         # (UICore merges consecutive choices on one product into one step, but not across the save)
         A.undo_edit!(st)
         @test st.model.style.style_id == "18B"
@@ -769,9 +774,9 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         st = A.AppState(PARTI); win = Window(st)
         products = [n.label for n in st.model.nodes if n.kind == A.KIND_PRODUCT]
         @test length(products) >= 2
-        @test st.model.style.product == string(last(products))            # none selected: the last
+        @test st.model.style.node == string(last(products))               # none selected: the last
         A.select_node!(st, findfirst(n -> n.label === first(products), st.model.nodes))
-        @test st.model.style.product == string(first(products))           # a selected product
+        @test st.model.style.node == string(first(products))              # a selected product
         frames!(win, 2)
         # the chooser: open, search, take the first with Enter
         r = widget_rect(win.ui, widget_id("style_choose")); @test r.w > 0
@@ -788,7 +793,74 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test !st.style_open && occursin("Porter", st.model.style.style_name)
         # the quiver with no product
         e = A.AppState(; prefs_path = "none.toml"); frames!(Window(e), 2)
-        @test !e.model.style.has_product && !A.choose_style!(e, "18B")
+        @test !e.model.style.has_node && !A.choose_style!(e, "18B")
+    end
+
+    @testset "the Lots tab: the type, the amount and what the lot feeds" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        lots = st.model.lots
+        @test [l.title for l in lots] == ["pale", "crystal", "goldings", "yeast", "strike_water",
+                                          "sparge_water", "priming_sugar"]
+        by = Dict(l.title => l for l in lots)
+        @test by["pale"].kind == "Fermentable" && by["pale"].amount == "4.50 kg" && by["pale"].goes_to == "mash"
+        @test by["goldings"].kind == "Hop" && by["goldings"].amount == "50 g"
+        @test by["goldings"].goes_to == "kettle, kettle"          # two additions, two arrows
+        @test by["yeast"].kind == "Culture" && by["yeast"].goes_to == "fermentor"
+        @test by["strike_water"].kind == "Water" && by["strike_water"].amount == "16.0 L"
+        # the contributions wait on UICore: BrewQuiverUICore.jl#48
+        @test all(l -> l.color == A.DASH && l.gravity == A.DASH, lots)
+        @test A.lot_kind(nothing, true, true) == "Mixed" && A.lot_kind(:agent, false, false) == "Agent"
+        # the table is the tab the window opens on, and a click on a row selects the lot
+        @test st.tab == Int32(1) && length(st.lots.rows) == length(lots)
+        row = findfirst(i -> i != 0 && st.model.nodes[i].label === :goldings, st.lot_nodes)
+        Strata.table_select_row!(st.lots.state, row)
+        frames!(win)
+        @test selected_labels(st) == [:goldings]
+        # and the vessels table no longer carries them
+        @test !any(i -> i != 0 && st.model.nodes[i].kind == A.KIND_LOT, st.table_nodes)
+    end
+
+    @testset "the inspector: any node, and blank where nothing applies" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        # every node can be compared, the lots included
+        @test length(st.model.choices) == length(st.model.nodes)
+        @test [c.text for c in st.model.choices][1] == "mashtun  ·  mash"   # the stages first, by vessel
+        @test any(c -> c.text == "lot  ·  pale", st.model.choices)          # a lot can be inspected too
+        lots = findall(c -> startswith(c.text, "lot  ·  "), st.model.choices)
+        @test lots == collect((length(st.model.choices) - length(lots) + 1):length(st.model.choices))
+        # a vessel in the middle of the brew: the beer's style, read honestly
+        A.select_node!(st, findfirst(n -> n.label === :kettle, st.model.nodes))
+        sy = st.model.style
+        @test sy.node == "kettle" && sy.guessed && sy.has_liquid && sy.has_values
+        @test sy.style_id == st.model.style.style_id && !sy.fits       # unfermented: FG high, ABV low
+        @test occursin("ABV low", sy.summary)
+        # a lot of malt holds no liquid and has nothing to compare: an empty glass and five blank dials
+        A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
+        sy = st.model.style
+        @test sy.node == "pale" && !sy.has_liquid && !sy.has_values && !sy.fits
+        @test sy.has_style && length(sy.bars) == 5 && all(b -> isnan(b.value), sy.bars)
+        @test sy.summary == "Nothing here to compare with a style: pale has no vital statistics."
+        frames!(win, 2)
+        @test widget_rect(win.ui, A.STYLE_ID).w > 0                    # the dials are still drawn
+        # the selector picks the node, which is the selection
+        st.node_pick_open = true; frames!(win, 2)
+        r = widget_rect(win.ui, widget_id("node_pick_2")); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        @test !st.node_pick_open && st.model.style.node == st.model.nodes[A.selected_node(st)].name
+    end
+
+    @testset "the logo and the version" begin
+        c = A.LogoSpans()
+        A.logo_spans!(c, 84.0f0)
+        @test c.height == 84.0f0 && length(c.x) > 200 && length(c.x) == length(c.path)
+        @test all(w -> w > 0.0f0, c.w) && maximum(c.path) <= Int32(A.LOGO_PATHS)
+        n = length(c.x)
+        A.logo_spans!(c, 84.0f0); @test length(c.x) == n          # the same height: kept, not rebuilt
+        A.logo_spans!(c, 40.0f0); @test c.height == 40.0f0 && length(c.x) != n
+        # drawn in the window, with the version under it
+        st = A.AppState(SINGLE); win = Window(st)
+        @test widget_rect(win.ui, A.LOGO_ID).w == 190.0f0
+        @test occursin(".", A.APP_VERSION)
     end
 
     @testset "the dials" begin
@@ -819,12 +891,12 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test rc == 0
     end
 
-    @testset "a narrow window shows one panel at a time" begin
+    @testset "a narrow window: the tabs over the quiver, the inspector on its own tab" begin
         st = A.AppState(SINGLE)
         a = A.snapshot(st; width = 412, height = 915)
         @test st.narrow && st.ntab == 1
         @test a.pixels != A.snapshot(A.AppState(SINGLE); width = 1280, height = 800).pixels[1:length(a.pixels)]
-        # each tab renders, with and without a selection (the inspector in its sheet)
+        # each tab renders, with and without a selection
         for tab in 1:5, sel in (false, true)
             st = A.AppState(SINGLE)
             st.ntab = Int32(tab)
@@ -833,9 +905,20 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
             @test st.narrow && st.ntab == tab
             @test any(!=(fb.pixels[1]), fb.pixels)
         end
-        # a wide window is the dock and the inspector as before
+        # switching tabs leaves nothing of the last one behind: a canvas the frame does not lay out keeps
+        # the rectangle it had, so the graph must not go on being drawn under the Inspect tab, which takes
+        # the whole body (only a window that keeps its context between frames shows this, not a snapshot)
+        w1 = Window(A.AppState(SINGLE); w = 412, h = 915)         # the Lots tab, with the quiver under it
+        w1.st.ntab = Int32(5); frames!(w1, 3)
+        fresh = A.AppState(SINGLE); fresh.ntab = Int32(5)
+        w2 = Window(fresh; w = 412, h = 915)                      # the Inspect tab from the first frame
+        frames!(w2, 3)
+        @test w1.list.count == w2.list.count
+        # the Lots tab drops its last three columns, and takes them back in a wide window
         st = A.AppState(SINGLE)
+        A.snapshot(st; width = 412, height = 915)
+        @test st.narrow && length(st.lots.columns) == 3
         A.snapshot(st; width = 1280, height = 800)
-        @test !st.narrow
+        @test !st.narrow && length(st.lots.columns) == 6
     end
 end

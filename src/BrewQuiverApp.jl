@@ -28,6 +28,7 @@ import UnitfulBrewing
 using PrecompileTools: @setup_workload, @compile_workload
 
 include("model.jl")
+include("logo.jl")
 include("state.jl")
 include("edit.jl")
 include("table.jl")
@@ -38,6 +39,7 @@ include("history_view.jl")
 include("timeline_view.jl")
 include("glass_data.jl")
 include("github_mark.jl")
+include("logo_data.jl")
 include("style_view.jl")
 include("files_view.jl")
 include("solve.jl")

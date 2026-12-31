@@ -217,16 +217,17 @@ end
 """
     choose_style!(state, id) -> Bool
 
-Sets the BJCP style (its id, e.g. `"18B"`) the product of the Style panel is compared with, kept in the file under
-the `app.` prefix of its view (a step of the history); an empty `id` clears it.
+Sets the BJCP style (its id, e.g. `"18B"`) the node of the inspector is compared with, kept in the file under
+the `app.` prefix of that node's view (a step of the history); an empty `id` clears it and the inspector falls
+back to the closest match, which is only shown.
 """
 function choose_style!(st::AppState, id::String)::Bool
     s = st.session
     sy = st.model.style
-    (s === nothing || !sy.has_product) && return false
+    (s === nothing || !sy.has_node) && return false
     return attempt!(st) do
         isempty(id) || find_style(id)                  # refuses what is not a style
-        apply!(s, SetView(Symbol(sy.product), STYLE_KEY, isempty(id) ? nothing : id))
+        apply!(s, SetView(Symbol(sy.node), STYLE_KEY, isempty(id) ? nothing : id))
     end
 end
 
@@ -242,7 +243,7 @@ function style_search!(st::AppState, text::String; limit::Int = 14)::Nothing
 end
 
 function open_style_chooser!(st::AppState)::Nothing
-    st.model.style.has_product || return nothing
+    st.model.style.has_node || return nothing
     st.style_buf = TextBuffer("")
     st.style_query = ""
     style_search!(st, "")
