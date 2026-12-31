@@ -88,10 +88,10 @@ struct LotInfo
     gravity::String
 end
 
-"A node the inspector's glass and dials can be about, as the selector writes it."
+"A node the inspector can be about, as the selector writes it."
 struct NodeChoice
     label::Symbol
-    text::String              # "kettle · wort", or the label alone outside a vessel
+    text::String              # "kettle · wort", or "lot · pale" for a lot, which has no vessel
 end
 
 "The nodes of one vessel, in the order of the Vessels tab. The lots have no vessel and a tab of their own."
@@ -418,12 +418,21 @@ function lot_infos(s::Session, nodes::Vector{NodeInfo}, arrows::Vector{ArrowInfo
     return out
 end
 
-"The nodes the inspector's glass and dials can be about: every stage and product, by vessel."
+"""
+The nodes the inspector can be about: every node of the quiver, in the order of the graph. The stages and
+products come first, under their vessel, and the lots after, as `lot · pale`: a lot can be inspected without
+hunting for it in the graph, but it is rarely what one is after, and it has no vital statistics to compare — its
+glass is empty and its dials are blank.
+"""
 function node_choices(nodes::Vector{NodeInfo})::Vector{NodeChoice}
     out = NodeChoice[]
     for n in nodes
-        n.kind == KIND_LOT && continue
-        push!(out, NodeChoice(n.label, isempty(n.vessel) ? n.name : string(n.vessel, "  ·  ", n.name)))
+        isempty(n.vessel) && continue
+        push!(out, NodeChoice(n.label, string(n.vessel, "  ·  ", n.name)))
+    end
+    for n in nodes
+        isempty(n.vessel) || continue
+        push!(out, NodeChoice(n.label, string("lot  ·  ", n.name)))
     end
     return out
 end

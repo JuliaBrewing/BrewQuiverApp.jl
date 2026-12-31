@@ -193,9 +193,11 @@ one selection.
 
 ## What the dials are about, and when they are blank
 
-A **selector** says which node the glass and the dials describe, and its popover lists every stage and product of
-the quiver by vessel — the mash tuns, the kettles, the fermentors, the bottles and the kegs. It opens on the
-selected product, else the last; selecting anything in the graph or the tables moves it there too.
+A **selector** says which node the glass and the dials describe, and its popover lists **every node of the
+quiver** — the mash tuns, the kettles, the fermentors, the bottles and the kegs under their vessel, and then the
+lots as `lot · pale`, so that a lot can be inspected without hunting for it in the graph. The lots come last
+because they have no vital statistics to compare. It opens on the selected node, else the last product;
+selecting anything in the graph or the tables moves it there too.
 
 ![The selector open: the nodes of the quiver, by vessel](images/layout-nodes.png)
 
@@ -234,8 +236,8 @@ First of the tabs, and the lots no longer appear as a collapsed group at the end
 | `strike_water` — 16.0 L | Water | 16.0 L | mash | – | – |
 
 - **Type** is UICore's `amount_role` of the lot's contents: `Fermentable`, `Hop`, `Culture`, `Agent` (a salt or an
-  acid), `Water` for a liquor, `Mixed` for a lot of several things. *`Culture` is BrewQuiver's word for a yeast or a
-  bacterium; say if you would rather read `Yeast`.*
+  acid), `Water` for a liquor, `Mixed` for a lot of several things. `Culture` is BrewQuiver's own word for a yeast
+  or a bacterium, and the one to use.
 - **Quantity** is the amount in the unit of its role, as the inspector shows it; a liquor is shown by its volume.
 - **Goes to** is what the lot feeds, from the arrows.
 - **Color** and **Gravity** are the contributions asked for. **They stay blank**: UICore has no per-lot
@@ -287,8 +289,5 @@ row of five.
 
 - Whether the brew's line should be editable once there is somewhere to keep what is typed, and whether the date is
   the brew day or the day the file was written.
-- `Culture` or `Yeast` in the Type column.
-- Whether the selector should list the lots too, or whether selecting one in the graph or the Lots tab is enough
-  (it is what the empty-glass screenshot above does).
 - The colour and gravity contributions of a lot, which wait on
   [BrewQuiverUICore.jl#48](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/48).

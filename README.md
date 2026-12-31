@@ -90,7 +90,7 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
 - **The inspector** (the panel at the foot, always shown): on the left a glass and five dials (OG, FG, ABV, IBU,
   color) comparing one node with one of the 110 BJCP styles; on the right the detail of what is selected — the
   results, the arrows in and out, the contents, the warnings, and the fields that can be typed. The node is the
-  selected one, else the last product, and a selector picks any stage or product of the quiver. With no style
+  selected one, else the last product, and a selector picks any node of the quiver, the lots included. With no style
   chosen, the closest to the beer is shown and marked *closest match — not saved*; a search chooses one, kept in
   the file (`app.style` in that node's view, no change to the format). What does not apply is left blank: a node
   that holds no liquid draws the glass empty and all five dials read `–`.

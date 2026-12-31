@@ -12,9 +12,9 @@ A new layout for the window, so that more of the quiver is on screen and what yo
 - **One inspector at the foot of the window**, always there: the glass and the five dials on the left, and on the
   right what used to be the inspector column — the results of the selection, its arrows, its contents, its
   warnings, and the fields you type in.
-- **The dials compare any vessel, not only the beer.** A selector picks a mash tun, a kettle, a fermentor, the
-  bottles or any other stage, and so does selecting one in the graph or in a table. A vessel in the middle of the
-  brew answers honestly: the kettle has not fermented, so its ABV reads zero and the dial says so.
+- **The inspector takes any node, not only the beer.** A selector picks a mash tun, a kettle, a fermentor, the
+  bottles, any other stage, or a lot, and so does selecting one in the graph or in a table. A vessel in the middle
+  of the brew answers honestly: the kettle has not fermented, so its ABV reads zero and the dial says so.
 - **The dials are there from the start.** With no style chosen, the closest to your beer is shown and marked as a
   guess; nothing is written to the file until you choose one.
 - **What does not apply is left blank, never zeroed.** A lot of malt or of hops draws the glass empty and all five

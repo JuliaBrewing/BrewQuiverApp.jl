@@ -1,6 +1,6 @@
 # The inspector at the foot of the window, always shown: on the left a glass and five dials (OG, FG, ABV, IBU,
 # color) comparing one node of the quiver with a BJCP style, on the right the detail of the selection
-# (inspector.jl). The node is the selected one, else the last product, and a selector picks any stage or product.
+# (inspector.jl). The node is the selected one, else the last product, and a selector picks any node at all.
 # What does not apply is left blank: a node that holds no liquid gets the empty glass and five blank dials.
 #
 # Each dial is a 270° gauge: the track is the scale (the style's range with half its width on each side, wider if
@@ -273,7 +273,7 @@ function narrow_inspector!(ui::UIContext, st::AppState)::Nothing
 end
 
 """
-The selector of the node the glass and the dials are about: every stage and product of the quiver, by vessel.
+The selector of the node the inspector is about: every node of the quiver, by vessel, the lots at the end.
 Picking one selects it, so the graph, the tables, the dials and the detail stay on the same node.
 """
 function node_picker_view!(ui::UIContext, st::AppState)::Nothing

@@ -822,9 +822,12 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
 
     @testset "the inspector: any node, and blank where nothing applies" begin
         st = A.AppState(SINGLE); win = Window(st)
-        # every stage and product can be compared, the lots are not in the selector
-        @test [c.text for c in st.model.choices][1] == "mashtun  ·  mash"
-        @test length(st.model.choices) == count(n -> n.kind != A.KIND_LOT, st.model.nodes)
+        # every node can be compared, the lots included
+        @test length(st.model.choices) == length(st.model.nodes)
+        @test [c.text for c in st.model.choices][1] == "mashtun  ·  mash"   # the stages first, by vessel
+        @test any(c -> c.text == "lot  ·  pale", st.model.choices)          # a lot can be inspected too
+        lots = findall(c -> startswith(c.text, "lot  ·  "), st.model.choices)
+        @test lots == collect((length(st.model.choices) - length(lots) + 1):length(st.model.choices))
         # a vessel in the middle of the brew: the beer's style, read honestly
         A.select_node!(st, findfirst(n -> n.label === :kettle, st.model.nodes))
         sy = st.model.style
