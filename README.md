@@ -106,7 +106,9 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
 ## The web version (milestone 4)
 
 Online at <https://juliabrewing.github.io/BrewQuiverApp.jl/> (Chrome or Edge, a phone too); built and deployed by
-`.github/workflows/pages.yml`. To build it here:
+`.github/workflows/pages.yml`, which also builds it — without deploying — for a pull request that touches
+`src/`, `wasm/` or `Project.toml`, because the tests of `ci.yml` run on the CPU and never compile for
+WebAssembly. To build it here:
 
 ```bash
 julia --project=wasm wasm/build.jl      # about 20 minutes: the whole frame to WebAssembly (Julia 1.12)
@@ -166,7 +168,8 @@ test/                   headless tests; fixtures in test/data
 docs/                   design.md and its images
 wasm/                   the web build, with its own environment (WasmTarget): src/ (the web entry, the overlays of what
                         the browser cannot do), host/ (the JavaScript host), build.jl, make_site.sh, test/smoke_chrome.js
-.github/workflows/      ci.yml; pages.yml (builds and deploys the web version)
+.github/workflows/      ci.yml (the tests); pages.yml (builds the web version for a pull request that
+                        touches it, and on main deploys it)
 ```
 
 The view code is the package itself (`src/`), so that the tests and the web environment `using BrewQuiverApp`.
