@@ -1,10 +1,9 @@
 # What a lot holds, drawn: the inspector at the foot puts a small still life of the ingredient beside its
 # text, so that a glance at the window says malt, hop, water or salt without reading a word.
 #
-# The kind comes from UICore's `amount_role` of the lot's contents, the only description of an ingredient that
-# the views have; the color of a malt is the one UICore gives the lot. What the role does not say — a grain
-# from a sugar, a hop cone from a pellet, a salt from an acid, dry yeast from a slurry — is asked for in
-# BrewQuiverUICore.jl#51; until it answers, each role has one drawing.
+# The drawing comes from UICore's `lot_form` (0.0.13), which says what the lot holds as one of a closed set of
+# symbols: a grain from a sugar, a hop cone from a pellet, a salt from an acid, dry yeast from a slurry. The
+# color of a fermentable is the one UICore gives the lot; everything else has a color of its own.
 #
 # Everything here is drawn with Strata's paths and circles, at any size, so there is nothing to flatten and
 # nothing to load. The shapes are placed from a fixed table of offsets rather than at random: the same lot is
@@ -14,20 +13,53 @@
 # of room drops the curve and says nothing, which leaves the shape a sliver of what it should be.
 
 const ART_NONE = Int8(0)
-const ART_GRAIN = Int8(1)        # a malt or any other fermentable: a handful of grains
-const ART_HOP = Int8(2)          # a hop: cones
-const ART_CULTURE = Int8(3)      # a yeast or a bacterium: cells, budding
-const ART_POWDER = Int8(4)       # a salt or an acid: a pile of powder
-const ART_WATER = Int8(5)        # a liquor: droplets
+const ART_GRAIN = Int8(1)        # a grain, or a fermentable of no other kind: a handful of grains
+const ART_HOP = Int8(2)          # a whole hop: cones
+const ART_CULTURE = Int8(3)      # a liquid culture: cells, budding
+const ART_POWDER = Int8(4)       # a salt, a sugar, a dry extract, dry yeast: a pile of powder
+const ART_WATER = Int8(5)        # a liquor, an acid, a syrup, a hop extract: droplets
+const ART_PELLET = Int8(6)       # hop pellets: stubby cylinders
+const ART_FRUIT = Int8(7)        # a fruit: berries on their stalks
 
-"The drawing for the role UICore gives a lot's amount, and `ART_WATER` for a lot that is only liquid."
-function art_kind(role::Union{Nothing, Symbol}, liquid::Bool, solids::Bool)::Int8
-    role === :fermentable && return ART_GRAIN
-    role === :hop && return ART_HOP
-    role === :culture && return ART_CULTURE
-    role === :agent && return ART_POWDER
-    (liquid && !solids) && return ART_WATER
+"""
+The drawing for the form UICore's `lot_form` gives a lot, one of its `LOT_FORMS`. Several forms share a
+drawing and differ by their color (`art_tint`): a sugar and a salt are both a pile, an acid and a liquor both
+droplets. `:none` — a stage, a product, a lot of several things — draws nothing.
+"""
+function art_kind(form::Symbol)::Int8
+    (form === :grain || form === :fermentable) && return ART_GRAIN
+    form === :sugar && return ART_POWDER
+    form === :extract && return ART_WATER
+    form === :fruit && return ART_FRUIT
+    form === :cone && return ART_HOP
+    form === :pellet && return ART_PELLET
+    form === :extract_hop && return ART_WATER
+    form === :dry && return ART_POWDER
+    form === :slurry && return ART_CULTURE
+    form === :salt && return ART_POWDER
+    form === :acid && return ART_WATER
+    form === :water && return ART_WATER
     return ART_NONE
+end
+
+"""
+The color to draw a lot of form `form` in: the one UICore gives the lot when it has one — a fermentable, whose
+color is the one the graph draws its card in — else the color of the thing itself, so that the white of a salt
+is not the cream of dry yeast nor the blue of water.
+"""
+function art_tint(form::Symbol, color::ColorRGBA, has_color::Bool)::ColorRGBA
+    has_color && (form === :grain || form === :fermentable || form === :sugar || form === :extract ||
+                  form === :fruit) && return color
+    (form === :grain || form === :fermentable) && return rgba(0xd9, 0xa8, 0x55)
+    (form === :sugar || form === :extract) && return rgba(0xe8, 0xcd, 0x8f)
+    form === :fruit && return rgba(0xb8, 0x3a, 0x5c)
+    (form === :cone || form === :pellet) && return rgba(0x7b, 0xa7, 0x4e)
+    form === :extract_hop && return rgba(0x5d, 0x7d, 0x32)
+    form === :dry && return rgba(0xe8, 0xdc, 0xb4)
+    form === :slurry && return rgba(0xe8, 0xdc, 0xb4)
+    form === :salt && return rgba(0xe3, 0xe6, 0xec)
+    form === :acid && return rgba(0xe6, 0xd9, 0x7a)
+    return rgba(0x5c, 0xa8, 0xe0)          # water
 end
 
 # ---- the shapes ---------------------------------------------------------------------------------------
@@ -134,9 +166,51 @@ function powder_pile!(list::DrawList, cx::Float32, cy::Float32, w::Float32, h::F
     line_to!(q, Vec2(cx, cy))
     close_path!(q)
     fill_shape!(list, q, shade)
-    for (dx, dr) in ((-1.14f0, 0.10f0), (1.10f0, 0.08f0), (-1.30f0, 0.055f0))
+    # (the grains stay inside the box: |dx| * w + the radius must not pass w + the pile's own half-width)
+    for (dx, dr) in ((-1.10f0, 0.10f0), (1.06f0, 0.08f0), (-1.17f0, 0.055f0))
         draw!(list, Circle(cx + w * dx, cy - h * dr * 0.6f0, h * dr), Fill(col))
     end
+    return nothing
+end
+
+"""
+A hop pellet: a stubby cylinder seen from its side, the end cap a shade lighter, with the grain of the pressed
+leaf along it.
+"""
+function hop_pellet!(list::DrawList, cx::Float32, cy::Float32, r::Float32, tilt::Float32, col::ColorRGBA,
+                     edge::ColorRGBA)::Nothing
+    h = r * 1.5f0; w = r * 0.72f0          # half the length, half the width
+    c = cos(tilt); sn = sin(tilt)
+    at(u, v) = Vec2(cx + u * c - v * sn, cy + u * sn + v * c)
+    p = VectorPath(36)                     # 2 curves of 10 segments, and the sides
+    move_to!(p, at(-h, -w))
+    line_to!(p, at(h, -w))
+    quadratic_to!(p, at(h + w * 0.55f0, 0.0f0), at(h, w), 10)
+    line_to!(p, at(-h, w))
+    quadratic_to!(p, at(-h - w * 0.55f0, 0.0f0), at(-h, -w), 10)
+    close_path!(p)
+    fill_shape!(list, p, col)
+    # the cut end, and two lines of the grain
+    q = VectorPath(26)                     # 2 curves of 10 segments
+    move_to!(q, at(h, -w))
+    quadratic_to!(q, at(h + w * 0.55f0, 0.0f0), at(h, w), 10)
+    quadratic_to!(q, at(h - w * 0.45f0, 0.0f0), at(h, -w), 10)
+    close_path!(q)
+    fill_shape!(list, q, mix(col, rgba(255, 255, 255), 2))
+    for v in (-w * 0.38f0, w * 0.38f0)
+        a = at(-h * 0.72f0, v); b = at(h * 0.62f0, v)
+        draw!(list, Line(a.x, a.y, b.x, b.y), Stroke(edge, max(1.0f0, r * 0.09f0)))
+    end
+    return nothing
+end
+
+"A berry: a round body with a highlight, on a short stalk."
+function berry!(list::DrawList, cx::Float32, cy::Float32, r::Float32, col::ColorRGBA,
+                stalk::ColorRGBA)::Nothing
+    draw!(list, Line(cx, cy - r * 0.9f0, cx + r * 0.25f0, cy - r * 1.7f0), Stroke(stalk, max(1.0f0, r * 0.16f0)))
+    draw!(list, Circle(cx, cy, r), Fill(col))
+    draw!(list, Circle(cx - r * 0.32f0, cy - r * 0.34f0, r * 0.24f0),
+          Fill(with_alpha(rgba(255, 255, 255), 0x59)))
     return nothing
 end
 
@@ -150,42 +224,54 @@ const DROP_PLACES = ((0.32f0, 0.56f0, 1.00f0), (0.62f0, 0.40f0, 0.74f0), (0.74f0
 const HOP_PLACES = ((0.32f0, 0.60f0, 1.00f0), (0.68f0, 0.42f0, 0.80f0), (0.66f0, 0.78f0, 0.62f0))
 const CELL_PLACES = ((0.32f0, 0.58f0, 1.00f0), (0.58f0, 0.40f0, 0.78f0), (0.66f0, 0.72f0, 0.66f0),
                      (0.44f0, 0.80f0, 0.50f0), (0.80f0, 0.54f0, 0.44f0))
+const PELLET_PLACES = ((0.28f0, 0.66f0, 1.00f0, 0.26f0), (0.64f0, 0.42f0, 0.90f0, -0.50f0),
+                       (0.70f0, 0.76f0, 0.80f0, 0.08f0), (0.40f0, 0.36f0, 0.66f0, 1.20f0))
+const BERRY_PLACES = ((0.34f0, 0.62f0, 1.00f0), (0.62f0, 0.50f0, 0.84f0), (0.52f0, 0.80f0, 0.70f0))
 
 """
-A still life of what a lot holds, in `r`: grains for a fermentable in the color UICore gives the lot, cones for
-a hop, cells for a yeast, a pile for a salt or an acid, droplets for a liquor. `ART_NONE` draws nothing, so a
-stage, a product or a lot of several things keeps the room for its text.
+A still life of what a lot holds, in `r` and in the color `art_tint` gives its form: grains for a grain, a pile
+for a sugar or a salt, cones or pellets for a hop, cells for a liquid culture, berries for a fruit, droplets
+for a liquor, an acid or a syrup. `ART_NONE` draws nothing, so a stage, a product or a lot of several things
+keeps the room for its text.
 """
 function ingredient_art!(list::DrawList, kind::Int8, color::ColorRGBA, r::Rect)::Nothing
     (kind == ART_NONE || r.w <= 0.0f0 || r.h <= 0.0f0) && return nothing
     u = min(r.w, r.h)
+    dark = mix(color, rgba(0, 0, 0), 2)
     at(fx, fy) = (r.x + r.w * fx, r.y + r.h * fy)
     if kind == ART_GRAIN
-        dark = mix(color, rgba(0, 0, 0), 2)
         for (fx, fy, k, tilt) in GRAIN_PLACES
             x, y = at(fx, fy)
             grain!(list, x, y, u * 0.21f0 * k, tilt, color, dark)
         end
     elseif kind == ART_HOP
-        col = rgba(0x7b, 0xa7, 0x4e); edge = rgba(0x4c, 0x6e, 0x2c)
+        scales = mix(color, rgba(0, 0, 0), 3)
         for (fx, fy, k) in HOP_PLACES
             x, y = at(fx, fy)
-            hop_cone!(list, x, y, u * 0.21f0 * k, col, edge)
+            hop_cone!(list, x, y, u * 0.21f0 * k, color, scales)
+        end
+    elseif kind == ART_PELLET
+        for (fx, fy, k, tilt) in PELLET_PLACES
+            x, y = at(fx, fy)
+            hop_pellet!(list, x, y, u * 0.135f0 * k, tilt, color, dark)
         end
     elseif kind == ART_CULTURE
-        col = rgba(0xe8, 0xdc, 0xb4); edge = rgba(0xa8, 0x97, 0x62)
         for (fx, fy, k) in CELL_PLACES
             x, y = at(fx, fy)
-            yeast_cell!(list, x, y, u * 0.15f0 * k, col, edge)
+            yeast_cell!(list, x, y, u * 0.15f0 * k, color, dark)
+        end
+    elseif kind == ART_FRUIT
+        for (fx, fy, k) in BERRY_PLACES
+            x, y = at(fx, fy)
+            berry!(list, x, y, u * 0.19f0 * k, color, rgba(0x6d, 0x8c, 0x3f))
         end
     elseif kind == ART_POWDER
         x, y = at(0.50f0, 0.82f0)
-        powder_pile!(list, x, y, u * 0.40f0, u * 0.40f0, rgba(0xe3, 0xe6, 0xec), rgba(0xbc, 0xc3, 0xd0))
+        powder_pile!(list, x, y, u * 0.40f0, u * 0.40f0, color, mix(color, rgba(0, 0, 0), 4))
     elseif kind == ART_WATER
-        col = rgba(0x5c, 0xa8, 0xe0)
         for (fx, fy, k) in DROP_PLACES
             x, y = at(fx, fy)
-            droplet!(list, x, y, u * 0.17f0 * k, col)
+            droplet!(list, x, y, u * 0.17f0 * k, color)
         end
     end
     return nothing

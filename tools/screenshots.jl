@@ -60,3 +60,27 @@ shot("layout-nodes", SINGLE; setup! = st -> (pick!(st, :kettle); st.node_pick_op
 shot("layout-parti-gyle", PARTI)
 shot("phone-lots", SINGLE; width = 412, height = 915)
 shot("phone-inspect", SINGLE; width = 412, height = 915, setup! = st -> (st.ntab = Int32(5)))
+
+"""
+The still life of every form UICore's `lot_form` gives a lot, side by side, for the table of docs/design.md.
+Not a window: the drawings alone, each in a box the size the inspector gives it, on the dark theme's surface.
+"""
+function forms_strip()
+    isempty(ARGS) || any(a -> occursin(a, "ingredient-forms"), ARGS) || return nothing
+    forms = (:grain, :sugar, :extract, :fruit, :cone, :pellet, :extract_hop, :dry, :slurry, :salt, :acid,
+             :water)
+    w = 124; h = 164
+    fb = Framebuffer(w * length(forms), h)
+    clear!(fb, A.APP_DARK.surface)
+    list = DrawList(65536); Strata.reset!(list)
+    for (i, f) in enumerate(forms)
+        A.ingredient_art!(list, A.art_kind(f), A.art_tint(f, rgba(0, 0, 0), false),
+                          Rect(Float32((i - 1) * w + 8), 8.0f0, Float32(w - 16), Float32(h - 16)))
+    end
+    Strata.execute!(fb, list, Strata.empty_sdf_atlas())
+    file = joinpath(OUT, "ingredient-forms.png")
+    export_png(file, fb)
+    println("wrote ", file)
+    return nothing
+end
+forms_strip()

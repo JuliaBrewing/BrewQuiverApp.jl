@@ -23,6 +23,13 @@ const LOT_ROW = [125, 190];     // the first row of the Lots tab, the tab the wi
 const AMOUNT = [325, 801];      // the amount of the selected lot, in the inspector along the foot
 const PHONE_TAB_X = [28, 105, 193, 272, 351];  // the tabs of a phone: Lots, Vessels, History, Time, Inspect
 const PHONE_TAB = (i) => [PHONE_TAB_X[i], 124];
+// The page is ready when its HUD has reported a frame: a flat wait is a guess, and on a loaded runner the
+// 4 MB module can still be starting when the first click lands (the import timed out that way on CI).
+const ready = (p) => p.waitForFunction(() => {
+  const h = document.getElementById('hud');
+  return h !== null && h.textContent.includes('fps');
+}, { timeout: 60000 });
+
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = 'http://127.0.0.1:' + server.address().port + '/?hud=1';
@@ -31,7 +38,8 @@ const PHONE_TAB = (i) => [PHONE_TAB_X[i], 124];
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(url);
-  await p.waitForTimeout(3000);
+  await ready(p);
+  await p.waitForTimeout(500);
   const box = await (await p.$('#c')).boundingBox();
   const at = (x, y) => [box.x + x * box.width / 1440, box.y + y * box.height / 900];
   const before = await p.screenshot();
@@ -60,13 +68,14 @@ const PHONE_TAB = (i) => [PHONE_TAB_X[i], 124];
   const ip = await b.newPage({ viewport: { width: 1440, height: 900 } });
   ip.on('pageerror', (e) => errors.push(e.message));
   await ip.goto(url);
-  await ip.waitForTimeout(3000);
+  await ready(ip);
+  await ip.waitForTimeout(500);
   const ibox = await (await ip.$('#c')).boundingBox();
   const at2 = (x, y) => [ibox.x + x * ibox.width / 1440, ibox.y + y * ibox.height / 900];
   const imp0 = await ip.screenshot();
   await ip.mouse.click(...at2(MENU_FILE[0], MENU_FILE[1]));
-  await ip.waitForTimeout(300);
-  const [chooser] = await Promise.all([ip.waitForEvent('filechooser', { timeout: 5000 }), ip.mouse.click(...at2(MENU_IMPORT[0], MENU_IMPORT[1]))]);
+  await ip.waitForTimeout(600);
+  const [chooser] = await Promise.all([ip.waitForEvent('filechooser', { timeout: 20000 }), ip.mouse.click(...at2(MENU_IMPORT[0], MENU_IMPORT[1]))]);
   await chooser.setFiles(path.join(__dirname, '..', '..', 'test', 'data', 'bitter.beerjson.json'));
   await ip.waitForTimeout(1500);
   const imp1 = await ip.screenshot({ path: path.join(root, '..', 'smoke-import.png') });
@@ -82,7 +91,8 @@ const PHONE_TAB = (i) => [PHONE_TAB_X[i], 124];
   const up = await ctx0.newPage();
   up.on('pageerror', (e) => errors.push(e.message));
   await up.goto(url);
-  await up.waitForTimeout(3000);
+  await ready(up);
+  await up.waitForTimeout(500);
   const units = await up.evaluate(() => window.__prefsText());
   if (units !== '4,1,1,1,1,1,1,1,1,1,1') { console.error('the units did not round trip: ' + units); process.exit(1); }
   if (Buffer.compare(await up.screenshot(), before) === 0) { console.error('the stored units changed nothing'); process.exit(1); }
@@ -91,7 +101,8 @@ const PHONE_TAB = (i) => [PHONE_TAB_X[i], 124];
   const ph = await ctx.newPage();
   ph.on('pageerror', (e) => errors.push(e.message));
   await ph.goto(url);
-  await ph.waitForTimeout(3000);
+  await ready(ph);
+  await ph.waitForTimeout(500);
   const phone0 = await ph.screenshot();
   await ph.touchscreen.tap(...PHONE_TAB(1));
   await ph.waitForTimeout(500);
