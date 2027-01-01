@@ -967,6 +967,49 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test list.count == 0
     end
 
+    @testset "a dial fits the box it is given" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        A.select_node!(st, findfirst(n -> n.label === :kettle, st.model.nodes))
+        frames!(win, 3)
+        ui = win.ui
+        bars = st.model.style.bars
+        @test length(bars) == 5
+        # a dial draws inside its box at every height the window can give it: a short one drops the range,
+        # then the name, rather than letting the row below it be drawn over
+        function dial_spill(b, w, h)
+            fw = 300; fh = 300; x0 = 40.0f0; y0 = 40.0f0
+            fb = Strata.Framebuffer(fw, fh); Strata.clear!(fb, Strata.rgba(0, 0, 0))
+            list = DrawList(131072); Strata.reset!(list)
+            A.dial!(list, ui, b, x0, y0, w, h)
+            Strata.execute!(fb, list, ui.atlas)
+            inside = 0; outside = 0
+            for y in 0:fh - 1, x in 0:fw - 1
+                fb.pixels[y * fw + x + 1] == 0xff000000 && continue
+                if x < x0 - 1 || x > x0 + w + 1 || y < y0 - 1 || y > y0 + h + 1
+                    outside += 1
+                else
+                    inside += 1
+                end
+            end
+            return (inside, outside)
+        end
+        for b in bars, h in (110.0f0, 90.0f0, 68.0f0, 58.0f0, 45.0f0)
+            ins, out = dial_spill(b, 125.0f0, h)
+            @test ins > 200
+            @test out == 0
+        end
+        # what it gives up, and in which order
+        _, _, label_tall, range_tall = A.dial_fit(125.0f0, 90.0f0, true)
+        @test label_tall && range_tall
+        _, _, label_mid, range_mid = A.dial_fit(125.0f0, 58.0f0, true)
+        @test label_mid && !range_mid
+        _, _, label_low, range_low = A.dial_fit(125.0f0, 45.0f0, true)
+        @test !label_low && !range_low
+        # a measure with no range of its own never claims the room for one
+        r_no, _, _, range_no = A.dial_fit(125.0f0, 90.0f0, false)
+        @test !range_no && r_no >= A.DIAL_MIN_RADIUS
+    end
+
     @testset "a value too long for its column is shortened" begin
         st = A.AppState(SINGLE); win = Window(st)
         A.select_node!(st, findfirst(n -> n.label === :goldings, st.model.nodes))

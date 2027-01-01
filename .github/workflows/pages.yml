@@ -1,11 +1,21 @@
 name: Pages
+# On main: build the web version and deploy it. On a pull request that touches the views, the web entry or
+# the dependencies: build it and run the smoke test, and deploy nothing. The tests of ci.yml do not build
+# for WebAssembly, so without this a change the browser cannot run is only found once it is on main.
 on:
   push:
     branches:
       - main
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'wasm/**'
+      - 'Project.toml'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 concurrency:
-  group: pages
+  # per ref, so that the build of a pull request does not cancel the deploy of main
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -30,11 +40,13 @@ jobs:
           npx playwright install --with-deps chromium
           node wasm/test/smoke_chrome.js
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: wasm/build/web
   deploy:
     name: Deploy
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write

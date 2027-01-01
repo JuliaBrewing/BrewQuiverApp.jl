@@ -15,6 +15,13 @@
 const STYLE_ID = widget_id("style_canvas")
 const STYLE_CHOOSER = widget_id("style_chooser")
 const STYLE_SEARCH = widget_id("style_search")
+const DIAL_MIN_RADIUS = 22.0f0         # under this the gauge is too small to read: drop a line instead
+# what a dial wants under the centre of its gauge, in units of its scale: with the name and the range under
+# it, with the name alone, and with neither, where the needle and its knob are what reach lowest
+const DIAL_TAIL = 48.0f0
+const DIAL_TAIL_LABEL = 33.0f0
+const DIAL_TAIL_BARE = 22.0f0
+const DIAL_KNOB = 5.0f0                # the knob at the needle's tip, which does not scale
 const GLASS_PANEL_HEIGHT = 112.0f0     # the tallest the glass is drawn
 const DIAL_WIDTH = 142.0f0             # the widest a dial is drawn
 const DIAL_PANEL_WIDTH = 436.0f0       # the column of the glass and the dials, beside the panel of the tabs
@@ -69,10 +76,29 @@ function centered_text!(list::DrawList, ui::UIContext, cx::Float32, y::Float32, 
     return nothing
 end
 
+"""
+A dial's radius, and what is written under it, for a box `w` by `h`. Everything below the gauge is measured
+from its centre, so a short box has to give something up: the range first, then the name. Shrinking them all
+instead would put the second row of dials over the first row's text, which is what a laptop's window used to
+show — see `DIAL_TAIL`.
+"""
+function dial_fit(w::Float32, h::Float32, has_range::Bool)::Tuple{Float32, Float32, Bool, Bool}
+    k = clamp(min(w / 170.0f0, h / 112.0f0), 0.62f0, 0.95f0)
+    # the gauge is 1.72 r tall (the arc is open at the foot), and under its centre go the needle's reach and
+    # the lines. The most that fits is taken: both lines, then the name alone, then neither.
+    rad(tail, extra) = min(w * 0.30f0, (h - tail * k - extra) / 1.72f0)
+    if has_range && rad(DIAL_TAIL, 0.0f0) >= DIAL_MIN_RADIUS
+        return (rad(DIAL_TAIL, 0.0f0), k, true, true)
+    elseif rad(DIAL_TAIL_LABEL, 0.0f0) >= DIAL_MIN_RADIUS - 4.0f0
+        return (rad(DIAL_TAIL_LABEL, 0.0f0), k, true, false)
+    end
+    # with nothing written under it the needle's knob is what reaches lowest, and its radius is not scaled
+    return (max(rad(DIAL_TAIL_BARE, DIAL_KNOB), 8.0f0), k, false, false)
+end
+
 function dial!(list::DrawList, ui::UIContext, b::StyleBar, x::Float32, y::Float32, w::Float32, h::Float32)::Nothing
     th = ui.theme
-    k = clamp(w / 170.0f0, 0.75f0, 0.95f0)
-    r = min(w * 0.30f0, h * 0.33f0)
+    r, k, show_label, show_range = dial_fit(w, h, !isempty(b.range_text))
     cx = x + w / 2.0f0; cy = y + r + 14.0f0 * k
     thick = 11.0f0 * k
     path = VectorPath(80)
@@ -91,15 +117,21 @@ function dial!(list::DrawList, ui::UIContext, b::StyleBar, x::Float32, y::Float3
         end
         dec = b.decimals
         sx = cx - r - 4.0f0; ex = cx + r + 4.0f0; ty = cy + r * 0.42f0
-        draw_sdf_text!(list, ui.atlas, sx, ty, fixed(lo, dec), 10.5f0 * k, with_alpha(th.text, 0x70))
-        s = fixed(hi, dec)
-        draw_sdf_text!(list, ui.atlas, ex - measure_text_width(ui.atlas, s, 10.5f0 * k), ty, s, 10.5f0 * k,
-                       with_alpha(th.text, 0x70))
+        lo_s = fixed(lo, dec); hi_s = fixed(hi, dec)
+        lw = measure_text_width(ui.atlas, lo_s, 10.5f0 * k)
+        hw = measure_text_width(ui.atlas, hi_s, 10.5f0 * k)
+        # the ends of the scale, only when the gauge is wide enough to keep them apart
+        if lw + hw + 6.0f0 <= ex - sx
+            draw_sdf_text!(list, ui.atlas, sx, ty, lo_s, 10.5f0 * k, with_alpha(th.text, 0x70))
+            draw_sdf_text!(list, ui.atlas, ex - hw, ty, hi_s, 10.5f0 * k, with_alpha(th.text, 0x70))
+        end
     end
     # the number inside the gauge; the name and the range under it, out of the gauge's way
     centered_text!(list, ui, cx, cy - 12.0f0 * k, b.value_text, 22.0f0 * k, th.text; bold = true)
-    centered_text!(list, ui, cx, cy + r * 0.72f0 + 6.0f0 * k, b.label, 13.0f0 * k, with_alpha(th.text, 0xc0))
-    centered_text!(list, ui, cx, cy + r * 0.72f0 + 22.0f0 * k, b.range_text, 12.0f0 * k, with_alpha(th.text, 0x90))
+    show_label && centered_text!(list, ui, cx, cy + r * 0.72f0 + 6.0f0 * k, b.label, 13.0f0 * k,
+                                 with_alpha(th.text, 0xc0))
+    show_range && centered_text!(list, ui, cx, cy + r * 0.72f0 + 22.0f0 * k, b.range_text, 12.0f0 * k,
+                                 with_alpha(th.text, 0x90))
     return nothing
 end
 
