@@ -229,21 +229,35 @@ single click selects, and the graph, the tables and the inspector all follow the
 The drawing is a small still life, 120 wide, in `src/ingredient_art.jl`, built from Strata's paths and circles at
 any size — nothing to flatten and nothing to load:
 
-| What the lot holds | Drawn as |
-|---|---|
-| a fermentable | a handful of grains, **in the colour UICore gives the lot** |
-| a hop | cones, with their scales |
-| a culture | cells, budding |
-| a salt or an acid | a pile of powder |
-| a liquor | droplets |
+![Every form, drawn](images/ingredient-forms.png)
 
-A stage, a product or an arrow has no ingredient and gives the room back to its text.
+*`grain`, `sugar`, `extract`, `fruit`, `cone`, `pellet`, `extract_hop`, `dry`, `slurry`, `salt`, `acid`,
+`water`, each in the box the inspector gives it (`julia --project tools/screenshots.jl ingredient-forms`).*
 
-The kind comes from UICore's `amount_role`, the only description of an ingredient the views have, so each role
-gets one drawing. A **sugar** is drawn as grains rather than as a pile, a **pellet** as a cone, an **acid** as a
-powder and **dry yeast** as a slurry: the records hold `Fermentable.kind`, `Hop.form` and `Culture.form`, but
-they come out behind `AbstractIngredient`, which the web build cannot follow.
-[An issue asks BrewQuiverUICore.jl for the form as concrete view data](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/51).
+The drawing comes from UICore's `lot_form` (0.0.13), one of a closed set of symbols the views can switch on:
+
+| `lot_form` | Drawn as | Colour |
+|---|---|---|
+| `grain`, `fermentable` | a handful of grains | **the one UICore gives the lot** |
+| `sugar` (a sugar or a dry extract) | a pile of powder | the lot's, else cream |
+| `extract` (a syrup, a honey, a juice) | droplets | the lot's, else cream |
+| `fruit` | berries on their stalks | the lot's, else berry red |
+| `cone` (whole, wet or a plug) | cones, with their scales | hop green |
+| `pellet` (pellets or powder) | stubby cylinders, with their grain | hop green |
+| `extract_hop` | droplets | a darker hop green |
+| `dry` (dry yeast) | a pile of powder | cream |
+| `slurry` (liquid, a slant, the dregs) | cells, budding | cream |
+| `salt` | a pile of powder | white |
+| `acid` | droplets | pale yellow |
+| `water` | droplets | blue |
+| `none` | nothing | |
+
+Several forms share a drawing and are told apart by their colour — a sugar and a salt are both a pile, an acid
+and a liquor both droplets — so the still lifes stay few while the reading stays honest. A lot of a fermentable
+is drawn in the colour of its card in the graph, which is how a pale malt and a crystal read apart at a glance.
+
+`none` covers a stage, a product, an arrow and a lot of several things: no ingredient, so nothing is drawn and
+the room goes back to the text.
 
 Strata fills a path as a fan of triangles from its first point, which refuses an outline that is not strictly
 convex and leaves a seam along every triangle's edge where it accepts one. The still lifes and the glass fill by
@@ -294,12 +308,12 @@ theme button and the GitHub mark.
 
 ## The brew's line
 
-The brew, the author and the date, each beside its name, on one line. **A `.quiver.json` has nowhere to keep
-them**: BrewQuiver stores free data per node (where `app.style` lives) and nothing on the quiver itself, and an
-import drops the recipe's name and its author. So for now they are shown and not filled, and nothing is stored or
-editable. Filling them needs either quiver-level metadata in BrewQuiver, which is a change to the format, or the
-import keeping what BeerJSON already carries:
-[an issue asks BrewQuiver.jl for both](https://github.com/JuliaBrewing/BrewQuiver.jl/issues/47).
+The brew, the author and the date, each beside its name, on one line, and **still empty**. BrewQuiver 0.0.23
+gave a quiver somewhere to keep them (`brewname!`, `brewauthor!`, `brewdate!`), but UICore does not surface
+them yet: the app has no view to read and no command to write, and reaching into BrewQuiver from here is what
+CLAUDE.md rules out. [BrewQuiverUICore.jl#53](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/53)
+asks for the view, the commands and for the import to keep what BeerJSON already carries; the line fills when
+it answers.
 
 ## A narrow window
 
@@ -320,9 +334,8 @@ it), the drawing of the ingredient, the last four columns of the Lots tab, and s
 
 ## Still open
 
-- Whether the brew's line should be editable once there is somewhere to keep what is typed, and whether the date
-  is the brew day or the day the file was written
-  ([BrewQuiver.jl#47](https://github.com/JuliaBrewing/BrewQuiver.jl/issues/47)).
-- Telling a sugar from a grain, a pellet from a cone, an acid from a salt and dry yeast from a slurry, so that
-  each gets its own drawing
-  ([BrewQuiverUICore.jl#51](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/51)).
+- The brew's name, author and date, which wait on a view and commands in UICore
+  ([BrewQuiverUICore.jl#53](https://github.com/JuliaBrewing/BrewQuiverUICore.jl/issues/53)); and, once they can
+  be typed, whether the date is the brew day or the day the file was written.
+- Whether a drawing should say how much there is of it — three grains for 300 g and a heap for 5 kg — or stay
+  the same whatever the amount, as it does now.

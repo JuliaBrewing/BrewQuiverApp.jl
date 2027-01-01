@@ -94,8 +94,9 @@ Everything goes through the commands of BrewQuiverUICore, so every edit is undon
   With no style chosen, the closest to the beer is shown and marked *closest match — not saved*; a search chooses
   one, kept in the file (`app.style` in that node's view, no change to the format). The colour is read in EBC.
 - **The inspector** (along the foot, always shown): a drawing of what the selected lot holds — grains in the
-  colour of the malt, hop cones, yeast, a pile of salt, droplets of water — then its name and the fields that can
-  be typed, then its results, its arrows and its contents, each in a column of its own.
+  colour of the malt, a pile for a sugar or a salt, cones or pellets for a hop, cells for a liquid culture,
+  berries for a fruit, droplets for a liquor or an acid — then its name and the fields that can be typed, then
+  its results, its arrows and its contents, each in a column of its own.
 - **Help** (F1): the keyboard shortcuts.
 
 ![Solving for a gravity](docs/images/solve.png)

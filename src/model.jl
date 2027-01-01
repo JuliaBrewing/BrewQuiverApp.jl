@@ -123,7 +123,7 @@ struct DetailInfo
     edits::Vector{EditField}  # what can be typed: the amount of a lot, the fields of an arrow
     ingredient::String        # the ingredient of a lot of one; "" otherwise
     art::Int8                 # what to draw beside the text: ART_GRAIN, ART_HOP, ... (ingredient_art.jl)
-    art_color::ColorRGBA      # the color of a malt; black where the drawing does not take one
+    art_color::ColorRGBA      # the color to draw it in: the lot's own where UICore gives one
 end
 
 "What the status bar shows."
@@ -337,13 +337,11 @@ function node_detail_info(s::Session, label::Symbol)::DetailInfo
     # a lot of one ingredient or of a liquor has an amount to retype
     x.kind === :lot && !isempty(d.amount) && push!(edits, EditField(:amount, "Amount", lot_amount_text(d)))
     ingredient = x.kind === :lot ? d.ingredient : ""
-    # what to draw beside the text: only a lot holds an ingredient, a stage or a product holds a brew
-    art = ART_NONE
-    if x.kind === :lot
-        art = art_kind(amount_role(quiver(s)[label].initial),
-                       x.volume !== missing && U.ustrip(x.volume) > 0.0, !isempty(d.initial.solids))
-    end
-    col = x.color === nothing ? rgba(0, 0, 0) : hex_color(x.color)
+    # what to draw beside the text, from the form of what the lot holds (UICore's lot_form): a stage or a
+    # product holds a brew, not an ingredient, and gives :none
+    form = lot_form(s, label)
+    art = art_kind(form)
+    col = art_tint(form, x.color === nothing ? rgba(0, 0, 0) : hex_color(x.color), x.color !== nothing)
     # a lot has no results (its contents are what it holds), a stage and a product have
     return DetailInfo(DETAIL_NODE, string(label), sub, x.kind === :lot ? KV[] : node_results(x), inc, out,
                       node_contents(d.contents), copy(x.warnings), edits, ingredient, art, col)

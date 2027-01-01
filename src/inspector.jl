@@ -1,6 +1,24 @@
 # The inspector: the selected node or arrow, in sections; the amount of a lot and the fields of an
 # arrow are text fields (Enter applies, Esc gives the old text back).
 
+"""
+`text` shortened to fit `max_px`, with an ellipsis in place of what is dropped. A label does not shorten
+itself and nothing clips it, so a value longer than its column draws over its neighbour.
+"""
+function fit_text(ui::UIContext, text::String, max_px::Float32; mono::Bool = false)::String
+    max_px <= 0.0f0 && return text
+    px = density_metrics(ui).body_font
+    measure_text_width(ui.atlas, text, px; mono = mono) <= max_px && return text
+    n = lastindex(text)
+    while n > 0
+        cut = string(SubString(text, 1, n), "…")        # a String: Strata's text takes no SubString
+        measure_text_width(ui.atlas, cut, px; mono = mono) <= max_px && return cut
+        n = prevind(text, n)
+    end
+    return "…"
+end
+
+"A row of the inspector: the name at the left, the value at the right."
 function kv_row!(ui::UIContext, k::String, v::String)::Nothing
     begin_hstack!(ui; gap = 6.0f0)
     ui_label!(ui, k; color = ui.theme.text_muted, weight = 1.0f0)
@@ -78,7 +96,9 @@ function edit_rows!(ui::UIContext, st::AppState, d::DetailInfo)::Nothing
             end
         end
         if !isempty(d.ingredient)
-            kv_row!(ui, "Ingredient", d.ingredient)
+            # the name on its own, with no title beside it: the button under it says what it is, and a
+            # name as long as "East Kent Goldings" leaves a title nowhere to go in a column this narrow
+            ui_label!(ui, fit_text(ui, d.ingredient, HEADING_WIDTH - 8.0f0; mono = true); mono = true)
             if ui_button!(ui, widget_id("change_ingredient"), "Change the ingredient…"; height = 26.0f0,
                           variant = VARIANT_SECONDARY)
                 open_picker!(st, true)

@@ -18,14 +18,16 @@ A new layout for the window, so that more of the quiver is on screen and what yo
   compartments that hold a liquid. A vessel in the middle of the brew answers honestly: the kettle has not
   fermented, so its ABV reads zero and the dial says so.
 - **The inspector runs along the foot of the window**: what a lot holds, drawn — grains in the colour of the
-  malt, hop cones, yeast, a pile of salt, droplets of water — then its name and the fields you type in, then its
-  results, its arrows and its contents, each in a column of its own.
+  malt, a pile for a sugar or a salt, cones for a whole hop and pellets for pellets, cells for a liquid
+  culture, berries for a fruit, droplets for a liquor, an acid or a syrup — then its name and the fields you
+  type in, then its results, its arrows and its contents, each in a column of its own.
 - **The colour is read in EBC**, not in SRM. The preferences still offer SRM and degrees Lovibond.
 - **The first line of the window** has the brew, its author and its date, each beside its name — still empty,
   because a `.quiver.json` has nowhere to keep them — and the **logo** of BrewQuiver, with the version, stands
   beside the first three rows.
 - **Add a stage** joins Add lot, Delete and Arrange in the toolbar; Save, Undo and Redo leave it, as they are
   already File → Save and Edit → Undo and Edit → Redo.
+- The name of a lot's ingredient is no longer written over its title in the inspector when it is a long one.
 - The toolbar says **unsaved quiver** for a quiver that has no file — one started from a template, and every
   quiver in the browser — where it used to say *no quiver open* beside an open one.
 - **A dark theme and a light one**, of roasted and of pale malt, with the green of hops. The sun, or the moon, on

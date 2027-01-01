@@ -12,6 +12,7 @@ const UNITFUL_VOLS = UnitfulBrewing.vols        # dissolved gas of any kind; car
 const DATA = joinpath(@__DIR__, "data")
 const SINGLE = joinpath(DATA, "single_batch.quiver.json")
 const PARTI = joinpath(DATA, "fullers_partigyle.quiver.json")
+const BLANK = Strata.rgba(0, 0, 0)              # "the lot has no color of its own", for art_tint
 
 "A headless window: the context, the input, a draw list, and a way to run frames and click."
 mutable struct Window
@@ -914,23 +915,70 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
     @testset "what a lot holds, drawn" begin
         st = A.AppState(SINGLE)
         kind(l) = (A.select_node!(st, findfirst(n -> n.label === l, st.model.nodes)); st.model.detail.art)
-        @test kind(:pale) == A.ART_GRAIN && kind(:priming_sugar) == A.ART_GRAIN
-        @test kind(:goldings) == A.ART_HOP && kind(:yeast) == A.ART_CULTURE
-        @test kind(:strike_water) == A.ART_WATER
+        # the form UICore gives the lot, not its role: the goldings of the starter library are pellets and
+        # the priming sugar is a powder, which the role alone could not tell from a cone and from a grain
+        @test lot_form(st.session, :goldings) === :pellet && kind(:goldings) == A.ART_PELLET
+        @test lot_form(st.session, :priming_sugar) === :sugar && kind(:priming_sugar) == A.ART_POWDER
+        @test kind(:pale) == A.ART_GRAIN && kind(:crystal) == A.ART_GRAIN
+        @test kind(:yeast) == A.ART_CULTURE && kind(:strike_water) == A.ART_WATER
         @test kind(:kettle) == A.ART_NONE && kind(:bottles) == A.ART_NONE   # only a lot holds an ingredient
-        # the color of a malt comes from UICore, and is the one the graph draws it in
+        # every form of UICore's closed set has a drawing, and only :none has none
+        for f in LOT_FORMS
+            k = A.art_kind(f)
+            f === :none ? (@test k == A.ART_NONE) : (@test k != A.ART_NONE)
+        end
+        @test A.art_kind(:grain) == A.art_kind(:fermentable)          # an unnamed kind is still a grain
+        @test A.art_kind(:salt) == A.art_kind(:sugar) == A.ART_POWDER  # both a pile, told apart by color
+        @test A.art_tint(:salt, BLANK, false) != A.art_tint(:sugar, BLANK, false)
+        @test A.art_tint(:acid, BLANK, false) != A.art_tint(:water, BLANK, false)
+        @test A.art_tint(:cone, BLANK, false) == A.art_tint(:pellet, BLANK, false)
+        # the color of a fermentable is the lot's own, and the graph draws its card in the same one
         A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes))
         pale = st.model.nodes[findfirst(n -> n.label === :pale, st.model.nodes)]
         @test pale.has_color && st.model.detail.art_color == pale.color
-        # every drawing puts something in its box, and nothing outside it
-        for k in (A.ART_GRAIN, A.ART_HOP, A.ART_CULTURE, A.ART_POWDER, A.ART_WATER)
+        @test A.art_tint(:grain, pale.color, true) == pale.color
+        @test A.art_tint(:water, pale.color, true) != pale.color      # a liquor keeps its own blue
+        # every drawing puts something in its box and nothing outside it: drawn on a framebuffer larger
+        # than the box, no pixel beyond the box is touched
+        function spill(k)
+            w = 200; h = 220; box = Rect(40.0f0, 35.0f0, 120.0f0, 150.0f0)
+            fb = Strata.Framebuffer(w, h); Strata.clear!(fb, Strata.rgba(0, 0, 0))
             list = DrawList(65536); Strata.reset!(list)
-            A.ingredient_art!(list, k, Strata.rgba(0xff, 0xc7, 0x53), Rect(20.0f0, 10.0f0, 120.0f0, 150.0f0))
-            @test list.count > 10
+            A.ingredient_art!(list, k, Strata.rgba(0xff, 0xc7, 0x53), box)
+            Strata.execute!(fb, list, Strata.empty_sdf_atlas())
+            inside = 0; outside = 0
+            for y in 0:h - 1, x in 0:w - 1
+                fb.pixels[y * w + x + 1] == 0xff000000 && continue
+                if x < box.x || x > box.x + box.w || y < box.y || y > box.y + box.h
+                    outside += 1
+                else
+                    inside += 1
+                end
+            end
+            return (inside, outside)
         end
+        for k in (A.ART_GRAIN, A.ART_HOP, A.ART_PELLET, A.ART_CULTURE, A.ART_FRUIT, A.ART_POWDER, A.ART_WATER)
+            ins, out = spill(k)
+            @test ins > 500 && out == 0
+        end
+        @test spill(A.ART_NONE) == (0, 0)
         list = DrawList(65536); Strata.reset!(list)
         A.ingredient_art!(list, A.ART_NONE, Strata.rgba(0, 0, 0), Rect(0.0f0, 0.0f0, 120.0f0, 150.0f0))
         @test list.count == 0
+    end
+
+    @testset "a value too long for its column is shortened" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        A.select_node!(st, findfirst(n -> n.label === :goldings, st.model.nodes))
+        frames!(win, 3)
+        ui = win.ui
+        @test A.fit_text(ui, "short", 400.0f0) == "short"              # what fits is left alone
+        long = "East Kent Goldings, whole, of the 2026 harvest"
+        cut = A.fit_text(ui, long, 140.0f0)
+        @test cut != long && endswith(cut, "…") && length(cut) < length(long)
+        @test A.fit_text(ui, long, 1.0f0) == "…"                       # no room at all: the ellipsis alone
+        @test A.fit_text(ui, long, 0.0f0) == long                      # no width given: no shortening
+        @test A.fit_text(ui, "", 100.0f0) == ""
     end
 
     @testset "the logo and the version" begin
