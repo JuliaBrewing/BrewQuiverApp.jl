@@ -967,6 +967,54 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test list.count == 0
     end
 
+    @testset "an open menu leaves the titles where they are" begin
+        names = ("menu_file", "menu_edit", "menu_view", "menu_help")
+        st = A.AppState(SINGLE); win = Window(st)
+        closed = [widget_rect(win.ui, widget_id(n)).x for n in names]
+        # a menu's separators belong to the menu, not to the bar: laid out in the bar they would take a
+        # place of their own in the row and push every title after the open menu to the right
+        for opened in names
+            st = A.AppState(SINGLE); win = Window(st)
+            r = widget_rect(win.ui, widget_id(opened))
+            click!(win, r.x + r.w / 2, r.y + r.h / 2)
+            frames!(win, 2)
+            @test win.ui.overlays.menu_bar_open_id != Strata.WIDGET_ID_NONE      # it did open
+            now = [widget_rect(win.ui, widget_id(n)).x for n in names]
+            @test now == closed
+        end
+    end
+
+    @testset "quitting closes the window on the frame it is asked" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        @test !st.quit
+        @test !win.ui.input.quit
+        # the shell leaves its loop on input.quit and then waits for an event before drawing again, so a
+        # quit raised during a frame has to reach the flag in that same frame: a frame later there may be
+        # no event to draw it, and the window stays open
+        win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = A.KEY_Q
+        A.render!(win.list, st, win.ui, win.w, win.h, AppMetrics())
+        @test st.quit
+        @test win.ui.input.quit
+        Strata.reset_frame_input!(win.ui.input)
+        win.ui.input.key_mod = UInt16(0)
+        @test win.ui.input.quit                      # and the frame reset leaves it standing
+    end
+
+    @testset "quitting with unsaved work asks first" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        A.add_water!(st); frames!(win, 2)
+        @test A.unsaved(st)
+        win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = A.KEY_Q
+        A.render!(win.list, st, win.ui, win.w, win.h, AppMetrics())
+        @test !st.quit                               # it waits for the answer
+        @test !win.ui.input.quit                     # and the window stays open meanwhile
+        @test st.confirm_action === :quit
+        Strata.reset_frame_input!(win.ui.input); win.ui.input.key_mod = UInt16(0)
+        A.proceed!(st, :quit, "")                    # as the dialog's button does
+        A.render!(win.list, st, win.ui, win.w, win.h, AppMetrics())
+        @test st.quit && win.ui.input.quit
+    end
+
     @testset "a dial fits the box it is given" begin
         st = A.AppState(SINGLE); win = Window(st)
         A.select_node!(st, findfirst(n -> n.label === :kettle, st.model.nodes))

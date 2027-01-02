@@ -88,13 +88,13 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
             end_submenu!(ui)
         end
         ui_menu_item!(ui, widget_id("mi_open"), "Open…"; shortcut = "Ctrl+O") && request!(st, :open)
-        ui_separator!(ui)
+        ui_menu_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_save"), "Save"; shortcut = "Ctrl+S", disabled = !open_quiver) && save_file!(st)
         ui_menu_item!(ui, widget_id("mi_save_as"), "Save as…"; shortcut = "Ctrl+Shift+S",
                       disabled = !open_quiver) && save_as_dialog!(st)
-        ui_separator!(ui)
+        ui_menu_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_import"), "Import a BeerJSON recipe…") && request!(st, :import)
-        ui_separator!(ui)
+        ui_menu_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_quit"), "Quit"; shortcut = "Ctrl+Q") && request!(st, :quit)
         end_menu!(ui)
     end
@@ -103,22 +103,22 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
                       shortcut = "Ctrl+Z", disabled = isempty(stat.undo)) && undo_edit!(st)
         ui_menu_item!(ui, widget_id("mi_redo"), isempty(stat.redo) ? "Redo" : string("Redo ", stat.redo);
                       shortcut = "Ctrl+Y", disabled = isempty(stat.redo)) && redo_edit!(st)
-        ui_separator!(ui)
+        ui_menu_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_add"), "Add a lot…"; shortcut = "Ctrl+N") && open_picker!(st, false)
         ui_menu_item!(ui, widget_id("mi_water"), "Add water") && add_water!(st)
         ui_menu_item!(ui, widget_id("mi_stage"), "Add a stage") && add_stage!(st)
         ui_menu_item!(ui, widget_id("mi_delete"), "Delete"; shortcut = "Del",
                       disabled = st.model.detail.kind == DETAIL_NONE) && delete_selection!(st)
-        ui_separator!(ui)
+        ui_menu_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_arrange"), "Arrange the nodes") && arrange!(st)
-        ui_separator!(ui)
+        ui_menu_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_solve"), "Solve for a target…"; disabled = !open_quiver) && open_solve!(st)
         end_menu!(ui)
     end
     if begin_menu!(ui, widget_id("menu_view"), "View")
         ui_menu_item!(ui, widget_id("mi_prefs"), "Preferences…"; shortcut = "Ctrl+,") && (st.prefs_open = true)
         ui_menu_item!(ui, widget_id("mi_theme"), st.light ? "Dark theme" : "Light theme") && set_light!(st, !st.light)
-        ui_separator!(ui)
+        ui_menu_separator!(ui)
         ui_menu_item!(ui, widget_id("mi_zoom_in"), "Zoom in"; shortcut = "+") && zoom_by!(st, r, ZOOM_STEP)
         ui_menu_item!(ui, widget_id("mi_zoom_out"), "Zoom out"; shortcut = "-") && zoom_by!(st, r, 1.0f0 / ZOOM_STEP)
         ui_menu_item!(ui, widget_id("mi_fit"), "Fit to window"; shortcut = "0") && fit!(st, r)
@@ -329,7 +329,6 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
         ui.input.close_requested = false
         request!(st, :quit)
     end
-    st.quit && (ui.input.quit = true)
     keys!(ui, st)
     narrow = w < NARROW_WIDTH
     changed = narrow != st.narrow
@@ -364,5 +363,9 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     end_base!(ui, list)
     github_view!(list, ui, st, GITHUB_ID)       # on the menu bar: drawn after the widgets, which cover it
     end_overlays!(ui, list)
+    # Last, once the menu, the keys and the dialog about unsaved changes have all had their say: the shell
+    # reads this after the frame and leaves its loop. Asked at the head of the frame instead, it would miss
+    # the click that set it and wait for an event that never comes, which is the window refusing to close.
+    st.quit && (ui.input.quit = true)
     return nothing
 end
