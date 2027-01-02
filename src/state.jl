@@ -89,6 +89,12 @@ Base.@kwdef mutable struct AppState
     style_hit_ids::Vector{String} = String[]   # the ids, in the same order
     style_fits::Vector{String} = String[]      # the ids the beer in the glass fits, marked in the list
     style_fits_only::Bool = false              # show only those
+    # The brew's own line. BrewQuiver keeps free data per node and nothing on the quiver itself, so these
+    # three are the window's for as long as it is open: they are not written to the `.quiver.json`, and a
+    # quiver that is opened, started or imported comes with them empty.
+    brew_name::TextBuffer = TextBuffer("")
+    brew_author::TextBuffer = TextBuffer("")
+    brew_date::TextBuffer = TextBuffer("")
     # the Timeline tab: the window of time it shows, in minutes from the start of the brew
     tl_from::Float32 = 0.0f0          # the minute at the left edge
     tl_span::Float32 = 0.0f0          # how many minutes are across the panel; 0 means the whole brew

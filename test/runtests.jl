@@ -1005,6 +1005,28 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test st.tl_span > 0.0f0 && st.tl_span < span
     end
 
+    @testset "the brew, its author and its date can be typed in" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        for id in (A.BREW_NAME_ID, A.BREW_AUTHOR_ID, A.BREW_DATE_ID)
+            @test widget_rect(win.ui, id).w > 40      # a field, not a dash
+        end
+        st.brew_name = TextBuffer("Sunday bitter")
+        st.brew_author = TextBuffer("R. Rosa")
+        st.brew_date = TextBuffer("2 January 2027")
+        frames!(win, 2)
+        @test text_buffer_string(st.brew_name) == "Sunday bitter"
+        # what is typed is the window's, not the quiver's: it is not saved and does not dirty the brew
+        @test !A.unsaved(st)
+        # and a quiver that comes in brings an empty line with it
+        A.adopt!(st, BrewQuiverUICore.Session(BrewQuiverUICore.template("single batch"))); frames!(win, 2)
+        @test text_buffer_string(st.brew_name) == "" && text_buffer_string(st.brew_author) == "" &&
+              text_buffer_string(st.brew_date) == ""
+        # a narrow window keeps the name and drops the other two, which have no room
+        nw = Window(st; w = 420, h = 900); frames!(nw, 2)
+        @test nw.st.narrow
+        @test widget_rect(nw.ui, A.BREW_NAME_ID).w > 40
+    end
+
     @testset "the chooser says which styles the beer fits" begin
         # nothing fits the single batch: its OG is above the closest style's range
         st = A.AppState(SINGLE)

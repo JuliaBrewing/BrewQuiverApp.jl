@@ -1,6 +1,9 @@
 # The views: the frame, a function of the state, drawn with Strata into a `DrawList`.
 
 const GRAPH_ID = widget_id("graph")
+const BREW_NAME_ID = widget_id("brew_name")
+const BREW_AUTHOR_ID = widget_id("brew_author")
+const BREW_DATE_ID = widget_id("brew_date")
 
 """
 The status bar. A narrow window has room for a few short items only, so it keeps the state of the brew, the
@@ -186,30 +189,30 @@ function keys!(ui::UIContext, st::AppState)::Nothing
     return nothing
 end
 
-"One field of the brew's line: its name, then its value beside it, or a dash while there is nothing to put there."
-function slot!(ui::UIContext, name::String, value::String, width::Float32)::Nothing
-    width > 0.0f0 ? begin_hstack!(ui; gap = 6.0f0, width = width) : begin_hstack!(ui; gap = 6.0f0)
+"One field of the brew's line: its name, then a field beside it to type in."
+function slot!(ui::UIContext, id::WidgetID, name::String, buf::TextBuffer, width::Float32,
+               placeholder::String)::Nothing
+    begin_hstack!(ui; gap = 6.0f0, width = width)
     ui_label!(ui, name; size_px = 12.0f0, bold = true, color = ui.theme.text_muted)
-    ui_label!(ui, isempty(value) ? DASH : value; size_px = 13.0f0,
-              color = with_alpha(ui.theme.text, isempty(value) ? 0x66 : 0xff))
+    ui_text_input!(ui, id, buf; placeholder = placeholder, weight = 1.0f0, height = 22.0f0)
     end_container!(ui)
     return nothing
 end
 
 """
-The brew, its author and its date. All three are blank: a `.quiver.json` has nowhere to keep them (BrewQuiver
-stores free data per node, nothing on the quiver itself), and an import drops the name and the author of the
-recipe. They are shown so that the window has the place for them; filling them waits on BrewQuiver.
+The brew, its author and its date, each a field to type in. What is typed stays in the window: a
+`.quiver.json` has nowhere to keep these three (BrewQuiver stores free data per node, nothing on the quiver
+itself), so they are not saved with the brew and a quiver that is opened or started comes with them empty.
 """
 function brew_line!(ui::UIContext, st::AppState)::Nothing
     narrow = st.narrow
     begin_hstack!(ui; gap = narrow ? 16.0f0 : 28.0f0,
                   padding = Edges(5.0f0, narrow ? 12.0f0 : 14.0f0, 3.0f0, narrow ? 12.0f0 : 14.0f0),
                   height = BREW_HEIGHT)
-    slot!(ui, "Brew:", "", narrow ? 0.0f0 : 320.0f0)
+    slot!(ui, BREW_NAME_ID, "Brew:", st.brew_name, narrow ? 260.0f0 : 340.0f0, "name it")
     if !narrow
-        slot!(ui, "Author(s):", "", 300.0f0)
-        slot!(ui, "Date:", "", 150.0f0)
+        slot!(ui, BREW_AUTHOR_ID, "Author(s):", st.brew_author, 300.0f0, "who brews it")
+        slot!(ui, BREW_DATE_ID, "Date:", st.brew_date, 190.0f0, "when")
     end
     ui_spacer!(ui; weight = 1.0f0)
     end_container!(ui)
