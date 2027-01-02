@@ -129,6 +129,11 @@ function menu_view!(ui::UIContext, st::AppState)::Nothing
         end_menu!(ui)
     end
     ui_spacer!(ui; weight = 1.0f0)
+    # the name and the version, as they were before the logo: the logo draws the mark, not the number
+    if !st.narrow
+        ui_label!(ui, "BrewQuiver"; bold = true)
+        ui_label!(ui, string("v", APP_VERSION); color = with_alpha(ui.theme.text, 0x99))
+    end
     theme_button!(ui, st)
     ui_canvas!(ui, GITHUB_ID; width = GITHUB_SIZE + 4.0f0, height = GITHUB_SIZE + 4.0f0, weight = 0.0f0)
     end_menu_bar!(ui)
