@@ -72,6 +72,62 @@ function commit_field!(st::AppState, name::Symbol, text::String)::Bool
     return false
 end
 
+# ---- the cells of the Lots tab that can be changed ------------------------------------------------------
+
+"""
+Opens the editor of the quantity of the lot in `row` of the Lots tab, over the cell at `anchor`. The lot is
+selected first, so that what is typed goes to it through the same path as the inspector's own field.
+"""
+function open_lot_amount!(st::AppState, row::Int, node::Int, anchor::Rect)::Nothing
+    select_node!(st, node)
+    text = ""
+    for e in st.model.detail.edits
+        e.name === :amount && (text = e.text)
+    end
+    st.lot_goes_row = 0
+    st.lot_amount_row = row
+    st.lot_amount_buf = TextBuffer(text)
+    st.lot_amount_at = anchor
+    return nothing
+end
+
+"Opens the chooser of where the lot in `row` of the Lots tab goes, over the cell at `anchor`."
+function open_lot_goes!(st::AppState, row::Int, node::Int, anchor::Rect)::Nothing
+    select_node!(st, node)
+    st.lot_amount_row = 0
+    st.lot_goes_row = row
+    st.lot_goes_at = anchor
+    return nothing
+end
+
+"The indices of the compartments the node `a` pours into."
+function destinations_of(st::AppState, a::Int)::Vector{Int}
+    out = Int[]
+    for arr in st.model.arrows
+        arr.source == a && arr.destination ∉ out && push!(out, arr.destination)
+    end
+    return out
+end
+
+"Removes every arrow from the node `a` to the node `b`, as one step of the history."
+function disconnect_nodes!(st::AppState, a::Int, b::Int)::Bool
+    s = st.session
+    (s === nothing || a == b) && return false
+    src = st.model.nodes[a].label
+    dst = st.model.nodes[b].label
+    idx = sort!([arr.index for arr in st.model.arrows if arr.source == a && arr.destination == b];
+                rev = true)          # the highest first: removing one does not move the others
+    isempty(idx) && return false
+    return attempt!(st) do
+        # one step of the history, however many arrows run between the two
+        transaction(s, string("Disconnect :", src, " from :", dst)) do
+            for i in idx
+                apply!(s, RemoveArrow(src, dst, i))
+            end
+        end
+    end
+end
+
 # ---- adding, deleting, connecting ---------------------------------------------------------------------
 
 """
@@ -85,8 +141,15 @@ function add_lot!(st::AppState, name::String)::Bool
     into = selected_compartment(st)          # a lot added while a vessel is chosen goes into it
     label = Ref(:node)
     ok = attempt!(st) do
-        label[] = BrewQuiverUICore.add_lot!(s, name)
-        into === nothing || apply!(s, Connect(label[], into))
+        if into === nothing
+            label[] = BrewQuiverUICore.add_lot!(s, name)
+        else
+            # the lot and the arrow into the vessel are one step: undoing takes both away
+            transaction(s, string("Add ", name, " to :", into)) do
+                label[] = BrewQuiverUICore.add_lot!(s, name)
+                apply!(s, Connect(label[], into))
+            end
+        end
         select!(s, NodeRef(label[]))
     end
     ok && (st.reveal = true; refresh!(st))

@@ -270,8 +270,9 @@ function narrow_inspector!(ui::UIContext, st::AppState)::Nothing
     end
     if sy.has_style
         begin_hstack!(ui; gap = 8.0f0, padding = Edges(0.0f0, 10.0f0), height = 30.0f0)
-        ui_label!(ui, string(sy.style_id, "  ", sy.style_name); bold = true, weight = 1.0f0)
-        ui_button!(ui, widget_id("style_choose"), sy.guessed ? "Choose…" : "Change…"; height = 26.0f0) &&
+        ui_button!(ui, widget_id("style_choose"), string(sy.style_id, "  ", sy.style_name);
+                   variant = VARIANT_GHOST, height = 30.0f0, weight = 1.0f0, min_w = 0.0f0,
+                   font_size = STYLE_NAME_SIZE, text_align = TEXT_START, text_color = ui.theme.text) &&
             open_style_chooser!(st)
         end_container!(ui)
         begin_hstack!(ui; gap = 8.0f0, padding = Edges(0.0f0, 10.0f0), height = 28.0f0)

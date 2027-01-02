@@ -970,6 +970,50 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test list.count == 0
     end
 
+    @testset "the quantity and the destination are edited from the lots table" begin
+        st = A.AppState(SINGLE); win = Window(st); frames!(win, 2)
+        cell(row, col) = Strata.table_cell_rect(st.lots, row, col)
+        # the quantity: a click on the cell opens the editor over it, holding what is there
+        r = cell(1, A.LOT_AMOUNT_COL); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        @test st.lot_amount_row == 1
+        @test text_buffer_string(st.lot_amount_buf) == "4.50 kg"
+        @test selected_labels(st) == [:pale]              # the row it edits is the row it selects
+        # Enter sends it through UICore, which reads the unit of the ingredient's role
+        st.lot_amount_buf = TextBuffer("5 kg")
+        win.ui.input.last_key = KEY_RETURN; frames!(win, 2)
+        @test st.lot_amount_row == 0
+        @test st.model.lots[1].amount == "5.00 kg"
+        @test occursin("5 kg", undo_description(st.session))
+        # Escape leaves the lot alone
+        r = cell(1, A.LOT_AMOUNT_COL)
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        st.lot_amount_buf = TextBuffer("9 kg")
+        win.ui.input.last_key = KEY_ESCAPE; frames!(win, 2)
+        @test st.lot_amount_row == 0 && st.model.lots[1].amount == "5.00 kg"
+
+        # where it goes: the chooser marks the compartments it already pours into
+        st = A.AppState(SINGLE); win = Window(st); frames!(win, 2)
+        gold = findfirst(l -> l.title == "goldings", st.model.lots)
+        @test gold !== nothing
+        r = Strata.table_cell_rect(st.lots, gold, A.LOT_GOES_COL); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        @test st.lot_goes_row == gold
+        node = st.lot_nodes[gold]
+        kettle = findfirst(n -> n.label === :kettle, st.model.nodes)
+        @test A.destinations_of(st, node) == [kettle]
+        # taking the destination away removes every arrow from the lot to it, in one step
+        before = length(st.model.arrows)
+        gone = count(a -> a.source == node && a.destination == kettle, st.model.arrows)
+        @test gone == 2                                    # the goldings go into the kettle twice
+        @test A.disconnect_nodes!(st, node, kettle)
+        frames!(win, 2)
+        @test length(st.model.arrows) == before - gone
+        @test isempty(A.destinations_of(st, node))
+        A.undo_edit!(st); frames!(win, 2)
+        @test length(st.model.arrows) == before
+    end
+
     @testset "the port of a card can be seen and taken hold of at any zoom" begin
         st = A.AppState(SINGLE); win = Window(st)
         c = Rect(100.0f0, 100.0f0, 150.0f0, 60.0f0)
@@ -1026,10 +1070,13 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test A.add_lot!(st, "Biscuit Malt")
         frames!(win, 2)
         added = st.model.nodes[findfirst(n -> n.selected, st.model.nodes)].label
+        nodes_before = length(st.model.nodes)
         @test any(a -> a.source_label === added && a.destination_label === :kettle, st.model.arrows)
         @test length(st.model.arrows) == before + 1
         A.undo_edit!(st); frames!(win, 2)
-        @test length(st.model.arrows) == before          # the lot and its arrow undo together
+        # one step of the history, not two: the lot and its arrow go together
+        @test length(st.model.arrows) == before
+        @test length(st.model.nodes) == nodes_before - 1
 
         # a lot selected is not a vessel: nothing to pour into
         st = A.AppState(SINGLE); win = Window(st)

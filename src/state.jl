@@ -87,6 +87,12 @@ Base.@kwdef mutable struct AppState
     style_query::String = ""
     style_hits::Vector{String} = String[]      # what the user reads: "21A  American IPA"
     style_hit_ids::Vector{String} = String[]   # the ids, in the same order
+    # editing a cell of the Lots tab in place: the row being edited, 0 for none
+    lot_amount_row::Int = 0
+    lot_amount_buf::TextBuffer = TextBuffer("")
+    lot_amount_at::Rect = Rect(0.0f0, 0.0f0, 0.0f0, 0.0f0)
+    lot_goes_row::Int = 0
+    lot_goes_at::Rect = Rect(0.0f0, 0.0f0, 0.0f0, 0.0f0)
     # the solver window: a target at a node, and what to change to meet it
     solve_open::Bool = false
     solve_node::Int32 = Int32(1)      # the node of the target (index in `model.nodes`)

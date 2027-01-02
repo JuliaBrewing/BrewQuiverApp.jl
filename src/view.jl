@@ -358,6 +358,8 @@ function render!(list::DrawList, st::AppState, ui::UIContext, w::Float32, h::Flo
     status_view!(ui, st.model.status, st.message, st.narrow)
     end_container!(ui)
     node_picker_view!(ui, st)
+    lot_amount_view!(ui, st)
+    lot_goes_view!(ui, st)
     picker_view!(ui, st)
     style_chooser_view!(ui, st)
     files_view!(ui, st)
