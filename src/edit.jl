@@ -82,13 +82,27 @@ Adds a lot of the ingredient `name` of the catalog (at a typical amount) and sel
 function add_lot!(st::AppState, name::String)::Bool
     s = st.session
     s === nothing && return false
+    into = selected_compartment(st)          # a lot added while a vessel is chosen goes into it
     label = Ref(:node)
     ok = attempt!(st) do
         label[] = BrewQuiverUICore.add_lot!(s, name)
+        into === nothing || apply!(s, Connect(label[], into))
         select!(s, NodeRef(label[]))
     end
     ok && (st.reveal = true; refresh!(st))
     return ok
+end
+
+"""
+The label of the selected compartment, if one is selected: a stage or a product, never a lot, because a lot
+pours into a vessel and not into another lot. `nothing` when the selection is anything else.
+"""
+function selected_compartment(st::AppState)::Union{Nothing, Symbol}
+    i = findfirst(n -> n.selected, st.model.nodes)
+    i === nothing && return nothing
+    n = st.model.nodes[i]
+    n.kind == KIND_LOT && return nothing
+    return n.label
 end
 
 "Adds a lot of water of 10 L and selects it."

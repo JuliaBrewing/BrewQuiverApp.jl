@@ -970,6 +970,76 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test list.count == 0
     end
 
+    @testset "the port of a card can be seen and taken hold of at any zoom" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        c = Rect(100.0f0, 100.0f0, 150.0f0, 60.0f0)
+        for z in (0.4f0, 0.6f0, 1.0f0, 2.0f0)
+            @test A.port_radius(c, z) >= A.PORT_R || c.h / 2 < A.PORT_R   # never invisible
+            @test A.port_radius(c, z) <= c.h / 2 + 0.01f0                 # never larger than the card
+            @test A.on_port(c, z, c.x + c.w, c.y + c.h / 2)               # the dot itself
+            @test A.on_port(c, z, c.x + c.w - 6.0f0, c.y + 4.0f0)         # the right edge, near the top
+            @test !A.on_port(c, z, c.x + 10.0f0, c.y + c.h / 2)           # not the body of the card
+        end
+        # a target of at least PORT_HIT whatever the zoom: 9 px was what made it so hard to hit
+        @test A.on_port(c, 0.5f0, c.x + c.w + 11.0f0, c.y + c.h / 2)
+    end
+
+    @testset "two more ways to connect two compartments" begin
+        # ctrl and a click: from the compartment already selected to the one clicked
+        st = A.AppState(SINGLE); win = Window(st)
+        before = length(st.model.arrows)
+        A.select_node!(st, findfirst(n -> n.label === :sparge_water, st.model.nodes)); frames!(win, 2)
+        x, y = card_center(win, :kettle)          # both cards are inside the graph's rectangle
+        win.ui.input.key_mod = MOD_CTRL
+        click!(win, x, y); frames!(win, 2)
+        win.ui.input.key_mod = UInt16(0)
+        @test length(st.model.arrows) == before + 1
+        @test any(a -> a.source_label === :sparge_water && a.destination_label === :kettle, st.model.arrows)
+        A.undo_edit!(st); frames!(win, 2)
+        @test length(st.model.arrows) == before
+
+        # what the quiver will not take is refused by UICore and said, not drawn
+        st = A.AppState(SINGLE); win = Window(st)
+        before = length(st.model.arrows)
+        A.select_node!(st, findfirst(n -> n.label === :mash, st.model.nodes)); frames!(win, 2)
+        x, y = card_center(win, :kettle)
+        win.ui.input.key_mod = MOD_CTRL
+        click!(win, x, y); frames!(win, 2)
+        win.ui.input.key_mod = UInt16(0)
+        @test length(st.model.arrows) == before
+        @test occursin("transformation", st.message)
+        @test selected_labels(st) == [:mash]      # and the choice stays where it was
+
+        # no modifier: the click simply moves the choice along
+        st = A.AppState(SINGLE); win = Window(st)
+        before = length(st.model.arrows)
+        A.select_node!(st, findfirst(n -> n.label === :sparge_water, st.model.nodes)); frames!(win, 2)
+        x, y = card_center(win, :kettle)
+        click!(win, x, y); frames!(win, 2)
+        @test length(st.model.arrows) == before && selected_labels(st) == [:kettle]
+
+        # a lot added while a vessel is selected pours into it, in one step of the history
+        st = A.AppState(SINGLE); win = Window(st)
+        before = length(st.model.arrows); steps = length(st.model.status.undo)
+        A.select_node!(st, findfirst(n -> n.label === :kettle, st.model.nodes)); frames!(win, 2)
+        @test A.selected_compartment(st) === :kettle
+        @test A.add_lot!(st, "Biscuit Malt")
+        frames!(win, 2)
+        added = st.model.nodes[findfirst(n -> n.selected, st.model.nodes)].label
+        @test any(a -> a.source_label === added && a.destination_label === :kettle, st.model.arrows)
+        @test length(st.model.arrows) == before + 1
+        A.undo_edit!(st); frames!(win, 2)
+        @test length(st.model.arrows) == before          # the lot and its arrow undo together
+
+        # a lot selected is not a vessel: nothing to pour into
+        st = A.AppState(SINGLE); win = Window(st)
+        A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes)); frames!(win, 2)
+        @test A.selected_compartment(st) === nothing
+        before = length(st.model.arrows)
+        @test A.add_lot!(st, "Biscuit Malt")
+        @test length(st.model.arrows) == before
+    end
+
     @testset "an open menu leaves the titles where they are" begin
         names = ("menu_file", "menu_edit", "menu_view", "menu_help")
         st = A.AppState(SINGLE); win = Window(st)
