@@ -569,6 +569,25 @@ function closest_style(s::Session, label::Symbol)::String
 end
 
 """
+The ids of the styles the node fits: every measure the style fixes is inside its range, by UICore's own
+reckoning (`style_check`). The order of `BJCP_STYLES`, which runs by category. Empty when nothing fits, and
+when the node has no measures to compare.
+"""
+function fitting_styles(s::Session, label::Symbol)::Vector{String}
+    out = String[]
+    for x in BJCP_STYLES
+        chk = style_check(s, label, x)
+        ranged = 0
+        for m in chk.measures
+            (isnan(m.min) || isnan(m.value)) || (ranged += 1)
+        end
+        ranged == 0 && continue
+        chk.fits && push!(out, x.id)
+    end
+    return out
+end
+
+"""
 The node the glass and the dials start on: the topmost of the last compartments of the quiver that hold a
 liquid — the first bottling of a parti-gyle rather than the last. 0 if the quiver has no liquid in it.
 """

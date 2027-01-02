@@ -970,6 +970,29 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test list.count == 0
     end
 
+    @testset "the chooser says which styles the beer fits" begin
+        # nothing fits the single batch: its OG is above the closest style's range
+        st = A.AppState(SINGLE)
+        @test !st.model.style.fits
+        @test isempty(A.fitting_styles(st.session, st.model.style.label))
+        # the parti-gyle's barley wine fits one, and it is the one the dials settled on
+        st = A.AppState(PARTI); win = Window(st)
+        fits = A.fitting_styles(st.session, st.model.style.label)
+        @test fits == ["22D"] && st.model.style.style_id == "22D" && st.model.style.fits
+        # a style that fits is ticked in the list, and the button leaves only those
+        A.open_style_chooser!(st); frames!(win, 2)
+        @test st.style_fits == ["22D"]
+        @test !st.style_fits_only && length(st.style_hits) == length(BJCP_STYLES)
+        @test any(h -> startswith(h, "✓  22D"), st.style_hits)
+        A.set_style_fits_only!(st, true); frames!(win, 2)
+        @test st.style_hit_ids == ["22D"]
+        # and a search still runs inside the ones that fit
+        st.style_query = "lager"; A.style_search!(st, "lager")
+        @test isempty(st.style_hit_ids)
+        A.set_style_fits_only!(st, false)
+        @test !isempty(st.style_hit_ids)
+    end
+
     @testset "the quantity and the destination are edited from the lots table" begin
         st = A.AppState(SINGLE); win = Window(st); frames!(win, 2)
         cell(row, col) = Strata.table_cell_rect(st.lots, row, col)

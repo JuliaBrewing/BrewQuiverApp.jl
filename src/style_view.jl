@@ -325,7 +325,7 @@ end
 function style_chooser_view!(ui::UIContext, st::AppState)::Nothing
     st.style_open || return nothing
     anchor = widget_rect(ui, widget_id("style_choose"))
-    if !begin_popover!(ui, STYLE_CHOOSER, anchor, true; width = 420.0f0, height = 420.0f0)
+    if !begin_popover!(ui, STYLE_CHOOSER, anchor, true; width = 420.0f0, height = 452.0f0)
         st.style_open = false
         return nothing
     end
@@ -338,6 +338,19 @@ function style_chooser_view!(ui::UIContext, st::AppState)::Nothing
         st.style_query = q
         style_search!(st, q)
     end
+    # the ones the beer is already inside, by UICore's reckoning: marked with a tick in the list, and on
+    # their own when the button is pressed. The closest one is what the dials fall back on anyway.
+    begin_hstack!(ui; gap = 8.0f0, height = 26.0f0)
+    n = length(st.style_fits)
+    ui_label!(ui, n == 0 ? "None of the styles fits all five" :
+                  n == 1 ? "1 style fits all five" : string(n, " styles fit all five");
+              size_px = 11.0f0, color = n == 0 ? ui.theme.text_muted : ui.theme.success)
+    ui_spacer!(ui; weight = 1.0f0)
+    ui_button!(ui, widget_id("style_fits_only"), st.style_fits_only ? "Show every style" : "Only these";
+               height = 24.0f0, disabled = n == 0,
+               variant = st.style_fits_only ? VARIANT_PRIMARY : VARIANT_SECONDARY) &&
+        set_style_fits_only!(st, !st.style_fits_only)
+    end_container!(ui)
     begin_scroll!(ui, widget_id("style_hits"); weight = 1.0f0)
     chosen = 0
     isempty(st.style_hits) && ui_label!(ui, "No style matches."; color = ui.theme.text_muted)

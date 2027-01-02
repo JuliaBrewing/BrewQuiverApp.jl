@@ -87,6 +87,8 @@ Base.@kwdef mutable struct AppState
     style_query::String = ""
     style_hits::Vector{String} = String[]      # what the user reads: "21A  American IPA"
     style_hit_ids::Vector{String} = String[]   # the ids, in the same order
+    style_fits::Vector{String} = String[]      # the ids the beer in the glass fits, marked in the list
+    style_fits_only::Bool = false              # show only those
     # editing a cell of the Lots tab in place: the row being edited, 0 for none
     lot_amount_row::Int = 0
     lot_amount_buf::TextBuffer = TextBuffer("")

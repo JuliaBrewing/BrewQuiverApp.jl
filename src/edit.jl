@@ -316,7 +316,8 @@ function style_search!(st::AppState, text::String; limit::Int = STYLE_HITS_MAX):
     empty!(st.style_hits); empty!(st.style_hit_ids)
     for x in search_styles(text)
         length(st.style_hits) >= limit && break
-        push!(st.style_hits, string(x.id, "  ", x.name))
+        st.style_fits_only && x.id ∉ st.style_fits && continue
+        push!(st.style_hits, string(x.id in st.style_fits ? "✓  " : "", x.id, "  ", x.name))
         push!(st.style_hit_ids, x.id)
     end
     return nothing
@@ -324,9 +325,19 @@ end
 
 function open_style_chooser!(st::AppState)::Nothing
     st.model.style.has_node || return nothing
+    s = st.session
+    st.style_fits = s === nothing ? String[] : fitting_styles(s, st.model.style.label)
+    st.style_fits_only = false
     st.style_buf = TextBuffer("")
     st.style_query = ""
     style_search!(st, "")
     st.style_open = true
+    return nothing
+end
+
+"Shows the whole list, or only the styles the beer fits, and rebuilds the hits."
+function set_style_fits_only!(st::AppState, only::Bool)::Nothing
+    st.style_fits_only = only
+    style_search!(st, st.style_query)
     return nothing
 end
