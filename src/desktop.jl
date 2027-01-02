@@ -25,6 +25,8 @@ function adopt!(st::AppState, session::Session)::Nothing
     st.tab = Int32(1)
     st.edit_item = ""
     st.dragging = false; st.pressing = false
+    # the brew's line belongs to the quiver that was in the window, and is not saved with it
+    st.brew_name = TextBuffer(""); st.brew_author = TextBuffer(""); st.brew_date = TextBuffer("")
     refresh!(st)
     return nothing
 end

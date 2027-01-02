@@ -52,14 +52,15 @@ lot_goes_id(row::Integer)::WidgetID = widget_id(string("lot_goes_", row))
 
 """
 One row of the Lots tab. Its quantity and where it goes carry an action, so that a click on either opens the
-editor for it over the cell; a cell with an action is drawn in the accent colour and takes the hand pointer.
+editor for it over the cell and it takes the hand pointer. They are drawn in the theme's amber rather than
+the accent it would give them, which is the green of the rest of the window and too quiet to pick out.
 """
-function lot_row(l::LotInfo, narrow::Bool, row::Integer)::TableRow
+function lot_row(l::LotInfo, narrow::Bool, row::Integer, th::Theme)::TableRow
     cells = TableCell[TableCell(l.title; secondary = l.contents), TableCell(l.kind),
-                      TableCell(l.amount; action = lot_amount_id(row))]
+                      TableCell(l.amount; action = lot_amount_id(row), color = th.warning)]
     narrow && return TableRow(cells)
-    push!(cells, TableCell(l.goes_to; action = lot_goes_id(row)), TableCell(l.color),
-                 TableCell(l.gravity), TableCell(l.bitterness))
+    push!(cells, TableCell(l.goes_to; action = lot_goes_id(row), color = th.warning),
+                 TableCell(l.color), TableCell(l.gravity), TableCell(l.bitterness))
     return TableRow(cells)
 end
 
@@ -94,7 +95,7 @@ function rebuild_table!(st::AppState)::Nothing
     lrows = TableRow[]
     lowners = Int[]
     for (i, l) in enumerate(st.model.lots)
-        push!(lrows, lot_row(l, st.narrow, i))
+        push!(lrows, lot_row(l, st.narrow, i, th))
         push!(lowners, l.node)
     end
     lt = RichTable(lot_columns(st.narrow), lrows)

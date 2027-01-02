@@ -1005,6 +1005,28 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test st.tl_span > 0.0f0 && st.tl_span < span
     end
 
+    @testset "the brew, its author and its date can be typed in" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        for id in (A.BREW_NAME_ID, A.BREW_AUTHOR_ID, A.BREW_DATE_ID)
+            @test widget_rect(win.ui, id).w > 40      # a field, not a dash
+        end
+        st.brew_name = TextBuffer("Sunday bitter")
+        st.brew_author = TextBuffer("R. Rosa")
+        st.brew_date = TextBuffer("2 January 2027")
+        frames!(win, 2)
+        @test text_buffer_string(st.brew_name) == "Sunday bitter"
+        # what is typed is the window's, not the quiver's: it is not saved and does not dirty the brew
+        @test !A.unsaved(st)
+        # and a quiver that comes in brings an empty line with it
+        A.adopt!(st, BrewQuiverUICore.Session(BrewQuiverUICore.template("single batch"))); frames!(win, 2)
+        @test text_buffer_string(st.brew_name) == "" && text_buffer_string(st.brew_author) == "" &&
+              text_buffer_string(st.brew_date) == ""
+        # a narrow window keeps the name and drops the other two, which have no room
+        nw = Window(st; w = 420, h = 900); frames!(nw, 2)
+        @test nw.st.narrow
+        @test widget_rect(nw.ui, A.BREW_NAME_ID).w > 40
+    end
+
     @testset "the chooser says which styles the beer fits" begin
         # nothing fits the single batch: its OG is above the closest style's range
         st = A.AppState(SINGLE)
@@ -1084,21 +1106,51 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         end
         # a target of at least PORT_HIT whatever the zoom: 9 px was what made it so hard to hit
         @test A.on_port(c, 0.5f0, c.x + c.w + 11.0f0, c.y + c.h / 2)
+
+        # and the press is taken for the port wherever on it it lands. Half the dot hangs past the card,
+        # so a press out there used to find no card under it and pan the quiver instead.
+        st = A.AppState(SINGLE); win = Window(st)
+        i = findfirst(n -> n.label === :sparge_water, st.model.nodes)
+        A.select_node!(st, i); frames!(win, 12)            # let the camera finish bringing it into view
+        port_at(dx) = begin                                # the camera can still drift: ask each time
+            c2 = A.card_rect(st, A.graph_rect(win.ui), st.model.nodes[i])
+            (c2.x + c2.w + dx, c2.y + c2.h / 2)
+        end
+        for dx in (-3.0f0, 0.0f0, 4.0f0, 8.0f0)            # inside the card, on it, and past its edge
+            press!(win, port_at(dx)...)
+            @test st.press_port
+            @test st.press_node == i
+            release!(win)
+        end
+        # and the drag from out there draws the arrow
+        before = length(st.model.arrows)
+        press!(win, port_at(8.0f0)...)
+        kx, ky = card_center(win, :kettle)
+        move!(win, kx, ky); frames!(win, 2)
+        release!(win); frames!(win, 2)
+        @test length(st.model.arrows) == before + 1
+        @test any(a -> a.source_label === :sparge_water && a.destination_label === :kettle, st.model.arrows)
     end
 
     @testset "two more ways to connect two compartments" begin
-        # ctrl and a click: from the compartment already selected to the one clicked
+        # a modifier and a click: from the compartment already selected to the one clicked. Shift and
+        # Command are there for the Mac, whose window server takes a control-click for itself.
+        for mod in (MOD_CTRL, MOD_SHIFT, A.MOD_GUI, UInt16(0x0400), UInt16(0x0002))
+            st = A.AppState(SINGLE); win = Window(st)
+            before = length(st.model.arrows)
+            A.select_node!(st, findfirst(n -> n.label === :sparge_water, st.model.nodes)); frames!(win, 2)
+            x, y = card_center(win, :kettle)      # both cards are inside the graph's rectangle
+            win.ui.input.key_mod = mod
+            click!(win, x, y); frames!(win, 2)
+            win.ui.input.key_mod = UInt16(0)
+            @test length(st.model.arrows) == before + 1
+            @test any(a -> a.source_label === :sparge_water && a.destination_label === :kettle,
+                      st.model.arrows)
+            A.undo_edit!(st); frames!(win, 2)
+            @test length(st.model.arrows) == before
+        end
         st = A.AppState(SINGLE); win = Window(st)
         before = length(st.model.arrows)
-        A.select_node!(st, findfirst(n -> n.label === :sparge_water, st.model.nodes)); frames!(win, 2)
-        x, y = card_center(win, :kettle)          # both cards are inside the graph's rectangle
-        win.ui.input.key_mod = MOD_CTRL
-        click!(win, x, y); frames!(win, 2)
-        win.ui.input.key_mod = UInt16(0)
-        @test length(st.model.arrows) == before + 1
-        @test any(a -> a.source_label === :sparge_water && a.destination_label === :kettle, st.model.arrows)
-        A.undo_edit!(st); frames!(win, 2)
-        @test length(st.model.arrows) == before
 
         # what the quiver will not take is refused by UICore and said, not drawn
         st = A.AppState(SINGLE); win = Window(st)
