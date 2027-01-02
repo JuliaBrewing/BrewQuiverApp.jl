@@ -179,6 +179,13 @@ end
 
 # ---- the pointer ------------------------------------------------------------------------------------
 
+# Command on a Mac, the Windows key elsewhere: SDL reports them in the modifiers, but Strata names only
+# shift, control and alt, so the pair of bits is spelled out here (SDL's KMOD_LGUI | KMOD_RGUI).
+const MOD_GUI = UInt16(0x0c00)
+# What joins the chosen compartment to the one clicked. Shift and Command are there for the Mac, where the
+# window server turns a control-click into a right-click before the application ever sees it.
+const JOIN_MODS = MOD_SHIFT | MOD_CTRL | MOD_GUI
+
 const PORT_R = 6.0f0
 const PORT_HIT = 13.0f0       # the smallest the target of the port gets, in pixels of the screen
 
@@ -236,9 +243,13 @@ function graph_input!(st::AppState, ui::UIContext, r::Rect, can_interact::Bool):
         st.pressing = true; st.moved = false
         st.press_x = mx; st.press_y = my
         st.last_x = mx; st.last_y = my
-        i = node_at(st, r, mx, my)
+        # The port of the chosen card first, and wherever it is pressed. Half of it hangs past the right
+        # edge of the card, so asking the card under the pointer for it lost every press on that outer
+        # half: the drag became a pan of the quiver, and the arrow never came out.
+        sel = findfirst(n -> n.selected, st.model.nodes)
+        st.press_port = sel !== nothing && on_port(card_rect(st, r, st.model.nodes[sel]), st.zoom, mx, my)
+        i = st.press_port ? sel : node_at(st, r, mx, my)
         st.press_node = i
-        st.press_port = i != 0 && on_port(card_rect(st, r, st.model.nodes[i]), st.zoom, mx, my)
         if i != 0 && !st.press_port
             n = st.model.nodes[i]
             w = to_world(st, r, mx, my)
@@ -283,11 +294,17 @@ function graph_input!(st::AppState, ui::UIContext, r::Rect, can_interact::Bool):
         end
         return false
     end
+    # a press on the port that went nowhere: the port belongs to its card, so the card keeps the choice
+    # rather than handing it to whatever lies under the dot, which out past the edge is often an arrow
+    if port && node != 0
+        select_node!(st, node)
+        return true
+    end
     i = node_at(st, r, st.press_x, st.press_y)
     if i != 0
-        # Ctrl and a compartment already chosen: join the two, rather than move the choice along. The
+        # A modifier and a compartment already chosen: join the two, rather than move the choice along. The
         # other ways are to drag from the port, and to add a lot while a compartment is selected.
-        if (inp.key_mod & MOD_CTRL) != UInt16(0)
+        if (inp.key_mod & JOIN_MODS) != UInt16(0)
             j = findfirst(n -> n.selected, st.model.nodes)
             if j !== nothing && j != i
                 connect_nodes!(st, j, i)
