@@ -274,6 +274,7 @@ function tab_panel!(ui::UIContext, st::AppState, tab::Int32)::Nothing
     elseif tab == Int32(3)
         history_view!(ui, st.model.history)
     else
+        timeline_bar!(ui, st)
         ui_canvas!(ui, TIMELINE_ID; weight = 1.0f0)
     end
     return nothing

@@ -970,6 +970,41 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         @test list.count == 0
     end
 
+    @testset "the timeline shows the frame it is asked for" begin
+        st = A.AppState(PARTI); win = Window(st); st.tab = Int32(4); frames!(win, 3)
+        span = st.model.timeline.makespan
+        @test span > 60 * 24
+        # it starts on the whole brew
+        @test A.timeline_window(st, span) == (0.0f0, span)
+        # a frame drawn on the axis becomes the window
+        A.timeline_frame!(st, span, 300.0f0, 60.0f0)          # whichever way round it is drawn
+        @test A.timeline_window(st, span) == (60.0f0, 240.0f0)
+        frames!(win, 2); @test win.list.count > 100
+        # zooming keeps the minute under the pointer where it was
+        A.timeline_zoom!(st, span, 0.5f0, 0.0f0)              # about the left edge
+        from, w = A.timeline_window(st, span)
+        @test from == 60.0f0 && w == 120.0f0
+        A.timeline_zoom!(st, span, 0.5f0, 1.0f0)              # about the right edge
+        from, w = A.timeline_window(st, span)
+        @test from + w ≈ 180.0f0 && w == 60.0f0
+        # it never gets shorter than two minutes, nor longer than the brew
+        for _ in 1:20; A.timeline_zoom!(st, span, 0.5f0, 0.5f0); end
+        @test A.timeline_window(st, span)[2] == A.TL_MIN_SPAN
+        for _ in 1:40; A.timeline_zoom!(st, span, 2.0f0, 0.5f0); end
+        @test A.timeline_window(st, span) == (0.0f0, span) && st.tl_span == 0.0f0
+        # and a frame that runs past the end is pulled back inside
+        A.timeline_frame!(st, span, span - 30.0f0, span + 500.0f0)
+        from, w = A.timeline_window(st, span)
+        @test from + w <= span + 0.01f0
+        A.timeline_whole!(st); frames!(win, 2)
+        @test A.timeline_window(st, span) == (0.0f0, span)
+        # the wheel over the panel zooms it
+        r = widget_rect(win.ui, A.TIMELINE_ID)
+        win.ui.input.mouse_x = r.x + r.w / 2; win.ui.input.mouse_y = r.y + r.h / 2
+        win.ui.input.wheel_y = 1.0f0; frames!(win, 2)
+        @test st.tl_span > 0.0f0 && st.tl_span < span
+    end
+
     @testset "the chooser says which styles the beer fits" begin
         # nothing fits the single batch: its OG is above the closest style's range
         st = A.AppState(SINGLE)
