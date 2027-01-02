@@ -87,6 +87,20 @@ Base.@kwdef mutable struct AppState
     style_query::String = ""
     style_hits::Vector{String} = String[]      # what the user reads: "21A  American IPA"
     style_hit_ids::Vector{String} = String[]   # the ids, in the same order
+    style_fits::Vector{String} = String[]      # the ids the beer in the glass fits, marked in the list
+    style_fits_only::Bool = false              # show only those
+    # the Timeline tab: the window of time it shows, in minutes from the start of the brew
+    tl_from::Float32 = 0.0f0          # the minute at the left edge
+    tl_span::Float32 = 0.0f0          # how many minutes are across the panel; 0 means the whole brew
+    tl_drag::Bool = false             # a frame is being drawn on the axis
+    tl_drag_x0::Float32 = 0.0f0       # where that drag began, in pixels
+    tl_drag_x1::Float32 = 0.0f0
+    # editing a cell of the Lots tab in place: the row being edited, 0 for none
+    lot_amount_row::Int = 0
+    lot_amount_buf::TextBuffer = TextBuffer("")
+    lot_amount_at::Rect = Rect(0.0f0, 0.0f0, 0.0f0, 0.0f0)
+    lot_goes_row::Int = 0
+    lot_goes_at::Rect = Rect(0.0f0, 0.0f0, 0.0f0, 0.0f0)
     # the solver window: a target at a node, and what to change to meet it
     solve_open::Bool = false
     solve_node::Int32 = Int32(1)      # the node of the target (index in `model.nodes`)

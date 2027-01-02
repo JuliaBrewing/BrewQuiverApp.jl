@@ -44,10 +44,22 @@ function node_row(n::NodeInfo, th::Theme)::TableRow
                               TableCell(n.ibu), color, TableCell(n.temperature), TableCell(n.ph)])
 end
 
-function lot_row(l::LotInfo, narrow::Bool)::TableRow
-    cells = TableCell[TableCell(l.title; secondary = l.contents), TableCell(l.kind), TableCell(l.amount)]
+# the two cells of a lot that can be changed from the table itself; the rest are read from the brew
+const LOT_AMOUNT_COL = 3
+const LOT_GOES_COL = 4
+lot_amount_id(row::Integer)::WidgetID = widget_id(string("lot_amount_", row))
+lot_goes_id(row::Integer)::WidgetID = widget_id(string("lot_goes_", row))
+
+"""
+One row of the Lots tab. Its quantity and where it goes carry an action, so that a click on either opens the
+editor for it over the cell; a cell with an action is drawn in the accent colour and takes the hand pointer.
+"""
+function lot_row(l::LotInfo, narrow::Bool, row::Integer)::TableRow
+    cells = TableCell[TableCell(l.title; secondary = l.contents), TableCell(l.kind),
+                      TableCell(l.amount; action = lot_amount_id(row))]
     narrow && return TableRow(cells)
-    push!(cells, TableCell(l.goes_to), TableCell(l.color), TableCell(l.gravity), TableCell(l.bitterness))
+    push!(cells, TableCell(l.goes_to; action = lot_goes_id(row)), TableCell(l.color),
+                 TableCell(l.gravity), TableCell(l.bitterness))
     return TableRow(cells)
 end
 
@@ -81,8 +93,8 @@ function rebuild_table!(st::AppState)::Nothing
     st.table_nodes = owners
     lrows = TableRow[]
     lowners = Int[]
-    for l in st.model.lots
-        push!(lrows, lot_row(l, st.narrow))
+    for (i, l) in enumerate(st.model.lots)
+        push!(lrows, lot_row(l, st.narrow, i))
         push!(lowners, l.node)
     end
     lt = RichTable(lot_columns(st.narrow), lrows)
@@ -97,6 +109,69 @@ function rebuild_table!(st::AppState)::Nothing
     lrow = sel == 0 ? 0 : something(findfirst(==(sel), lowners), 0)
     lrow == 0 || table_select_row!(lt.state, lrow)
     st.lot_row = Int32(lrow)
+    return nothing
+end
+
+const LOT_AMOUNT_POP = widget_id("lot_amount_pop")
+const LOT_AMOUNT_FIELD = widget_id("lot_amount_field")
+const LOT_GOES_POP = widget_id("lot_goes_pop")
+
+"""
+The quantity of a lot, typed over its cell in the Lots tab. Enter applies it through the same path as the
+inspector's field, so UICore reads it in the unit of the ingredient's role; Escape leaves it alone.
+"""
+function lot_amount_view!(ui::UIContext, st::AppState)::Nothing
+    st.lot_amount_row == 0 && return nothing
+    if !begin_popover!(ui, LOT_AMOUNT_POP, st.lot_amount_at, true; width = 210.0f0, height = 96.0f0)
+        st.lot_amount_row = 0
+        return nothing
+    end
+    ui_label!(ui, "Quantity"; size_px = 11.0f0, color = ui.theme.text_muted, bold = true)
+    ui.focus.focused_id == LOT_AMOUNT_FIELD || (ui.focus.requested_focus = LOT_AMOUNT_FIELD)
+    ui_text_input!(ui, LOT_AMOUNT_FIELD, st.lot_amount_buf; width = 186.0f0, height = 28.0f0,
+                   text_align = TEXT_END)
+    enter = ui.input.last_key == KEY_RETURN
+    escape = ui.input.last_key == KEY_ESCAPE
+    enter && (ui.input.last_key = Int32(0))
+    end_popover!(ui)
+    if enter
+        commit_field!(st, :amount, text_buffer_string(st.lot_amount_buf))
+        st.lot_amount_row = 0
+    elseif escape
+        st.lot_amount_row = 0
+    end
+    return nothing
+end
+
+"""
+Where a lot goes, chosen over its cell in the Lots tab: every compartment, with the ones it already pours
+into marked. Clicking one joins the lot to it or takes that arrow away, so a lot that feeds two vessels can
+still be seen and changed. What the quiver will not take, UICore refuses and the status line says so.
+"""
+function lot_goes_view!(ui::UIContext, st::AppState)::Nothing
+    st.lot_goes_row == 0 && return nothing
+    if !begin_popover!(ui, LOT_GOES_POP, st.lot_goes_at, true; width = 260.0f0, height = 300.0f0)
+        st.lot_goes_row = 0
+        return nothing
+    end
+    node = st.lot_goes_row <= length(st.lot_nodes) ? st.lot_nodes[st.lot_goes_row] : 0
+    ui_label!(ui, "Goes to"; bold = true)
+    into = node == 0 ? Int[] : destinations_of(st, node)
+    toggled = 0
+    begin_scroll!(ui, widget_id("lot_goes_list"); weight = 1.0f0)
+    for (i, n) in enumerate(st.model.nodes)
+        n.kind == KIND_LOT && continue
+        here = i in into
+        ui_button!(ui, widget_id(string("lot_goes_opt_", i)), string(here ? "✓  " : "    ", n.name);
+                   height = 28.0f0, variant = here ? VARIANT_PRIMARY : VARIANT_SECONDARY) && (toggled = i)
+    end
+    end_scroll!(ui)
+    end_popover!(ui)
+    if toggled != 0 && node != 0
+        toggled in into ? disconnect_nodes!(st, node, toggled) : connect_nodes!(st, node, toggled)
+        select_node!(st, node)        # connecting selects the arrow; the lot is what the row is about
+        st.lot_goes_row = 0
+    end
     return nothing
 end
 
@@ -117,10 +192,23 @@ function table_view!(ui::UIContext, st::AppState; height::Float32 = 290.0f0,
     return true
 end
 
-"Draws the Lots tab, and selects in the session the lot the user clicked."
+"""
+Draws the Lots tab, and selects in the session the lot the user clicked. A click on a quantity or on where a
+lot goes opens the editor for that cell instead, over it.
+"""
 function lots_view!(ui::UIContext, st::AppState; height::Float32 = 290.0f0,
                     weight::Float32 = 0.0f0)::Bool
-    ui_table!(ui, widget_id("lots"), st.lots; height = height, weight = weight)
+    ev = ui_table!(ui, widget_id("lots"), st.lots; height = height, weight = weight)
+    if ev.action != WIDGET_ID_NONE && ev.row >= 1 && ev.row <= length(st.lot_nodes)
+        node = st.lot_nodes[ev.row]
+        if node != 0 && ev.column == LOT_AMOUNT_COL
+            open_lot_amount!(st, ev.row, node, ev.anchor)
+            return true
+        elseif node != 0 && ev.column == LOT_GOES_COL
+            open_lot_goes!(st, ev.row, node, ev.anchor)
+            return true
+        end
+    end
     row = st.lots.state.selected_row
     row == st.lot_row && return false
     st.lot_row = row

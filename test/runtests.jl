@@ -833,7 +833,10 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         # the chooser: open, search, take the first with Enter
         r = widget_rect(win.ui, widget_id("style_choose")); @test r.w > 0
         click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
-        @test st.style_open && length(st.style_hits) == 14
+        # every style, not the first handful: the list used to stop at 4C with no way to reach the rest
+        @test st.style_open && length(st.style_hits) == length(BJCP_STYLES)
+        @test any(h -> startswith(h, "21A"), st.style_hits)
+        @test any(h -> startswith(h, "34C"), st.style_hits)
         st.style_buf = TextBuffer("kolsch"); frames!(win, 2)
         @test st.style_hits == ["5B  Kölsch"] && st.style_hit_ids == ["5B"]
         win.ui.input.last_key = KEY_RETURN; frames!(win, 2)
@@ -965,6 +968,229 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         list = DrawList(65536); Strata.reset!(list)
         A.ingredient_art!(list, A.ART_NONE, Strata.rgba(0, 0, 0), Rect(0.0f0, 0.0f0, 120.0f0, 150.0f0))
         @test list.count == 0
+    end
+
+    @testset "the timeline shows the frame it is asked for" begin
+        st = A.AppState(PARTI); win = Window(st); st.tab = Int32(4); frames!(win, 3)
+        span = st.model.timeline.makespan
+        @test span > 60 * 24
+        # it starts on the whole brew
+        @test A.timeline_window(st, span) == (0.0f0, span)
+        # a frame drawn on the axis becomes the window
+        A.timeline_frame!(st, span, 300.0f0, 60.0f0)          # whichever way round it is drawn
+        @test A.timeline_window(st, span) == (60.0f0, 240.0f0)
+        frames!(win, 2); @test win.list.count > 100
+        # zooming keeps the minute under the pointer where it was
+        A.timeline_zoom!(st, span, 0.5f0, 0.0f0)              # about the left edge
+        from, w = A.timeline_window(st, span)
+        @test from == 60.0f0 && w == 120.0f0
+        A.timeline_zoom!(st, span, 0.5f0, 1.0f0)              # about the right edge
+        from, w = A.timeline_window(st, span)
+        @test from + w ≈ 180.0f0 && w == 60.0f0
+        # it never gets shorter than two minutes, nor longer than the brew
+        for _ in 1:20; A.timeline_zoom!(st, span, 0.5f0, 0.5f0); end
+        @test A.timeline_window(st, span)[2] == A.TL_MIN_SPAN
+        for _ in 1:40; A.timeline_zoom!(st, span, 2.0f0, 0.5f0); end
+        @test A.timeline_window(st, span) == (0.0f0, span) && st.tl_span == 0.0f0
+        # and a frame that runs past the end is pulled back inside
+        A.timeline_frame!(st, span, span - 30.0f0, span + 500.0f0)
+        from, w = A.timeline_window(st, span)
+        @test from + w <= span + 0.01f0
+        A.timeline_whole!(st); frames!(win, 2)
+        @test A.timeline_window(st, span) == (0.0f0, span)
+        # the wheel over the panel zooms it
+        r = widget_rect(win.ui, A.TIMELINE_ID)
+        win.ui.input.mouse_x = r.x + r.w / 2; win.ui.input.mouse_y = r.y + r.h / 2
+        win.ui.input.wheel_y = 1.0f0; frames!(win, 2)
+        @test st.tl_span > 0.0f0 && st.tl_span < span
+    end
+
+    @testset "the chooser says which styles the beer fits" begin
+        # nothing fits the single batch: its OG is above the closest style's range
+        st = A.AppState(SINGLE)
+        @test !st.model.style.fits
+        @test isempty(A.fitting_styles(st.session, st.model.style.label))
+        # the parti-gyle's barley wine fits one, and it is the one the dials settled on
+        st = A.AppState(PARTI); win = Window(st)
+        fits = A.fitting_styles(st.session, st.model.style.label)
+        @test fits == ["22D"] && st.model.style.style_id == "22D" && st.model.style.fits
+        # a style that fits is ticked in the list, and the button leaves only those
+        A.open_style_chooser!(st); frames!(win, 2)
+        @test st.style_fits == ["22D"]
+        @test !st.style_fits_only && length(st.style_hits) == length(BJCP_STYLES)
+        @test any(h -> startswith(h, "✓  22D"), st.style_hits)
+        A.set_style_fits_only!(st, true); frames!(win, 2)
+        @test st.style_hit_ids == ["22D"]
+        # and a search still runs inside the ones that fit
+        st.style_query = "lager"; A.style_search!(st, "lager")
+        @test isempty(st.style_hit_ids)
+        A.set_style_fits_only!(st, false)
+        @test !isempty(st.style_hit_ids)
+    end
+
+    @testset "the quantity and the destination are edited from the lots table" begin
+        st = A.AppState(SINGLE); win = Window(st); frames!(win, 2)
+        cell(row, col) = Strata.table_cell_rect(st.lots, row, col)
+        # the quantity: a click on the cell opens the editor over it, holding what is there
+        r = cell(1, A.LOT_AMOUNT_COL); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        @test st.lot_amount_row == 1
+        @test text_buffer_string(st.lot_amount_buf) == "4.50 kg"
+        @test selected_labels(st) == [:pale]              # the row it edits is the row it selects
+        # Enter sends it through UICore, which reads the unit of the ingredient's role
+        st.lot_amount_buf = TextBuffer("5 kg")
+        win.ui.input.last_key = KEY_RETURN; frames!(win, 2)
+        @test st.lot_amount_row == 0
+        @test st.model.lots[1].amount == "5.00 kg"
+        @test occursin("5 kg", undo_description(st.session))
+        # Escape leaves the lot alone
+        r = cell(1, A.LOT_AMOUNT_COL)
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        st.lot_amount_buf = TextBuffer("9 kg")
+        win.ui.input.last_key = KEY_ESCAPE; frames!(win, 2)
+        @test st.lot_amount_row == 0 && st.model.lots[1].amount == "5.00 kg"
+
+        # where it goes: the chooser marks the compartments it already pours into
+        st = A.AppState(SINGLE); win = Window(st); frames!(win, 2)
+        gold = findfirst(l -> l.title == "goldings", st.model.lots)
+        @test gold !== nothing
+        r = Strata.table_cell_rect(st.lots, gold, A.LOT_GOES_COL); @test r.w > 0
+        click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
+        @test st.lot_goes_row == gold
+        node = st.lot_nodes[gold]
+        kettle = findfirst(n -> n.label === :kettle, st.model.nodes)
+        @test A.destinations_of(st, node) == [kettle]
+        # taking the destination away removes every arrow from the lot to it, in one step
+        before = length(st.model.arrows)
+        gone = count(a -> a.source == node && a.destination == kettle, st.model.arrows)
+        @test gone == 2                                    # the goldings go into the kettle twice
+        @test A.disconnect_nodes!(st, node, kettle)
+        frames!(win, 2)
+        @test length(st.model.arrows) == before - gone
+        @test isempty(A.destinations_of(st, node))
+        A.undo_edit!(st); frames!(win, 2)
+        @test length(st.model.arrows) == before
+    end
+
+    @testset "the port of a card can be seen and taken hold of at any zoom" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        c = Rect(100.0f0, 100.0f0, 150.0f0, 60.0f0)
+        for z in (0.4f0, 0.6f0, 1.0f0, 2.0f0)
+            @test A.port_radius(c, z) >= A.PORT_R || c.h / 2 < A.PORT_R   # never invisible
+            @test A.port_radius(c, z) <= c.h / 2 + 0.01f0                 # never larger than the card
+            @test A.on_port(c, z, c.x + c.w, c.y + c.h / 2)               # the dot itself
+            @test A.on_port(c, z, c.x + c.w - 6.0f0, c.y + 4.0f0)         # the right edge, near the top
+            @test !A.on_port(c, z, c.x + 10.0f0, c.y + c.h / 2)           # not the body of the card
+        end
+        # a target of at least PORT_HIT whatever the zoom: 9 px was what made it so hard to hit
+        @test A.on_port(c, 0.5f0, c.x + c.w + 11.0f0, c.y + c.h / 2)
+    end
+
+    @testset "two more ways to connect two compartments" begin
+        # ctrl and a click: from the compartment already selected to the one clicked
+        st = A.AppState(SINGLE); win = Window(st)
+        before = length(st.model.arrows)
+        A.select_node!(st, findfirst(n -> n.label === :sparge_water, st.model.nodes)); frames!(win, 2)
+        x, y = card_center(win, :kettle)          # both cards are inside the graph's rectangle
+        win.ui.input.key_mod = MOD_CTRL
+        click!(win, x, y); frames!(win, 2)
+        win.ui.input.key_mod = UInt16(0)
+        @test length(st.model.arrows) == before + 1
+        @test any(a -> a.source_label === :sparge_water && a.destination_label === :kettle, st.model.arrows)
+        A.undo_edit!(st); frames!(win, 2)
+        @test length(st.model.arrows) == before
+
+        # what the quiver will not take is refused by UICore and said, not drawn
+        st = A.AppState(SINGLE); win = Window(st)
+        before = length(st.model.arrows)
+        A.select_node!(st, findfirst(n -> n.label === :mash, st.model.nodes)); frames!(win, 2)
+        x, y = card_center(win, :kettle)
+        win.ui.input.key_mod = MOD_CTRL
+        click!(win, x, y); frames!(win, 2)
+        win.ui.input.key_mod = UInt16(0)
+        @test length(st.model.arrows) == before
+        @test occursin("transformation", st.message)
+        @test selected_labels(st) == [:mash]      # and the choice stays where it was
+
+        # no modifier: the click simply moves the choice along
+        st = A.AppState(SINGLE); win = Window(st)
+        before = length(st.model.arrows)
+        A.select_node!(st, findfirst(n -> n.label === :sparge_water, st.model.nodes)); frames!(win, 2)
+        x, y = card_center(win, :kettle)
+        click!(win, x, y); frames!(win, 2)
+        @test length(st.model.arrows) == before && selected_labels(st) == [:kettle]
+
+        # a lot added while a vessel is selected pours into it, in one step of the history
+        st = A.AppState(SINGLE); win = Window(st)
+        before = length(st.model.arrows); steps = length(st.model.status.undo)
+        A.select_node!(st, findfirst(n -> n.label === :kettle, st.model.nodes)); frames!(win, 2)
+        @test A.selected_compartment(st) === :kettle
+        @test A.add_lot!(st, "Biscuit Malt")
+        frames!(win, 2)
+        added = st.model.nodes[findfirst(n -> n.selected, st.model.nodes)].label
+        nodes_before = length(st.model.nodes)
+        @test any(a -> a.source_label === added && a.destination_label === :kettle, st.model.arrows)
+        @test length(st.model.arrows) == before + 1
+        A.undo_edit!(st); frames!(win, 2)
+        # one step of the history, not two: the lot and its arrow go together
+        @test length(st.model.arrows) == before
+        @test length(st.model.nodes) == nodes_before - 1
+
+        # a lot selected is not a vessel: nothing to pour into
+        st = A.AppState(SINGLE); win = Window(st)
+        A.select_node!(st, findfirst(n -> n.label === :pale, st.model.nodes)); frames!(win, 2)
+        @test A.selected_compartment(st) === nothing
+        before = length(st.model.arrows)
+        @test A.add_lot!(st, "Biscuit Malt")
+        @test length(st.model.arrows) == before
+    end
+
+    @testset "an open menu leaves the titles where they are" begin
+        names = ("menu_file", "menu_edit", "menu_view", "menu_help")
+        st = A.AppState(SINGLE); win = Window(st)
+        closed = [widget_rect(win.ui, widget_id(n)).x for n in names]
+        # a menu's separators belong to the menu, not to the bar: laid out in the bar they would take a
+        # place of their own in the row and push every title after the open menu to the right
+        for opened in names
+            st = A.AppState(SINGLE); win = Window(st)
+            r = widget_rect(win.ui, widget_id(opened))
+            click!(win, r.x + r.w / 2, r.y + r.h / 2)
+            frames!(win, 2)
+            @test win.ui.overlays.menu_bar_open_id != Strata.WIDGET_ID_NONE      # it did open
+            now = [widget_rect(win.ui, widget_id(n)).x for n in names]
+            @test now == closed
+        end
+    end
+
+    @testset "quitting closes the window on the frame it is asked" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        @test !st.quit
+        @test !win.ui.input.quit
+        # the shell leaves its loop on input.quit and then waits for an event before drawing again, so a
+        # quit raised during a frame has to reach the flag in that same frame: a frame later there may be
+        # no event to draw it, and the window stays open
+        win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = A.KEY_Q
+        A.render!(win.list, st, win.ui, win.w, win.h, AppMetrics())
+        @test st.quit
+        @test win.ui.input.quit
+        Strata.reset_frame_input!(win.ui.input)
+        win.ui.input.key_mod = UInt16(0)
+        @test win.ui.input.quit                      # and the frame reset leaves it standing
+    end
+
+    @testset "quitting with unsaved work asks first" begin
+        st = A.AppState(SINGLE); win = Window(st)
+        A.add_water!(st); frames!(win, 2)
+        @test A.unsaved(st)
+        win.ui.input.key_mod = MOD_CTRL; win.ui.input.last_key = A.KEY_Q
+        A.render!(win.list, st, win.ui, win.w, win.h, AppMetrics())
+        @test !st.quit                               # it waits for the answer
+        @test !win.ui.input.quit                     # and the window stays open meanwhile
+        @test st.confirm_action === :quit
+        Strata.reset_frame_input!(win.ui.input); win.ui.input.key_mod = UInt16(0)
+        A.proceed!(st, :quit, "")                    # as the dialog's button does
+        A.render!(win.list, st, win.ui, win.w, win.h, AppMetrics())
+        @test st.quit && win.ui.input.quit
     end
 
     @testset "a dial fits the box it is given" begin

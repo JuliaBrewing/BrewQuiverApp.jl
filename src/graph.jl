@@ -180,12 +180,25 @@ end
 # ---- the pointer ------------------------------------------------------------------------------------
 
 const PORT_R = 6.0f0
+const PORT_HIT = 13.0f0       # the smallest the target of the port gets, in pixels of the screen
 
-"Whether (`px`, `py`) is on the output port of the card `c` (its right edge, in the middle)."
+"""
+The radius the port is drawn with on a card of height `c.h` at zoom `z`: it grows with the zoom but never
+falls under `PORT_R`, so that it can still be seen and aimed at in an overview, and never outgrows the card.
+"""
+port_radius(c::Rect, z::Float32)::Float32 = min(max(PORT_R, PORT_R * z), max(c.h / 2.0f0, 2.0f0))
+
+"""
+Whether (`px`, `py`) takes hold of the port of the card `c`: the dot itself, with a target of at least
+`PORT_HIT` pixels whatever the zoom, or the right edge of the card, which is where the pointer goes when the
+dot is small. Without the edge the port is a nine-pixel circle, and missing it moves the card instead.
+"""
 function on_port(c::Rect, z::Float32, px::Float32, py::Float32)::Bool
-    dx = px - (c.x + c.w); dy = py - (c.y + c.h / 2.0f0)
-    r = (PORT_R + 3.0f0) * max(z, 0.85f0)
-    return dx * dx + dy * dy <= r * r
+    cx = c.x + c.w; cy = c.y + c.h / 2.0f0
+    r = max(PORT_HIT, (PORT_R + 3.0f0) * z)
+    dx = px - cx; dy = py - cy
+    dx * dx + dy * dy <= r * r && return true
+    return px >= cx - r && px <= cx + r && py >= c.y && py <= c.y + c.h
 end
 
 "The world point under the screen point (`px`, `py`)."
@@ -272,6 +285,15 @@ function graph_input!(st::AppState, ui::UIContext, r::Rect, can_interact::Bool):
     end
     i = node_at(st, r, st.press_x, st.press_y)
     if i != 0
+        # Ctrl and a compartment already chosen: join the two, rather than move the choice along. The
+        # other ways are to drag from the port, and to add a lot while a compartment is selected.
+        if (inp.key_mod & MOD_CTRL) != UInt16(0)
+            j = findfirst(n -> n.selected, st.model.nodes)
+            if j !== nothing && j != i
+                connect_nodes!(st, j, i)
+                return true
+            end
+        end
         select_node!(st, i)
     else
         j = arrow_at(st, r, st.press_x, st.press_y)
@@ -348,9 +370,9 @@ function draw_cards!(list::DrawList, ui::UIContext, st::AppState, r::Rect)::Noth
             line2 = n.kind == KIND_LOT ? n.contents : string(n.volume, "  ", n.gravity)
             draw_sdf_text!(list, ui.atlas, tx, c.y + 6.0f0 * z + ts + 3.0f0, line2, ss, with_alpha(th.text, 0xb4))
         end
-        if n.selected && z >= TEXT_ZOOM
-            draw!(list, Circle(c.x + c.w, c.y + c.h / 2.0f0, PORT_R * max(z, 0.85f0)), Fill(th.accent))
-        end
+        # at every zoom, not only where the cards keep their text: the port worked in an overview but
+        # could not be seen, so the arrow seemed to come out of nowhere
+        n.selected && draw!(list, Circle(c.x + c.w, c.y + c.h / 2.0f0, port_radius(c, z)), Fill(th.accent))
         n.changed && draw!(list, Circle(c.x + c.w - 8.0f0 * z, c.y + 8.0f0 * z, 4.5f0 * z), Fill(th.warning))
         isempty(n.warnings) || draw!(list, Circle(c.x + c.w - 20.0f0 * z, c.y + 8.0f0 * z, 4.5f0 * z), Fill(th.danger))
     end

@@ -22,6 +22,7 @@ const DIAL_TAIL = 48.0f0
 const DIAL_TAIL_LABEL = 33.0f0
 const DIAL_TAIL_BARE = 22.0f0
 const DIAL_KNOB = 5.0f0                # the knob at the needle's tip, which does not scale
+const STYLE_NAME_SIZE = 17.0f0         # the style's name, which is the button that opens the picker
 const GLASS_PANEL_HEIGHT = 112.0f0     # the tallest the glass is drawn
 const DIAL_WIDTH = 142.0f0             # the widest a dial is drawn
 const DIAL_PANEL_WIDTH = 436.0f0       # the column of the glass and the dials, beside the panel of the tabs
@@ -232,16 +233,19 @@ function dial_panel!(ui::UIContext, st::AppState)::Nothing
     end
     # three rows, not two: the verdict can be a sentence ("Outside the style: FG high, ABV low.") and a
     # label does not shorten itself, so it is given a row of its own to run along
+    # the name is the chooser: clicking it opens the picker, so there is no button beside it saying so
     begin_hstack!(ui; gap = 8.0f0, height = 26.0f0)
-    ui_label!(ui, string(sy.style_id, "  ", sy.style_name); bold = true, weight = 1.0f0)
+    ui_button!(ui, widget_id("style_choose"), string(sy.style_id, "  ", sy.style_name);
+               variant = VARIANT_GHOST, height = 26.0f0, weight = 1.0f0, min_w = 0.0f0,
+               font_size = STYLE_NAME_SIZE, text_align = TEXT_START, text_color = ui.theme.text) &&
+        open_style_chooser!(st)
     ui_button!(ui, NODE_PICK, string(sy.node, "  ▾"); height = 24.0f0, variant = VARIANT_SECONDARY) &&
         (st.node_pick_open = !st.node_pick_open)
     end_container!(ui)
     begin_hstack!(ui; gap = 8.0f0, height = 26.0f0)
-    sy.guessed && ui_label!(ui, "closest match — not saved"; size_px = 11.0f0, color = ui.theme.text_muted)
+    ui_label!(ui, sy.guessed ? "closest match — not saved — click it to choose" : "saved with the quiver";
+              size_px = 11.0f0, color = ui.theme.text_muted)
     ui_spacer!(ui; weight = 1.0f0)
-    ui_button!(ui, widget_id("style_choose"), sy.guessed ? "Choose a style…" : "Change…"; height = 24.0f0) &&
-        open_style_chooser!(st)
     sy.guessed || ui_button!(ui, widget_id("style_clear"), "Clear"; height = 24.0f0,
                              variant = VARIANT_SECONDARY) && choose_style!(st, "")
     end_container!(ui)
@@ -266,8 +270,9 @@ function narrow_inspector!(ui::UIContext, st::AppState)::Nothing
     end
     if sy.has_style
         begin_hstack!(ui; gap = 8.0f0, padding = Edges(0.0f0, 10.0f0), height = 30.0f0)
-        ui_label!(ui, string(sy.style_id, "  ", sy.style_name); bold = true, weight = 1.0f0)
-        ui_button!(ui, widget_id("style_choose"), sy.guessed ? "Choose…" : "Change…"; height = 26.0f0) &&
+        ui_button!(ui, widget_id("style_choose"), string(sy.style_id, "  ", sy.style_name);
+                   variant = VARIANT_GHOST, height = 30.0f0, weight = 1.0f0, min_w = 0.0f0,
+                   font_size = STYLE_NAME_SIZE, text_align = TEXT_START, text_color = ui.theme.text) &&
             open_style_chooser!(st)
         end_container!(ui)
         begin_hstack!(ui; gap = 8.0f0, padding = Edges(0.0f0, 10.0f0), height = 28.0f0)
@@ -320,7 +325,7 @@ end
 function style_chooser_view!(ui::UIContext, st::AppState)::Nothing
     st.style_open || return nothing
     anchor = widget_rect(ui, widget_id("style_choose"))
-    if !begin_popover!(ui, STYLE_CHOOSER, anchor, true; width = 420.0f0, height = 420.0f0)
+    if !begin_popover!(ui, STYLE_CHOOSER, anchor, true; width = 420.0f0, height = 452.0f0)
         st.style_open = false
         return nothing
     end
@@ -333,6 +338,19 @@ function style_chooser_view!(ui::UIContext, st::AppState)::Nothing
         st.style_query = q
         style_search!(st, q)
     end
+    # the ones the beer is already inside, by UICore's reckoning: marked with a tick in the list, and on
+    # their own when the button is pressed. The closest one is what the dials fall back on anyway.
+    begin_hstack!(ui; gap = 8.0f0, height = 26.0f0)
+    n = length(st.style_fits)
+    ui_label!(ui, n == 0 ? "None of the styles fits all five" :
+                  n == 1 ? "1 style fits all five" : string(n, " styles fit all five");
+              size_px = 11.0f0, color = n == 0 ? ui.theme.text_muted : ui.theme.success)
+    ui_spacer!(ui; weight = 1.0f0)
+    ui_button!(ui, widget_id("style_fits_only"), st.style_fits_only ? "Show every style" : "Only these";
+               height = 24.0f0, disabled = n == 0,
+               variant = st.style_fits_only ? VARIANT_PRIMARY : VARIANT_SECONDARY) &&
+        set_style_fits_only!(st, !st.style_fits_only)
+    end_container!(ui)
     begin_scroll!(ui, widget_id("style_hits"); weight = 1.0f0)
     chosen = 0
     isempty(st.style_hits) && ui_label!(ui, "No style matches."; color = ui.theme.text_muted)

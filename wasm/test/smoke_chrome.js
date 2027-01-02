@@ -17,8 +17,11 @@ const server = http.createServer((req, res) => {
 });
 // the places of the frame at 1440 x 900 (and of the tabs at 412 x 915): see src/view.jl
 const MENU_FILE = [37, 15];     // the File menu of the menu bar and its Import item
-const MENU_SAVE = [60, 89];
-const MENU_IMPORT = [100, 133];
+// The middle of the row of each item, which a separator above it moves: Save spans y 87 to 109 and Import
+// 143 to 163. To measure them again, open the menu in the desktop app and click down the dropdown a couple
+// of pixels at a time, watching which item fires.
+const MENU_SAVE = [60, 98];
+const MENU_IMPORT = [100, 153];
 const LOT_ROW = [125, 190];     // the first row of the Lots tab, the tab the window opens on
 const AMOUNT = [325, 801];      // the amount of the selected lot, in the inspector along the foot
 const PHONE_TAB_X = [28, 105, 193, 272, 351];  // the tabs of a phone: Lots, Vessels, History, Time, Inspect
