@@ -833,7 +833,10 @@ selected_labels(st) = [n.label for n in st.model.nodes if n.selected]
         # the chooser: open, search, take the first with Enter
         r = widget_rect(win.ui, widget_id("style_choose")); @test r.w > 0
         click!(win, r.x + r.w / 2, r.y + r.h / 2); frames!(win, 2)
-        @test st.style_open && length(st.style_hits) == 14
+        # every style, not the first handful: the list used to stop at 4C with no way to reach the rest
+        @test st.style_open && length(st.style_hits) == length(BJCP_STYLES)
+        @test any(h -> startswith(h, "21A"), st.style_hits)
+        @test any(h -> startswith(h, "34C"), st.style_hits)
         st.style_buf = TextBuffer("kolsch"); frames!(win, 2)
         @test st.style_hits == ["5B  Kölsch"] && st.style_hit_ids == ["5B"]
         win.ui.input.last_key = KEY_RETURN; frames!(win, 2)

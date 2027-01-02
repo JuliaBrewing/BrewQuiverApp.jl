@@ -232,7 +232,10 @@ function choose_style!(st::AppState, id::String)::Bool
 end
 
 "The styles that match `text`, at most `limit`: for the chooser."
-function style_search!(st::AppState, text::String; limit::Int = 14)::Nothing
+# every BJCP style there is: the list scrolls, and a search of two letters should not hide the rest
+const STYLE_HITS_MAX = 200
+
+function style_search!(st::AppState, text::String; limit::Int = STYLE_HITS_MAX)::Nothing
     empty!(st.style_hits); empty!(st.style_hit_ids)
     for x in search_styles(text)
         length(st.style_hits) >= limit && break

@@ -22,6 +22,7 @@ const DIAL_TAIL = 48.0f0
 const DIAL_TAIL_LABEL = 33.0f0
 const DIAL_TAIL_BARE = 22.0f0
 const DIAL_KNOB = 5.0f0                # the knob at the needle's tip, which does not scale
+const STYLE_NAME_SIZE = 17.0f0         # the style's name, which is the button that opens the picker
 const GLASS_PANEL_HEIGHT = 112.0f0     # the tallest the glass is drawn
 const DIAL_WIDTH = 142.0f0             # the widest a dial is drawn
 const DIAL_PANEL_WIDTH = 436.0f0       # the column of the glass and the dials, beside the panel of the tabs
@@ -232,16 +233,19 @@ function dial_panel!(ui::UIContext, st::AppState)::Nothing
     end
     # three rows, not two: the verdict can be a sentence ("Outside the style: FG high, ABV low.") and a
     # label does not shorten itself, so it is given a row of its own to run along
+    # the name is the chooser: clicking it opens the picker, so there is no button beside it saying so
     begin_hstack!(ui; gap = 8.0f0, height = 26.0f0)
-    ui_label!(ui, string(sy.style_id, "  ", sy.style_name); bold = true, weight = 1.0f0)
+    ui_button!(ui, widget_id("style_choose"), string(sy.style_id, "  ", sy.style_name);
+               variant = VARIANT_GHOST, height = 26.0f0, weight = 1.0f0, min_w = 0.0f0,
+               font_size = STYLE_NAME_SIZE, text_align = TEXT_START, text_color = ui.theme.text) &&
+        open_style_chooser!(st)
     ui_button!(ui, NODE_PICK, string(sy.node, "  ▾"); height = 24.0f0, variant = VARIANT_SECONDARY) &&
         (st.node_pick_open = !st.node_pick_open)
     end_container!(ui)
     begin_hstack!(ui; gap = 8.0f0, height = 26.0f0)
-    sy.guessed && ui_label!(ui, "closest match — not saved"; size_px = 11.0f0, color = ui.theme.text_muted)
+    ui_label!(ui, sy.guessed ? "closest match — not saved — click it to choose" : "saved with the quiver";
+              size_px = 11.0f0, color = ui.theme.text_muted)
     ui_spacer!(ui; weight = 1.0f0)
-    ui_button!(ui, widget_id("style_choose"), sy.guessed ? "Choose a style…" : "Change…"; height = 24.0f0) &&
-        open_style_chooser!(st)
     sy.guessed || ui_button!(ui, widget_id("style_clear"), "Clear"; height = 24.0f0,
                              variant = VARIANT_SECONDARY) && choose_style!(st, "")
     end_container!(ui)
